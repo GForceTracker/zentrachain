@@ -14461,45 +14461,206 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
 </style>
 
 
-<style id="zc-member-plan-vertical-peek-v2">
-/* Keep member dashboard plans vertical; show a full card and part of the next on phones. */
-@media (max-width:700px) {
-  #app-content #dash-cards.plan-grid {
-    display:flex!important;
-    flex-direction:column!important;
-    flex-wrap:nowrap!important;
-    align-items:stretch!important;
-    gap:28px!important;
-    width:100%!important;
-    max-width:100%!important;
-    max-height:min(680px, calc(100dvh - 220px))!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-    padding:8px 4px 24px!important;
-    -webkit-overflow-scrolling:touch!important;
-    overscroll-behavior-y:contain!important;
-    scroll-snap-type:y mandatory!important;
-    scroll-padding-block:8px!important;
-    touch-action:pan-y;
-    scrollbar-width:none!important;
-  }
-  #app-content #dash-cards.plan-grid::-webkit-scrollbar {
-    display:none!important;
-  }
-  #app-content #dash-cards.plan-grid>.gf-plan-compact-card,
-  #app-content #dash-cards.plan-grid>.plan-card {
-    box-sizing:border-box!important;
-    flex:0 0 auto!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:100%!important;
-    scroll-snap-align:start!important;
-    scroll-snap-stop:always!important;
-  }
-}
-</style>
 
-<script id="zc-member-plan-auto-swipe-v1">
+
+<script id="zc-member-plan-auto-swipe-v3">
+(function(){
+  if(window.__ZcMemberPlanPageAutoSwipeV3)return;
+  window.__ZcMemberPlanPageAutoSwipeV3=true;
+
+  var SELECTOR='#app-content #dash-cards';
+  var IDLE_DELAY=5000;
+
+  function cardsOf(rail){
+    return Array.prototype.filter.call(rail.children,function(card){
+      return card.classList&&(
+        card.classList.contains('gf-plan-compact-card')||
+        card.classList.contains('plan-card')
+      );
+    });
+  }
+
+  function isFormControl(element){
+    return !!element&&/^(INPUT|TEXTAREA|SELECT)$/.test(element.tagName);
+  }
+
+  function isReducedMotion(){
+    return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function isMobile(){
+    return window.matchMedia
+      ?window.matchMedia('(max-width:700px)').matches
+      :window.innerWidth<=700;
+  }
+
+  function attach(rail){
+    if(!rail||rail.dataset.zcMemberPageSwipeReady==='3')return;
+    rail.dataset.zcMemberPageSwipeReady='3';
+
+    var timer=0;
+    var settleTimer=0;
+    var autoFinishTimer=0;
+    var pointerDown=false;
+    var pointerInside=false;
+    var autoScrolling=false;
+
+    function clearTimer(){
+      if(timer){window.clearTimeout(timer);timer=0;}
+    }
+
+    function buyPanelIsOpen(){
+      var panel=rail.querySelector('.zc-card-buy:not([hidden])');
+      return !!panel&&!panel.classList.contains('hidden');
+    }
+
+    function userIsBusy(){
+      if(document.hidden||pointerDown||pointerInside)return true;
+      var active=document.activeElement;
+      var calculator=document.getElementById('calc-shell');
+      if(isFormControl(active)&&(rail.contains(active)||(calculator&&calculator.contains(active))))return true;
+      if(buyPanelIsOpen())return true;
+      var authModal=document.getElementById('auth-modal');
+      return !!authModal&&!authModal.classList.contains('hidden');
+    }
+
+    function carouselIsReady(cards){
+      return isMobile()&&!isReducedMotion()&&cards.length>1&&
+        rail.isConnected&&rail.getClientRects().length>0;
+    }
+
+    function currentCardIndex(cards){
+      var anchor=Math.min(220,Math.max(110,window.innerHeight*0.26));
+      var current=0;
+      cards.forEach(function(card,index){
+        if(card.getBoundingClientRect().top<=anchor)current=index;
+      });
+      return current;
+    }
+
+    function scrollPageTo(element,inset){
+      if(!element)return;
+      var top=window.pageYOffset+element.getBoundingClientRect().top-(inset||12);
+      window.scrollTo({top:Math.max(0,top),behavior:'smooth'});
+    }
+
+    function scrollBackToHeading(){
+      var pageTitle=rail.parentElement&&rail.parentElement.querySelector('.page-title');
+      if(pageTitle)scrollPageTo(pageTitle,12);
+      else window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function scheduleNext(){
+      clearTimer();
+      var cards=cardsOf(rail);
+      if(userIsBusy()||!carouselIsReady(cards))return;
+
+      timer=window.setTimeout(function(){
+        timer=0;
+        cards=cardsOf(rail);
+        if(userIsBusy()||!carouselIsReady(cards)){
+          scheduleNext();
+          return;
+        }
+
+        var current=currentCardIndex(cards);
+        var next=current+1;
+        autoScrolling=true;
+
+        if(next<cards.length){
+          // Scroll the whole page to the next card so the heading moves with it.
+          scrollPageTo(cards[next],12);
+        }else{
+          // Return to the page heading after the last card.
+          scrollBackToHeading();
+        }
+
+        window.clearTimeout(autoFinishTimer);
+        autoFinishTimer=window.setTimeout(function(){
+          autoScrolling=false;
+          scheduleNext();
+        },1100);
+      },IDLE_DELAY);
+    }
+
+    function pauseForPointer(){
+      pointerDown=true;
+      clearTimer();
+    }
+
+    function resumeAfterPointer(){
+      if(!pointerDown)return;
+      pointerDown=false;
+      scheduleNext();
+    }
+
+    rail.addEventListener('pointerdown',pauseForPointer,{passive:true});
+    document.addEventListener('pointerup',resumeAfterPointer,{passive:true});
+    document.addEventListener('pointercancel',resumeAfterPointer,{passive:true});
+    rail.addEventListener('touchstart',pauseForPointer,{passive:true});
+    document.addEventListener('touchend',resumeAfterPointer,{passive:true});
+    document.addEventListener('touchcancel',resumeAfterPointer,{passive:true});
+
+    rail.addEventListener('pointerenter',function(event){
+      if(event.pointerType==='touch')return;
+      pointerInside=true;
+      clearTimer();
+    },{passive:true});
+    rail.addEventListener('pointerleave',function(event){
+      if(event.pointerType==='touch')return;
+      pointerInside=false;
+      scheduleNext();
+    },{passive:true});
+
+    window.addEventListener('scroll',function(){
+      if(autoScrolling)return;
+      clearTimer();
+      window.clearTimeout(settleTimer);
+      settleTimer=window.setTimeout(scheduleNext,700);
+    },{passive:true});
+
+    ['click','keydown','focusout','input','change'].forEach(function(type){
+      rail.addEventListener(type,scheduleNext,{passive:true});
+    });
+    rail.addEventListener('focusin',function(){
+      if(userIsBusy())clearTimer();
+      else scheduleNext();
+    });
+
+    document.addEventListener('focusin',function(event){
+      var calculator=document.getElementById('calc-shell');
+      if(calculator&&calculator.contains(event.target)&&isFormControl(event.target))clearTimer();
+    });
+    document.addEventListener('focusout',function(event){
+      var calculator=document.getElementById('calc-shell');
+      if(calculator&&calculator.contains(event.target))window.setTimeout(scheduleNext,0);
+    });
+
+    document.addEventListener('visibilitychange',scheduleNext);
+    window.addEventListener('resize',scheduleNext,{passive:true});
+    window.addEventListener('orientationchange',scheduleNext,{passive:true});
+
+    new MutationObserver(scheduleNext).observe(rail,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class']});
+    scheduleNext();
+  }
+
+  function scan(){
+    if(!document.body)return;
+    document.querySelectorAll(SELECTOR).forEach(attach);
+  }
+
+  function init(){
+    scan();
+    new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+  }
+
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',init,{once:true});
+  }else{
+    init();
+  }
+})();
+</script>
 (function(){
   if(window.__ZcMemberPlanAutoSwipeV2)return;
   window.__ZcMemberPlanAutoSwipeV2=true;
@@ -15211,15 +15372,59 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
 })();
 </script>
 
-<style id="zc-member-plans-remove-empty-page-tail-v1">
-/* Remove the legacy mobile bottom-navigation clearance only while Trading Plans is open.
-   The plan rail keeps its own scroll padding, snapping and auto-swipe behaviour. */
+<style id="zc-member-plan-page-scroll-v3">
+/* Trading Plans now uses the document's normal scroll.
+   The heading, plan cards and page background move together; no nested 680px rail. */
 @media (max-width: 900px) {
   .main:has(#dash-cards) {
+    height: auto !important;
+    min-height: 100vh !important;
     padding-bottom: 0 !important;
+    overflow-y: visible !important;
   }
   #app-content:has(#dash-cards) {
-    padding-bottom: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding-bottom: 14px !important;
+    overflow: visible !important;
+  }
+}
+@media (max-width: 700px) {
+  #app-content #dash-cards.plan-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    align-content: start !important;
+    align-items: stretch !important;
+    gap: 28px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    padding: 8px 4px 0 !important;
+    overscroll-behavior: auto !important;
+    scroll-snap-type: none !important;
+    scroll-padding: 0 !important;
+    touch-action: auto !important;
+    scrollbar-width: auto !important;
+  }
+  #app-content #dash-cards.plan-grid::-webkit-scrollbar {
+    display: initial !important;
+  }
+  #app-content #dash-cards.plan-grid > .gf-plan-compact-card,
+  #app-content #dash-cards.plan-grid > .plan-card {
+    box-sizing: border-box !important;
+    flex: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    scroll-snap-align: none !important;
+    scroll-snap-stop: normal !important;
   }
 }
 </style>
