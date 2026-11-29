@@ -3670,7 +3670,22 @@ html body .zc-motion-reveal{transition:opacity .62s ease,transform .62s cubic-be
   });
   return rows.filter(x=>x.at).sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,50);
  }
- function zcUnread(){return zcNotifications().filter(x=>new Date(x.at).getTime()>zcReadAt()).length}
+ var zcLegacyNotificationSnapshot=[];
+  var zcLegacyUnreadCount=0;
+  function zcRefreshNotificationSnapshot(){
+   zcLegacyNotificationSnapshot=zcNotifications();
+   const readAt=zcReadAt();
+   zcLegacyUnreadCount=zcLegacyNotificationSnapshot.filter(x=>new Date(x.at).getTime()>readAt).length;
+   window.__zcLegacyUnreadCount=zcLegacyUnreadCount;
+   return zcLegacyNotificationSnapshot;
+  }
+  function zcUnread(){zcRefreshNotificationSnapshot();return zcLegacyUnreadCount}
+  window.__zcGetLegacyNotificationSnapshot=function(){return zcLegacyNotificationSnapshot.slice()};
+  window.__zcMarkLegacyNotificationsRead=function(){
+   try{localStorage.setItem(readKey(),String(Date.now()))}catch(e){}
+   zcLegacyUnreadCount=0;
+   window.__zcLegacyUnreadCount=0;
+  }
  window.updateAlertBadge=function(){const el=$('alert-count');if(!el)return;const n=zcUnread();el.textContent=n>9?'9+':String(n);el.classList.toggle('hidden',n===0)};
  window.openAlerts=function(){
   const card=document.querySelector('#transaction-modal .transaction-card');if(!card)return;
@@ -9553,13 +9568,18 @@ body[data-zc-theme] #app-content input.zc-calc-range::-moz-range-thumb{
  }
  function loadSeen(uid){activeUid=uid;seen=new Set();try{var data=JSON.parse(localStorage.getItem("zc-notification-seen-"+uid)||"[]");if(Array.isArray(data))data.forEach(function(id){seen.add(String(id))})}catch(e){}}
  function rememberSeen(ids){(ids||[]).forEach(function(id){if(id)seen.add(String(id))});try{localStorage.setItem("zc-notification-seen-"+activeUid,JSON.stringify(Array.from(seen).slice(-250)))}catch(e){}}
- function updateBadge(){
-  var el=document.getElementById("alert-count");if(!el)return;
-  var legacy=0;try{if(typeof previousBadge==="function")previousBadge();legacy=parseInt(String(el.textContent||"0").replace(/[^0-9]/g,""),10)||0}catch(e){}
-  var unread=rows.filter(function(n){return !n.read_at}).length,total=legacy+unread;
-  el.textContent=total>9?"9+":String(total);el.classList.toggle("hidden",total===0);
- }
- function announceFresh(fresh){
+ function updateBadge(refreshLegacy){
+   var el=document.getElementById("alert-count");if(!el)return;
+   if(refreshLegacy!==false&&typeof previousBadge==="function"){
+    try{previousBadge()}catch(e){console.warn("Legacy notification count:",e&&e.message||e)}
+   }
+   var legacy=Math.max(0,Number(window.__zcLegacyUnreadCount)||0);
+   var unread=rows.filter(function(n){return !n.read_at}).length;
+   var total=legacy+unread;
+   el.textContent=total>9?"9+":String(total);
+   el.classList.toggle("hidden",total===0);
+  }
+  function announceFresh(fresh){
   if(!fresh||!fresh.length)return;
   playSound();
   var priority={group_chat_message:4,referral_joined:3,referred_by:3,welcome:2};
@@ -9597,63 +9617,59 @@ body[data-zc-theme] #app-content input.zc-calc-range::-moz-range-thumb{
  window.refreshZcNotifications=refreshNotifications;
  window.updateAlertBadge=updateBadge;
 var alertOpenSequence=0;
-  function renderLiveNotificationRows(list){
+function renderAllNotificationRows(list){
    if(!list)return;
-   var host=list.querySelector(".zc-live-notice-items");
-   if(!host){
-    host=document.createElement("div");
-    host.className="zc-live-notice-items";
-    list.insertBefore(host,list.firstChild||null);
-   }
-   var icons={welcome:"✓",referral_joined:"＋",referred_by:"↗",group_chat_message:"💬",admin_deposit_detected:"↓"};
-   host.innerHTML=rows.map(function(n,i){
-    var isGroupChat=n.notification_type==="group_chat_message";
-    var noticeId=escapeText(String(n.id||""));
-    return '<article class="zc-notice-item'+(isGroupChat?' zc-notice-group-chat':'')+'" style="animation-delay:'+Math.min(i*25,300)+'ms"'+(isGroupChat?' data-zc-group-chat-notice="'+noticeId+'" role="button" tabindex="0" title="Open group chat"':'')+'><div class="zc-notice-icon">'+(icons[n.notification_type]||"•")+'</div><div class="zc-notice-copy"><b>'+escapeText(n.title||"Notification")+'</b><p>'+escapeText(n.message||"")+'</p><time>'+escapeText(formatWhen(n.created_at))+'</time></div></article>';
-   }).join("");
+   var legacy=typeof window.__zcGetLegacyNotificationSnapshot==="function"
+    ?window.__zcGetLegacyNotificationSnapshot():[];
+   var combined=[];
+   legacy.forEach(function(n){
+    if(!n||!n.at)return;
+    combined.push({source:"legacy",id:String(n.id||""),kind:n.kind||"ledger",title:n.title||"Account activity recorded",message:n.detail||"",at:n.at});
+   });
+   rows.forEach(function(n){
+    if(!n||!n.created_at)return;
+    combined.push({source:"live",id:String(n.id||""),kind:n.notification_type||"",title:n.title||"Notification",message:n.message||"",at:n.created_at});
+   });
+   combined.sort(function(a,b){return new Date(b.at)-new Date(a.at)});
+   var icons={deposit:"↓",withdrawal:"↑","admin-withdrawal":"⇧",ledger:"↗",welcome:"✓",referral_joined:"＋",referred_by:"↗",group_chat_message:"💬",admin_deposit_detected:"↓"};
+   var visible=combined.slice(0,50);
+   list.innerHTML=visible.length?visible.map(function(n,i){
+    var isGroupChat=n.source==="live"&&n.kind==="group_chat_message";
+    var noticeId=escapeText(n.id);
+    var reviewAction=n.source==="legacy"&&n.kind==="admin-withdrawal"&&profile?.role==="admin"
+     ?'<button type="button" class="btn" style="margin-top:8px" onclick="closeAlerts();window.zcOpenAdminSection(&quot;withdrawal-requests&quot;)">Review withdrawal</button>'
+     :"";
+    return '<article class="zc-notice-item'+(isGroupChat?' zc-notice-group-chat':'')+'" style="animation-delay:'+Math.min(i*20,240)+'ms"'+(isGroupChat?' data-zc-group-chat-notice="'+noticeId+'" role="button" tabindex="0" title="Open group chat"':'')+'><div class="zc-notice-icon">'+(icons[n.kind]||"•")+'</div><div class="zc-notice-copy"><b>'+escapeText(n.title)+'</b><p>'+escapeText(n.message)+'</p><time>'+escapeText(formatWhen(n.at))+'</time>'+reviewAction+'</div></article>';
+   }).join(""):'<div class="zc-notice-empty">You’re all caught up. New account updates will appear here.</div>';
   }
   window.openAlerts=function(){
    var modal=document.getElementById("transaction-modal");
    var card=document.querySelector("#transaction-modal .transaction-card");
    if(!modal||!card||!modal.classList.contains("hidden"))return;
-   var requestId=++alertOpenSequence;
 
-   // Render cached deposit and withdrawal alerts before starting any network work.
-   if(typeof legacyOpenAlerts==="function"){
-    try{legacyOpenAlerts.apply(window,arguments)}
-    catch(e){console.warn("Legacy notifications could not be rendered:",e)}
+   var unread=rows.filter(function(n){return !n.read_at});
+   var ids=unread.map(function(n){return n.id});
+   var readAt=new Date().toISOString();
+
+   if(typeof window.__zcMarkLegacyNotificationsRead==="function"){
+    window.__zcMarkLegacyNotificationsRead();
    }
+   card.innerHTML='<div class="zc-notice-head"><div><div class="eyebrow">'+(profile?.role==="admin"?"ADMIN NOTIFICATIONS":"ACCOUNT NOTIFICATIONS")+'</div><h3>Notifications</h3></div><button class="x" aria-label="Close notifications" onclick="closeAlerts()">×</button></div><div class="zc-notice-list"></div><button class="btn primary" style="width:100%;margin-top:12px" onclick="closeAlerts()">Done</button>';
 
-   var activeCard=document.querySelector("#transaction-modal .transaction-card");
-   var list=activeCard&&activeCard.querySelector(".zc-notice-list");
-   if(!list){
-    card.innerHTML='<div class="zc-notice-head"><div><div class="eyebrow">'+(profile?.role==="admin"?"ADMIN NOTIFICATIONS":"ACCOUNT NOTIFICATIONS")+'</div><h3>Notifications</h3></div><button class="x" aria-label="Close notifications" onclick="closeAlerts()">×</button></div><div class="zc-notice-list"><div class="zc-notice-empty">You’re all caught up.</div></div><button class="btn primary" style="width:100%;margin-top:12px" onclick="closeAlerts()">Done</button>';
-    list=card.querySelector(".zc-notice-list");
-   }
-   renderLiveNotificationRows(list);
-   modal.classList.remove("hidden");
-   updateBadge();
-
-   // Fetch current notifications and mark them read only after the dialog is visible.
-   refreshNotifications(false).then(function(){
-    if(requestId!==alertOpenSequence||modal.classList.contains("hidden"))return;
-    var latestCard=document.querySelector("#transaction-modal .transaction-card");
-    var latestList=latestCard&&latestCard.querySelector(".zc-notice-list");
-    if(latestList)renderLiveNotificationRows(latestList);
-    var unread=rows.filter(function(n){return !n.read_at});
-    if(!unread.length||!currentUser||!db){updateBadge();return}
-    var ids=unread.map(function(n){return n.id});
-    var readAt=new Date().toISOString();
+   if(ids.length){
     rows=rows.map(function(n){return ids.indexOf(n.id)>=0?Object.assign({},n,{read_at:readAt}):n});
-    updateBadge();
+   }
+   var list=card.querySelector(".zc-notice-list");
+   renderAllNotificationRows(list);
+   modal.classList.remove("hidden");
+   updateBadge(false);
+
+   if(ids.length&&currentUser&&db){
     db.from("user_notifications").update({read_at:readAt})
      .eq("user_id",currentUser.id).in("id",ids)
      .then(function(marked){if(marked.error)throw marked.error})
      .catch(function(e){console.warn("Could not mark notifications read:",e&&e.message||e)});
-   }).catch(function(error){
-    console.warn("Notifications could not be refreshed:",error&&error.message||error);
-    updateBadge();
-   });
+   }
   };
   document.addEventListener("click",function(event){
   var item=event.target&&event.target.closest?event.target.closest("[data-zc-group-chat-notice]"):null;
