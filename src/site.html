@@ -9567,7 +9567,23 @@ body[data-zc-theme] #app-content input.zc-calc-range::-moz-range-thumb{
  }
  window.refreshZcNotifications=refreshNotifications;
  window.updateAlertBadge=updateBadge;
- window.openAlerts=function(){
+  var alertOpenSequence=0;
+  function renderLiveNotificationRows(list){
+   if(!list)return;
+   var host=list.querySelector(".zc-live-notice-items");
+   if(!host){
+    host=document.createElement("div");
+    host.className="zc-live-notice-items";
+    list.insertBefore(host,list.firstChild||null);
+   }
+   var icons={welcome:"✓",referral_joined:"＋",referred_by:"↗",group_chat_message:"💬",admin_deposit_detected:"↓"};
+   host.innerHTML=rows.map(function(n,i){
+    var isGroupChat=n.notification_type==="group_chat_message";
+    var noticeId=escapeText(String(n.id||""));
+    return '<article class="zc-notice-item'+(isGroupChat?' zc-notice-group-chat':'')+'" style="animation-delay:'+Math.min(i*25,300)+'ms"'+(isGroupChat?' data-zc-group-chat-notice="'+noticeId+'" role="button" tabindex="0" title="Open group chat"':'')+'><div class="zc-notice-icon">'+(icons[n.notification_type]||"•")+'</div><div class="zc-notice-copy"><b>'+escapeText(n.title||"Notification")+'</b><p>'+escapeText(n.message||"")+'</p><time>'+escapeText(formatWhen(n.created_at))+'</time></div></article>';
+   }).join("");
+  }
+  window.openAlerts=function(){
    var modal=document.getElementById("transaction-modal");
    if(!modal)return;
    // Render cached transaction alerts synchronously; never wait for the network to open the panel.
@@ -9606,8 +9622,7 @@ body[data-zc-theme] #app-content input.zc-calc-range::-moz-range-thumb{
     console.warn("Notifications could not be refreshed:",error&&error.message||error);
     updateBadge();
    });
-  };};
-document.addEventListener("click",function(event){
+  };document.addEventListener("click",function(event){
   var item=event.target&&event.target.closest?event.target.closest("[data-zc-group-chat-notice]"):null;
   if(!item)return;
   if(typeof window.zcOpenCommunityFromNotification==="function")window.zcOpenCommunityFromNotification(item.getAttribute("data-zc-group-chat-notice"));
