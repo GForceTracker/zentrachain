@@ -4302,7 +4302,7 @@ body[data-zc-theme] #app-content .zc-calc-amount-input input{background:transpar
 <script id="zc-network-first-withdrawal-v2">
 (function(){
  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let selectedId='usdt-trc20',availableNetworks=[],withdrawalBusy=false;
+ let selectedId='usdt-trc20',availableNetworks=[],withdrawalBusy=false,withdrawalRenderSequence=0;
  const $id=id=>document.getElementById(id);
  const withdrawalLogos={
   USDT:{s:'₮',c:'#26a17b',f:'usdt'},BTC:{s:'₿',c:'#f7931a',f:'btc'},
@@ -4333,28 +4333,57 @@ body[data-zc-theme] #app-content .zc-calc-amount-input input{background:transpar
   const label=$id('wd-selected-network');if(label&&n)label.textContent=n.asset_code+' · '+n.network_code;
   quote();
  }
- window.renderWithdrawalPage=async function(){
-  const c=$id('app-content');if(!c)return;
-  const available=availableFundsUnlocked();
-  c.innerHTML='<div class="page-title"><div><div class="eyebrow">PAYOUTS</div><h1>Withdraw funds</h1><p class="muted">Choose your payout network first, then enter the USD value to see its estimated crypto amount.</p></div></div><div class="stats"><div class="card stat"><small>Available Balance</small><strong>'+money(available)+'</strong></div></div><section class="card panel"><h3>New withdrawal</h3><form id="zc-withdraw-form" class="form" style="width:100%;max-width:none" onsubmit="submitWithdrawal(event)"><div class="eyebrow" style="margin:8px 0">STEP 1 · SELECT NETWORK</div><div id="wd-network-cards" class="deposit-asset-list"><div class="empty">Loading supported payout networks…</div></div><select id="wd-network" style="display:none" aria-label="Selected payout network"></select><p class="muted" id="wd-selected-network" style="font-size:12px;margin:8px 0"></p><div class="eyebrow" style="margin-top:18px">STEP 2 · ENTER AMOUNT</div><div class="field"><label for="wd-amount">Amount (USD)</label><input id="wd-amount" type="number" min="0.01" step="0.01" max="'+Math.max(0,available)+'" required placeholder="0.00 USD"></div><div class="zc-quote-card" id="wd-quote"><div class="zc-quote-meta">Select a network and enter an amount to view the conversion.</div></div><div class="field"><label>Saved addresses</label><div id="zc-saved-chips" class="zc-saved-chips"><span class="muted" style="font-size:11px">Loading saved addresses…</span></div></div><div class="field"><label for="wd-address">Destination wallet address</label><input id="wd-address" required minlength="20" maxlength="150" autocomplete="off" placeholder="Your wallet address"></div><button id="wd-submit" class="btn primary" type="submit" '+(available<=0?'disabled':'')+'>Withdraw</button></form></section><div class="card panel" style="margin-top:16px"><h3>Withdrawal history</h3>'+requestsTable(withdrawals,'withdrawal')+'</div>';
-  if(typeof zcRenderSavedChips==='function')zcRenderSavedChips();const list=$id('wd-network-cards'),sel=$id('wd-network');
-  try{
-   const result=await db.from('crypto_asset_networks').select('id,asset_code,network_code,asset_name,network_name,is_enabled').eq('is_enabled',true).order('asset_code').limit(30);
-   if(result.error)throw result.error;
-   availableNetworks=(result.data||[]).filter(n=>n&&n.is_enabled);
-   const rank=n=>n.id==='usdt-trc20'?0:n.asset_code==='USDT'?1:2;
-   availableNetworks.sort((a,b)=>rank(a)-rank(b)||String(a.network_code).localeCompare(String(b.network_code)));
-   if(!availableNetworks.length){list.innerHTML='<div class="wallet-warning">No enabled payout networks are currently configured. Contact support.</div>';return}
-   list.innerHTML=availableNetworks.map(n=>'<article class="deposit-asset-option '+(n.id===selectedId?'selected':'')+'" data-network-row="'+safe(n.id)+'" role="button" tabindex="0" aria-label="Select '+safe(n.asset_code)+' '+safe(n.network_code)+'">'+withdrawalNetworkLogo(n)+'<div class="network-meta"><b>'+safe(n.asset_code)+' <span class="zc-network-chip">'+safe(n.network_code)+'</span></b><small>'+safe(n.asset_name||n.asset_code)+' · '+safe(n.network_name||n.network_code)+'</small><small class="zc-network-availability">'+(n.is_enabled?'Available':'Temporarily unavailable')+'</small></div><button class="btn" type="button" data-network="'+safe(n.id)+'" aria-pressed="'+(n.id===selectedId?'true':'false')+'">'+(n.id===selectedId?'Selected':'Select')+'</button></article>').join('');
-   sel.innerHTML=availableNetworks.map(n=>'<option value="'+safe(n.id)+'">'+safe(n.asset_code)+' · '+safe(n.network_code)+'</option>').join('');
-   if(!availableNetworks.some(n=>n.id===selectedId))selectedId=(availableNetworks.find(n=>n.id==='usdt-trc20')||availableNetworks[0]).id;
-   list.addEventListener('click',e=>{const card=e.target.closest('.deposit-asset-option[data-network-row]');if(card)select(card.dataset.networkRow)});
-   list.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.deposit-asset-option')){e.preventDefault();select(e.target.dataset.networkRow)}});
-   sel.value=selectedId;select(selectedId);
-   $id('wd-amount').addEventListener('input',quote);
-   try{await zcLoadPriceMap();quote()}catch(e){console.warn('Withdrawal quote feed unavailable',e);quote()}
-  }catch(e){list.innerHTML='<div class="wallet-warning">Could not load supported payout networks. Please retry.</div><button type="button" class="btn" onclick="renderWithdrawalPage()">Retry</button>'}
- };
+ window.renderWithdrawalPage=function(){
+   const renderId=++withdrawalRenderSequence;
+   const c=$id('app-content');if(!c)return Promise.resolve();
+   const available=availableFundsUnlocked();
+   const cache=typeof window.__zcReadNetworkCache==='function'?window.__zcReadNetworkCache():null;
+   const seed=cache&&Array.isArray(cache.rows)&&cache.rows.length?cache.rows:
+    (Array.isArray(walletNetworks)&&walletNetworks.length?walletNetworks:
+     (typeof walletCatalog!=='undefined'?walletCatalog.map(n=>Object.assign({},n,{is_enabled:false,__checking:true})):[]));
+   const cacheFresh=!!(cache&&cache.fresh);
+   availableNetworks=cacheFresh?seed.filter(n=>n&&n.is_enabled):[];
+   if(cacheFresh&&!availableNetworks.some(n=>n.id===selectedId))selectedId=(availableNetworks.find(n=>n.id==='usdt-trc20')||availableNetworks[0]||{}).id||'usdt-trc20';
+   c.innerHTML='<div class="page-title"><div><div class="eyebrow">PAYOUTS</div><h1>Withdraw funds</h1><p class="muted">Choose your payout network first, then enter the USD value to see its estimated crypto amount.</p></div></div><div class="stats"><div class="card stat"><small>Available Balance</small><strong>'+money(available)+'</strong></div></div><section class="card panel"><h3>New withdrawal</h3><form id="zc-withdraw-form" class="form" style="width:100%;max-width:none" onsubmit="submitWithdrawal(event)"><div class="eyebrow" style="margin:8px 0">STEP 1 · SELECT NETWORK</div><div id="wd-network-cards" class="deposit-asset-list"></div><p class="muted" id="wd-network-load-state" style="font-size:11px;margin:7px 0">'+(cacheFresh?'Refreshing network availability…':'Checking network availability…')+'</p><select id="wd-network" style="display:none" aria-label="Selected payout network"></select><p class="muted" id="wd-selected-network" style="font-size:12px;margin:8px 0"></p><div class="eyebrow" style="margin-top:18px">STEP 2 · ENTER AMOUNT</div><div class="field"><label for="wd-amount">Amount (USD)</label><input id="wd-amount" type="number" min="0.01" step="0.01" max="'+Math.max(0,available)+'" required placeholder="0.00 USD"></div><div class="zc-quote-card" id="wd-quote"><div class="zc-quote-meta">Select a network and enter an amount to view the conversion.</div></div><div class="field"><label>Saved addresses</label><div id="zc-saved-chips" class="zc-saved-chips"><span class="muted" style="font-size:11px">Loading saved addresses…</span></div></div><div class="field"><label for="wd-address">Destination wallet address</label><input id="wd-address" required minlength="20" maxlength="150" autocomplete="off" placeholder="Your wallet address"></div><button id="wd-submit" class="btn primary" type="submit" '+(available<=0?'disabled':'')+'>Withdraw</button></form></section><div class="card panel" style="margin-top:16px"><h3>Withdrawal history</h3>'+requestsTable(withdrawals,'withdrawal')+'</div>';
+   const list=$id('wd-network-cards'),sel=$id('wd-network'),state=$id('wd-network-load-state'),amountInput=$id('wd-amount');
+   function renderRows(allRows,checking){
+    const rows=Array.isArray(allRows)?allRows.filter(Boolean):[];
+    if(!checking)availableNetworks=rows.filter(n=>n.is_enabled);
+    const active=availableNetworks;
+    if(!active.some(n=>n.id===selectedId))selectedId=(active.find(n=>n.id==='usdt-trc20')||active[0]||{}).id||'usdt-trc20';
+    if(sel)sel.innerHTML=active.map(n=>'<option value="'+safe(n.id)+'">'+safe(n.asset_code)+' · '+safe(n.network_code)+'</option>').join('');
+    if(sel)sel.value=selectedId;
+    list.innerHTML=rows.length?rows.map(n=>{
+     const enabled=!!n.is_enabled,canSelect=enabled&&(!checking||cacheFresh),chosen=enabled&&n.id===selectedId;
+     const stateText=checking?(cacheFresh?(enabled?'Previously available · verifying':'Not active'):'Checking availability'):(enabled?'Available':'Not active');
+     let logo='';try{logo=withdrawalNetworkLogo(n)}catch(e){}
+     return '<article class="deposit-asset-option '+(chosen?'selected':'')+'" data-network-row="'+safe(n.id)+'" role="button" tabindex="'+(canSelect?'0':'-1')+'" aria-disabled="'+(!canSelect)+'">'+logo+'<div class="network-meta"><b>'+safe(n.asset_code)+' <span class="zc-network-chip">'+safe(n.network_code)+'</span></b><small>'+safe(n.asset_name||n.asset_code)+' · '+safe(n.network_name||n.network_code)+'</small><small class="zc-network-availability">'+stateText+'</small></div><button class="btn" type="button" '+(!canSelect?'disabled':'')+' data-network="'+safe(n.id)+'" aria-pressed="'+(chosen?'true':'false')+'">'+(canSelect?(chosen?'Selected':'Select'):(checking?'Checking…':'Not active'))+'</button></article>';
+    }).join(''):'<div class="wallet-warning">Supported wallet networks are being prepared.</div>';
+    if(state)state.textContent=checking?(cacheFresh?'Refreshing current network status…':'Showing supported networks while availability is checked.'):(active.length?'Select an available network above.':'No active payout networks are currently configured.');
+    if(active.length){if(sel)sel.value=selectedId;select(selectedId)}else quote();
+   }
+   renderRows(seed,true);
+   if(typeof zcRenderSavedChips==='function')try{zcRenderSavedChips()}catch(e){}
+   list.addEventListener('click',function(e){const card=e.target.closest('.deposit-asset-option[data-network-row]');if(card&&availableNetworks.some(n=>n.id===card.dataset.networkRow))select(card.dataset.networkRow)});
+   list.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;const card=e.target.closest('.deposit-asset-option[data-network-row]');if(card&&availableNetworks.some(n=>n.id===card.dataset.networkRow)){e.preventDefault();select(card.dataset.networkRow)}});
+   if(amountInput)amountInput.addEventListener('input',quote);
+   db.from('crypto_asset_networks').select('id,asset_code,network_code,asset_name,network_name,is_enabled').order('asset_code').limit(30)
+    .then(function(result){
+     if(renderId!==withdrawalRenderSequence||!$id('wd-network-cards'))return;
+     if(result.error)throw result.error;
+     const allRows=result.data||[];
+     availableNetworks=allRows.filter(n=>n&&n.is_enabled);
+     if(typeof window.__zcWriteNetworkCache==='function')window.__zcWriteNetworkCache(allRows);
+     renderRows(allRows,false);
+    }).catch(function(error){
+     if(renderId!==withdrawalRenderSequence)return;
+     console.warn('Withdrawal network refresh failed:',error&&error.message||error);
+     if(state)state.textContent=cacheFresh?'Could not refresh. Showing recently checked networks.':'Could not verify network availability. The listed networks remain unavailable until verified.';
+     if(!cacheFresh)renderRows(seed,true);
+    });
+   if(typeof zcLoadPriceMap==='function')zcLoadPriceMap().then(quote).catch(function(e){console.warn('Withdrawal quote feed unavailable',e);quote()});
+   return Promise.resolve();
+  };
  window.submitWithdrawal=async function(e){
   e.preventDefault();if(withdrawalBusy)return;
   const n=availableNetworks.find(x=>x.id===selectedId),usd=Number($id('wd-amount')?.value||0),address=$id('wd-address')?.value.trim();
@@ -9568,6 +9597,7 @@ body[data-zc-theme] #app-content input.zc-calc-range::-moz-range-thumb{
  window.refreshZcNotifications=refreshNotifications;
  window.updateAlertBadge=updateBadge;
   var alertOpenSequence=0;
+  var lastBellActivation=0;
   function renderLiveNotificationRows(list){
    if(!list)return;
    var host=list.querySelector(".zc-live-notice-items");
@@ -9585,44 +9615,49 @@ body[data-zc-theme] #app-content input.zc-calc-range::-moz-range-thumb{
   }
   window.openAlerts=function(){
    var modal=document.getElementById("transaction-modal");
-   if(!modal)return;
-   // Render cached transaction alerts synchronously; never wait for the network to open the panel.
-   if(typeof legacyOpenAlerts==="function"){
-    try{legacyOpenAlerts.apply(window,arguments)}
-    catch(e){console.warn("Legacy notifications could not be rendered:",e)}
-   }
    var card=document.querySelector("#transaction-modal .transaction-card");
-   if(!card)return;
-   var list=card.querySelector(".zc-notice-list");
-   if(!list){
-    card.innerHTML='<div class="zc-notice-head"><div><div class="eyebrow">'+(profile?.role==="admin"?"ADMIN NOTIFICATIONS":"ACCOUNT NOTIFICATIONS")+'</div><h3>Notifications</h3></div><button class="x" aria-label="Close notifications" onclick="closeAlerts()">×</button></div><div class="zc-notice-list"></div><button class="btn primary" style="width:100%;margin-top:12px" onclick="closeAlerts()">Done</button>';
-    list=card.querySelector(".zc-notice-list");
-   }
-   if(!list)return;
+   if(!modal||!card)return;
+   var now=Date.now();
+   if(!modal.classList.contains("hidden")&&now-lastBellActivation<500)return;
+   lastBellActivation=now;
    var requestId=++alertOpenSequence;
-   renderLiveNotificationRows(list);
+   card.innerHTML='<div class="zc-notice-head"><div><div class="eyebrow">'+(profile?.role==="admin"?"ADMIN NOTIFICATIONS":"ACCOUNT NOTIFICATIONS")+'</div><h3>Notifications</h3></div><button class="x" aria-label="Close notifications" onclick="closeAlerts()">×</button></div><div class="zc-notice-list"><div class="zc-notice-empty">Showing recent notifications…</div></div><button class="btn primary" style="width:100%;margin-top:12px" onclick="closeAlerts()">Done</button>';
    modal.classList.remove("hidden");
    updateBadge();
-
-   // Refresh in the background and update the panel after it is already visible.
-   refreshNotifications(false).then(function(){
-    if(requestId!==alertOpenSequence||modal.classList.contains("hidden"))return;
-    renderLiveNotificationRows(list);
-    var unread=rows.filter(function(n){return !n.read_at});
-    if(!unread.length||!currentUser||!db){updateBadge();return}
-    var ids=unread.map(function(n){return n.id});
-    var readAt=new Date().toISOString();
-    rows=rows.map(function(n){return ids.indexOf(n.id)>=0?Object.assign({},n,{read_at:readAt}):n});
-    updateBadge();
-    db.from("user_notifications").update({read_at:readAt})
-     .eq("user_id",currentUser.id).in("id",ids)
-     .then(function(marked){if(marked.error)throw marked.error})
-     .catch(function(e){console.warn("Could not mark notifications read:",e&&e.message||e)});
-   }).catch(function(error){
-    console.warn("Notifications could not be refreshed:",error&&error.message||error);
-    updateBadge();
+   requestAnimationFrame(function(){
+    setTimeout(function(){
+     if(requestId!==alertOpenSequence||modal.classList.contains("hidden"))return;
+     if(typeof legacyOpenAlerts==="function"){
+      try{legacyOpenAlerts.apply(window,arguments)}
+      catch(e){console.warn("Legacy notifications could not be rendered:",e)}
+     }
+     var activeCard=document.querySelector("#transaction-modal .transaction-card");
+     var list=activeCard&&activeCard.querySelector(".zc-notice-list");
+     if(list)renderLiveNotificationRows(list);
+     refreshNotifications(false).then(function(){
+      if(requestId!==alertOpenSequence||modal.classList.contains("hidden"))return;
+      var latestCard=document.querySelector("#transaction-modal .transaction-card");
+      var latestList=latestCard&&latestCard.querySelector(".zc-notice-list");
+      if(latestList)renderLiveNotificationRows(latestList);
+      var unread=rows.filter(function(n){return !n.read_at});
+      if(!unread.length||!currentUser||!db){updateBadge();return}
+      var ids=unread.map(function(n){return n.id});
+      var readAt=new Date().toISOString();
+      rows=rows.map(function(n){return ids.indexOf(n.id)>=0?Object.assign({},n,{read_at:readAt}):n});
+      updateBadge();
+      db.from("user_notifications").update({read_at:readAt})
+       .eq("user_id",currentUser.id).in("id",ids)
+       .then(function(marked){if(marked.error)throw marked.error})
+       .catch(function(e){console.warn("Could not mark notifications read:",e&&e.message||e)});
+     }).catch(function(error){console.warn("Notifications could not be refreshed:",error&&error.message||error);updateBadge()});
+    },0);
    });
-  };document.addEventListener("click",function(event){
+  };  var fastBell=document.querySelector(".zc-bell-trigger");
+  if(fastBell&&!fastBell.dataset.zcFastPointer){
+   fastBell.dataset.zcFastPointer="1";
+   fastBell.addEventListener("pointerdown",function(){window.openAlerts()}, {passive:true});
+  }
+document.addEventListener("click",function(event){
   var item=event.target&&event.target.closest?event.target.closest("[data-zc-group-chat-notice]"):null;
   if(!item)return;
   if(typeof window.zcOpenCommunityFromNotification==="function")window.zcOpenCommunityFromNotification(item.getAttribute("data-zc-group-chat-notice"));
@@ -15304,3 +15339,74 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
 })();
 </script>
 
+
+<script id="zc-instant-wallet-deposit-network-display-v1">
+(function(){
+ const CACHE_KEY='zc-network-options-cache-v1',MAX_AGE=15*60*1000;
+ window.__zcReadNetworkCache=function(){
+  try{const value=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(!value||!Array.isArray(value.rows))return null;return{rows:value.rows,fresh:Number.isFinite(Number(value.savedAt))&&Date.now()-Number(value.savedAt)<MAX_AGE}}catch(e){return null}
+ };
+ window.__zcWriteNetworkCache=function(rows){if(!Array.isArray(rows))return;try{localStorage.setItem(CACHE_KEY,JSON.stringify({savedAt:Date.now(),rows:rows}))}catch(e){}};
+ let depositRenderSequence=0;
+ window.renderDepositPage=function(){
+  const token=++depositRenderSequence,root=document.getElementById('app-content');if(!root)return Promise.resolve();
+  if(!currentUser?.id||!db){root.innerHTML='<div class="page-title"><div><div class="eyebrow">ADD FUNDS</div><h1>Deposit</h1></div></div><section class="card panel"><h3>Account session unavailable</h3><p>Please sign in again, then reopen Deposit.</p><button class="btn primary" onclick="loadSession()">Reconnect account</button></section>';return Promise.resolve()}
+  const cache=window.__zcReadNetworkCache();
+  const seed=cache&&cache.rows.length?cache.rows:(Array.isArray(walletNetworks)&&walletNetworks.length?walletNetworks:(typeof walletCatalog!=='undefined'?walletCatalog.map(n=>Object.assign({},n,{is_enabled:false,__checking:true})):[]));
+  let cacheFresh=!!(cache&&cache.fresh);walletNetworks=seed.slice();
+  const amountValue=typeof zcDepositAmount!=='undefined'?String(zcDepositAmount||''):'';
+  root.innerHTML='<div class="page-title"><div><div class="eyebrow">ADD FUNDS</div><h1>Deposit</h1><p class="muted">Enter your USD amount and select the exact cryptocurrency network.</p></div></div><div class="stats"><div class="card stat"><small>Deposit Balance</small><strong>'+money(Number(depositBalanceUnlocked())||0)+'</strong></div></div><section class="deposit-form-card zc-deposit-original-card"><div class="eyebrow">NEW DEPOSIT</div><div class="eyebrow" style="margin-top:8px">STEP 1 · SELECT NETWORK</div><h3 style="margin:7px 0 10px">Choose a coin and network</h3><select id="zc-deposit-network" aria-label="Selected deposit network" style="display:none"></select><div id="zc-deposit-options" class="deposit-asset-list zc-deposit-scroll-list"></div><div id="zc-deposit-load-state" class="muted" style="font-size:11px;margin-top:10px">'+(cacheFresh?'Refreshing network availability…':'Showing supported networks while availability is checked…')+'</div><div class="eyebrow" style="margin-top:18px">STEP 2 · ENTER AMOUNT</div><div class="field zc-inline-conversion-field" style="margin-top:8px"><label for="zc-deposit-amount">Amount (USD)</label><input class="zc-usd-input" id="zc-deposit-amount" type="number" min="0.00000001" step="any" inputmode="decimal" placeholder="0.00 USD" value="'+safeText(amountValue)+'"><div class="zc-quote-card zc-inline-conversion" id="zc-quote-summary"><div class="zc-quote-meta">Enter an amount to view its conversion.</div></div></div><p class="risk" style="margin:10px 0 16px">Crypto amount is estimated using the latest available market price.</p><button id="zc-deposit-proceed" class="btn primary" type="button" style="width:100%;margin-top:12px" disabled onclick="zcContinueDeposit()">Continue</button></section><section class="card panel" style="margin-top:14px"><h3>Deposit process</h3><div class="deposit-steps"><div class="deposit-step"><div class="step-num">1</div><b>Choose coin and network</b><p>Ensure the sending and receiving networks match exactly.</p></div><div class="deposit-step"><div class="step-num">2</div><b>Get your personal address</b><p>Your address is displayed after the request is verified.</p></div><div class="deposit-step"><div class="step-num">3</div><b>Blockchain confirmation</b><p>Transfers require independent blockchain verification.</p></div><div class="deposit-step"><div class="step-num">4</div><b>Account credit</b><p>Only verified deposits should be recorded in your account ledger.</p></div></div><div class="wallet-warning">Do not send cryptocurrency until the displayed deposit address and network have been verified. Automatic monitoring and crediting must not be assumed without end-to-end testing.</div></section><section class="card panel"><h3>Your deposit activity</h3><div id="zc-deposit-history">'+(typeof requestsTable==='function'?requestsTable(typeof deposits!=='undefined'?deposits:[],'deposit'):'')+'</div></section>';
+  const list=document.getElementById('zc-deposit-options'),selectBox=document.getElementById('zc-deposit-network'),state=document.getElementById('zc-deposit-load-state'),proceed=document.getElementById('zc-deposit-proceed'),amount=document.getElementById('zc-deposit-amount');
+  function renderRows(allRows,checking){
+   const rows=Array.isArray(allRows)?allRows.filter(Boolean):[];walletNetworks=rows;
+   const enabled=rows.filter(n=>n.is_enabled);
+   if(!enabled.some(n=>n.id===zcSelectedNetworkId))zcSelectedNetworkId=(enabled.find(n=>n.id==='usdt-trc20')||enabled[0]||{}).id||'usdt-trc20';
+   if(selectBox)selectBox.innerHTML=rows.map(n=>'<option value="'+safeText(n.id)+'">'+safeText(n.asset_code)+' · '+safeText(n.network_code)+'</option>').join('');
+   if(selectBox)selectBox.value=zcSelectedNetworkId;
+   list.innerHTML=rows.length?rows.map(n=>{
+    let logo='';try{if(typeof networkLogo==='function')logo=networkLogo(n)}catch(e){}
+    const on=!!n.is_enabled,canSelect=on&&(!checking||cacheFresh),active=on&&n.id===zcSelectedNetworkId;
+    const status=checking?(cacheFresh?(on?'Previously available · verifying':'Not active'):'Checking availability'):(on?'Available':'Not active');
+    return '<article class="deposit-asset-option '+(active?'selected':'')+'" data-network-row="'+safeText(n.id)+'" role="button" tabindex="'+(canSelect?'0':'-1')+'" aria-disabled="'+(!canSelect)+'">'+logo+'<div class="network-meta"><b>'+safeText(n.asset_code)+' <span class="zc-network-chip">'+safeText(n.network_code)+'</span></b><small>'+safeText(n.asset_name||n.asset_code)+' · '+safeText(n.network_name||n.network_code)+'</small><small class="zc-network-availability">'+status+'</small></div><button class="btn" type="button" '+(!canSelect?'disabled':'')+' data-network="'+safeText(n.id)+'" aria-pressed="'+(active?'true':'false')+'">'+(canSelect?(active?'Selected':'Select'):(checking?'Checking…':'Not active'))+'</button></article>';
+   }).join(''):'<div class="wallet-warning">Supported coin and network options are being prepared.</div>';
+   if(state)state.textContent=checking?(cacheFresh?'Refreshing current network status…':'Network names are shown immediately; live availability is being checked.'):(enabled.length?'Select an available network above.':'No deposit networks are currently enabled. Do not send funds.');
+   if(proceed){proceed.disabled=(checking&&!cacheFresh)||!enabled.length;proceed.style.opacity=proceed.disabled?'.55':''}
+   if(enabled.length&&typeof zcUpdateQuote==='function')zcUpdateQuote();
+  }
+  function chooseRow(card){
+   if(!card)return;const id=card.getAttribute('data-network-row'),network=walletNetworks.find(n=>String(n.id)===String(id));
+   if(!network||!network.is_enabled||(!cacheFresh&&network.__checking))return;
+   zcSelectedNetworkId=id;if(selectBox)selectBox.value=id;
+   list.querySelectorAll('.deposit-asset-option').forEach(row=>{const active=row===card;row.classList.toggle('selected',active);const button=row.querySelector('button[data-network]');if(button){button.textContent=active?'Selected':'Select';button.setAttribute('aria-pressed',active?'true':'false')}});
+   if(typeof zcUpdateQuote==='function')zcUpdateQuote();
+  }
+  renderRows(seed,true);
+  list.addEventListener('click',function(e){const card=e.target.closest('.deposit-asset-option[data-network-row]');if(card)chooseRow(card)});
+  list.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;const card=e.target.closest('.deposit-asset-option[data-network-row]');if(card&&card.getAttribute('aria-disabled')!=='true'){e.preventDefault();chooseRow(card)}});
+  if(amount)amount.addEventListener('input',function(){zcDepositAmount=amount.value;if(typeof zcUpdateQuote==='function')zcUpdateQuote()});
+  const query=db.from('crypto_asset_networks').select('id,asset_code,network_code,asset_name,network_name,is_enabled,contract_address,decimals').order('asset_code').limit(30);
+  let settled=false;
+  const slowTimer=setTimeout(function(){if(!settled&&token===depositRenderSequence&&state)state.textContent='Network check is taking longer than usual. The network list is still visible; please keep this page open or retry.'},8000);
+  query.then(function(result){
+   settled=true;clearTimeout(slowTimer);if(token!==depositRenderSequence||!document.getElementById('zc-deposit-options'))return;if(result.error)throw result.error;
+   const rows=Array.isArray(result.data)?result.data:[];window.__zcWriteNetworkCache(rows);cacheFresh=true;renderRows(rows,false);
+  }).catch(function(error){
+   settled=true;clearTimeout(slowTimer);if(token!==depositRenderSequence)return;
+   console.warn('Deposit network status refresh failed:',error&&error.message||error);
+   if(state)state.textContent=cacheFresh?'Could not refresh live status. Recently checked options remain visible.':'Could not verify network availability. Options remain visible but cannot be selected until verified.';
+  });
+  if(typeof zcLoadPriceMap==='function')zcLoadPriceMap().then(function(){if(token===depositRenderSequence&&typeof zcUpdateQuote==='function')zcUpdateQuote()}).catch(function(e){console.warn('Deposit conversion feed unavailable:',e)});
+  if(typeof zcLoadMinimumDeposit==='function')zcLoadMinimumDeposit().catch(function(e){console.warn('Minimum deposit setting unavailable:',e)});
+  return Promise.resolve();
+ };
+})();
+</script>
+<style id="zc-instant-wallet-deposit-network-display-v1-css">
+ #transaction-modal.transaction-modal{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ #transaction-modal .transaction-card{animation:none!important;transform:none!important;will-change:auto}
+ .zc-bell-trigger{touch-action:manipulation!important;pointer-events:auto!important;-webkit-tap-highlight-color:transparent}
+ #app-content #zc-deposit-options .deposit-asset-option[aria-disabled="true"],
+ #app-content #wd-network-cards .deposit-asset-option[aria-disabled="true"]{opacity:.72;cursor:default}
+ #app-content #zc-deposit-options .deposit-asset-option[aria-disabled="true"] button,
+ #app-content #wd-network-cards .deposit-asset-option[aria-disabled="true"] button{cursor:default}
+</style>
