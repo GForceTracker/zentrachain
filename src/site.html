@@ -15348,6 +15348,7 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
  };
  window.__zcWriteNetworkCache=function(rows){if(!Array.isArray(rows))return;try{localStorage.setItem(CACHE_KEY,JSON.stringify({savedAt:Date.now(),rows:rows}))}catch(e){}};
  let depositRenderSequence=0;
+ const safeText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  window.renderDepositPage=function(){
   const token=++depositRenderSequence,root=document.getElementById('app-content');if(!root)return Promise.resolve();
   if(!currentUser?.id||!db){root.innerHTML='<div class="page-title"><div><div class="eyebrow">ADD FUNDS</div><h1>Deposit</h1></div></div><section class="card panel"><h3>Account session unavailable</h3><p>Please sign in again, then reopen Deposit.</p><button class="btn primary" onclick="loadSession()">Reconnect account</button></section>';return Promise.resolve()}
@@ -15375,7 +15376,7 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   }
   function chooseRow(card){
    if(!card)return;const id=card.getAttribute('data-network-row'),network=walletNetworks.find(n=>String(n.id)===String(id));
-   if(!network||!network.is_enabled||(!cacheFresh&&network.__checking))return;
+   if(!network||!network.is_enabled||!cacheFresh)return;
    zcSelectedNetworkId=id;if(selectBox)selectBox.value=id;
    list.querySelectorAll('.deposit-asset-option').forEach(row=>{const active=row===card;row.classList.toggle('selected',active);const button=row.querySelector('button[data-network]');if(button){button.textContent=active?'Selected':'Select';button.setAttribute('aria-pressed',active?'true':'false')}});
    if(typeof zcUpdateQuote==='function')zcUpdateQuote();
