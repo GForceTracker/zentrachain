@@ -14880,3 +14880,67 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   }
 }
 </style>
+
+
+<style id="zc-member-plan-one-card-quarter-peek-v4">
+/* Keep normal page scrolling while compacting member plan cards enough
+   for the next plan to peek below the first card on phone screens. */
+@media (max-width: 700px) {
+  #app-content:has(#dash-cards) .page-title {
+    margin-bottom: 12px !important;
+    gap: 7px !important;
+  }
+  #app-content:has(#dash-cards) .page-title h1 {
+    margin-bottom: 0 !important;
+    line-height: 1.12 !important;
+  }
+  #app-content:has(#dash-cards) .page-title p {
+    margin: 5px 0 0 !important;
+    max-width: 100% !important;
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+  }
+  #app-content #dash-cards.plan-grid {
+    gap: 28px !important;
+    padding-top: 6px !important;
+    padding-bottom: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  #application #app-content #dash-cards .gf-plan-artwork {
+    display: block !important;
+    height: 112px !important;
+    min-height: 112px !important;
+    max-height: 112px !important;
+    flex: 0 0 112px !important;
+    aspect-ratio: auto !important;
+    margin-bottom: 0 !important;
+    overflow: hidden !important;
+  }
+  #application #app-content #dash-cards .gf-plan-artwork img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center 42% !important;
+  }
+  #application #app-content #dash-cards > .gf-plan-compact-card {
+    padding-bottom: 8px !important;
+    gap: 0 !important;
+  }
+  #application #app-content #dash-cards .gf-plan-card-heading {
+    padding: 4px 14px 0 !important;
+    margin: 0 0 2px !important;
+  }
+  #application #app-content #dash-cards .gf-plan-detail-line {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+  #application #app-content #dash-cards .zc-buy-open {
+    min-height: 36px !important;
+    margin-top: 6px !important;
+  }
+}
+</style>
+
