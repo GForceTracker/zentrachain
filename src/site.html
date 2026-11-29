@@ -9596,8 +9596,7 @@ body[data-zc-theme] #app-content input.zc-calc-range::-moz-range-thumb{
  }
  window.refreshZcNotifications=refreshNotifications;
  window.updateAlertBadge=updateBadge;
-  var alertOpenSequence=0;
-  var lastBellActivation=0;
+var alertOpenSequence=0;
   function renderLiveNotificationRows(list){
    if(!list)return;
    var host=list.querySelector(".zc-live-notice-items");
@@ -9616,48 +9615,47 @@ body[data-zc-theme] #app-content input.zc-calc-range::-moz-range-thumb{
   window.openAlerts=function(){
    var modal=document.getElementById("transaction-modal");
    var card=document.querySelector("#transaction-modal .transaction-card");
-   if(!modal||!card)return;
-   var now=Date.now();
-   if(!modal.classList.contains("hidden")&&now-lastBellActivation<500)return;
-   lastBellActivation=now;
+   if(!modal||!card||!modal.classList.contains("hidden"))return;
    var requestId=++alertOpenSequence;
-   card.innerHTML='<div class="zc-notice-head"><div><div class="eyebrow">'+(profile?.role==="admin"?"ADMIN NOTIFICATIONS":"ACCOUNT NOTIFICATIONS")+'</div><h3>Notifications</h3></div><button class="x" aria-label="Close notifications" onclick="closeAlerts()">×</button></div><div class="zc-notice-list"><div class="zc-notice-empty">Showing recent notifications…</div></div><button class="btn primary" style="width:100%;margin-top:12px" onclick="closeAlerts()">Done</button>';
+
+   // Render cached deposit and withdrawal alerts before starting any network work.
+   if(typeof legacyOpenAlerts==="function"){
+    try{legacyOpenAlerts.apply(window,arguments)}
+    catch(e){console.warn("Legacy notifications could not be rendered:",e)}
+   }
+
+   var activeCard=document.querySelector("#transaction-modal .transaction-card");
+   var list=activeCard&&activeCard.querySelector(".zc-notice-list");
+   if(!list){
+    card.innerHTML='<div class="zc-notice-head"><div><div class="eyebrow">'+(profile?.role==="admin"?"ADMIN NOTIFICATIONS":"ACCOUNT NOTIFICATIONS")+'</div><h3>Notifications</h3></div><button class="x" aria-label="Close notifications" onclick="closeAlerts()">×</button></div><div class="zc-notice-list"><div class="zc-notice-empty">You’re all caught up.</div></div><button class="btn primary" style="width:100%;margin-top:12px" onclick="closeAlerts()">Done</button>';
+    list=card.querySelector(".zc-notice-list");
+   }
+   renderLiveNotificationRows(list);
    modal.classList.remove("hidden");
    updateBadge();
-   requestAnimationFrame(function(){
-    setTimeout(function(){
-     if(requestId!==alertOpenSequence||modal.classList.contains("hidden"))return;
-     if(typeof legacyOpenAlerts==="function"){
-      try{legacyOpenAlerts.apply(window,arguments)}
-      catch(e){console.warn("Legacy notifications could not be rendered:",e)}
-     }
-     var activeCard=document.querySelector("#transaction-modal .transaction-card");
-     var list=activeCard&&activeCard.querySelector(".zc-notice-list");
-     if(list)renderLiveNotificationRows(list);
-     refreshNotifications(false).then(function(){
-      if(requestId!==alertOpenSequence||modal.classList.contains("hidden"))return;
-      var latestCard=document.querySelector("#transaction-modal .transaction-card");
-      var latestList=latestCard&&latestCard.querySelector(".zc-notice-list");
-      if(latestList)renderLiveNotificationRows(latestList);
-      var unread=rows.filter(function(n){return !n.read_at});
-      if(!unread.length||!currentUser||!db){updateBadge();return}
-      var ids=unread.map(function(n){return n.id});
-      var readAt=new Date().toISOString();
-      rows=rows.map(function(n){return ids.indexOf(n.id)>=0?Object.assign({},n,{read_at:readAt}):n});
-      updateBadge();
-      db.from("user_notifications").update({read_at:readAt})
-       .eq("user_id",currentUser.id).in("id",ids)
-       .then(function(marked){if(marked.error)throw marked.error})
-       .catch(function(e){console.warn("Could not mark notifications read:",e&&e.message||e)});
-     }).catch(function(error){console.warn("Notifications could not be refreshed:",error&&error.message||error);updateBadge()});
-    },0);
+
+   // Fetch current notifications and mark them read only after the dialog is visible.
+   refreshNotifications(false).then(function(){
+    if(requestId!==alertOpenSequence||modal.classList.contains("hidden"))return;
+    var latestCard=document.querySelector("#transaction-modal .transaction-card");
+    var latestList=latestCard&&latestCard.querySelector(".zc-notice-list");
+    if(latestList)renderLiveNotificationRows(latestList);
+    var unread=rows.filter(function(n){return !n.read_at});
+    if(!unread.length||!currentUser||!db){updateBadge();return}
+    var ids=unread.map(function(n){return n.id});
+    var readAt=new Date().toISOString();
+    rows=rows.map(function(n){return ids.indexOf(n.id)>=0?Object.assign({},n,{read_at:readAt}):n});
+    updateBadge();
+    db.from("user_notifications").update({read_at:readAt})
+     .eq("user_id",currentUser.id).in("id",ids)
+     .then(function(marked){if(marked.error)throw marked.error})
+     .catch(function(e){console.warn("Could not mark notifications read:",e&&e.message||e)});
+   }).catch(function(error){
+    console.warn("Notifications could not be refreshed:",error&&error.message||error);
+    updateBadge();
    });
-  };  var fastBell=document.querySelector(".zc-bell-trigger");
-  if(fastBell&&!fastBell.dataset.zcFastPointer){
-   fastBell.dataset.zcFastPointer="1";
-   fastBell.addEventListener("pointerdown",function(){window.openAlerts()}, {passive:true});
-  }
-document.addEventListener("click",function(event){
+  };
+  document.addEventListener("click",function(event){
   var item=event.target&&event.target.closest?event.target.closest("[data-zc-group-chat-notice]"):null;
   if(!item)return;
   if(typeof window.zcOpenCommunityFromNotification==="function")window.zcOpenCommunityFromNotification(item.getAttribute("data-zc-group-chat-notice"));
