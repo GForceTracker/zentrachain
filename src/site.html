@@ -9241,6 +9241,7 @@ body[data-zc-theme] #app-content input.zc-calc-range::-moz-range-thumb{
  var audioContext=null;
  var previousBadge=window.updateAlertBadge;
  var previousOpenAlerts=window.openAlerts;
+ window.__zcLegacyOpenAlerts=previousOpenAlerts;
  var previousRefresh=window.refreshData;
  var previousRealtime=window.startRealtimeAlerts;
  var previousTransactionAlert=window.showTransactionAlert;
@@ -9483,6 +9484,7 @@ body[data-zc-theme] #app-content input.zc-calc-range::-moz-range-thumb{
  var previousRefresh=window.refreshData;
  var previousRealtime=window.startRealtimeAlerts;
  var previousTransactionAlert=window.showTransactionAlert;
+ var legacyOpenAlerts=window.__zcLegacyOpenAlerts;
  function unlockSound(){
   try{var AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return;if(!audioContext)audioContext=new AudioCtor();if(audioContext.state==="suspended")audioContext.resume()}catch(e){}
  }
@@ -9565,25 +9567,46 @@ body[data-zc-theme] #app-content input.zc-calc-range::-moz-range-thumb{
  }
  window.refreshZcNotifications=refreshNotifications;
  window.updateAlertBadge=updateBadge;
- window.openAlerts=async function(){
-  await refreshNotifications(true);
-  var card=document.querySelector("#transaction-modal .transaction-card");if(!card)return;
-  if(typeof previousOpenAlerts==="function"){try{previousOpenAlerts.apply(window,arguments)}catch(e){console.warn("Legacy notifications could not be rendered:",e)}}
-  var list=card.querySelector(".zc-notice-list"),unread=rows.filter(function(n){return !n.read_at});
-  var icons={welcome:"✓",referral_joined:"＋",referred_by:"↗",group_chat_message:"💬",admin_deposit_detected:"↓"};
-  var itemsHtml=rows.map(function(n,i){var isGroupChat=n.notification_type==="group_chat_message";var noticeId=escapeText(String(n.id||""));return '<article class="zc-notice-item'+(isGroupChat?' zc-notice-group-chat':'')+'" style="animation-delay:'+Math.min(i*25,300)+'ms"'+(isGroupChat?' data-zc-group-chat-notice="'+noticeId+'" role="button" tabindex="0" title="Open group chat"':'')+'><div class="zc-notice-icon">'+(icons[n.notification_type]||"•")+'</div><div class="zc-notice-copy"><b>'+escapeText(n.title||"Notification")+'</b><p>'+escapeText(n.message||"")+'</p><time>'+escapeText(formatWhen(n.created_at))+'</time></div></article>'}).join("");
-  if(!list){
-   card.innerHTML='<div class="zc-notice-head"><div><div class="eyebrow">'+(profile?.role==='admin'?'ADMIN NOTIFICATIONS':'ACCOUNT NOTIFICATIONS')+'</div><h3>Notifications</h3></div><button class="x" aria-label="Close notifications" onclick="closeAlerts()">×</button></div><div class="zc-notice-list"></div><button class="btn primary" style="width:100%;margin-top:12px" onclick="closeAlerts()">Done</button>';
-   list=card.querySelector(".zc-notice-list");
-  }
-  if(list&&itemsHtml)list.insertAdjacentHTML("afterbegin",itemsHtml);
-  var modal=document.getElementById("transaction-modal");if(modal)modal.classList.remove("hidden");
-  if(unread.length){
-   var ids=unread.map(function(n){return n.id}),readAt=new Date().toISOString();
-   try{var marked=await db.from("user_notifications").update({read_at:readAt}).eq("user_id",currentUser.id).in("id",ids);if(marked.error)throw marked.error;rows=rows.map(function(n){return ids.indexOf(n.id)>=0?Object.assign({},n,{read_at:readAt}):n})}catch(e){console.warn("Could not mark notifications read:",e&&e.message||e)}
-  }
-  updateBadge();
- };
+ window.openAlerts=function(){
+   var modal=document.getElementById("transaction-modal");
+   if(!modal)return;
+   // Render cached transaction alerts synchronously; never wait for the network to open the panel.
+   if(typeof legacyOpenAlerts==="function"){
+    try{legacyOpenAlerts.apply(window,arguments)}
+    catch(e){console.warn("Legacy notifications could not be rendered:",e)}
+   }
+   var card=document.querySelector("#transaction-modal .transaction-card");
+   if(!card)return;
+   var list=card.querySelector(".zc-notice-list");
+   if(!list){
+    card.innerHTML='<div class="zc-notice-head"><div><div class="eyebrow">'+(profile?.role==="admin"?"ADMIN NOTIFICATIONS":"ACCOUNT NOTIFICATIONS")+'</div><h3>Notifications</h3></div><button class="x" aria-label="Close notifications" onclick="closeAlerts()">×</button></div><div class="zc-notice-list"></div><button class="btn primary" style="width:100%;margin-top:12px" onclick="closeAlerts()">Done</button>';
+    list=card.querySelector(".zc-notice-list");
+   }
+   if(!list)return;
+   var requestId=++alertOpenSequence;
+   renderLiveNotificationRows(list);
+   modal.classList.remove("hidden");
+   updateBadge();
+
+   // Refresh in the background and update the panel after it is already visible.
+   refreshNotifications(false).then(function(){
+    if(requestId!==alertOpenSequence||modal.classList.contains("hidden"))return;
+    renderLiveNotificationRows(list);
+    var unread=rows.filter(function(n){return !n.read_at});
+    if(!unread.length||!currentUser||!db){updateBadge();return}
+    var ids=unread.map(function(n){return n.id});
+    var readAt=new Date().toISOString();
+    rows=rows.map(function(n){return ids.indexOf(n.id)>=0?Object.assign({},n,{read_at:readAt}):n});
+    updateBadge();
+    db.from("user_notifications").update({read_at:readAt})
+     .eq("user_id",currentUser.id).in("id",ids)
+     .then(function(marked){if(marked.error)throw marked.error})
+     .catch(function(e){console.warn("Could not mark notifications read:",e&&e.message||e)});
+   }).catch(function(error){
+    console.warn("Notifications could not be refreshed:",error&&error.message||error);
+    updateBadge();
+   });
+  };};
 document.addEventListener("click",function(event){
   var item=event.target&&event.target.closest?event.target.closest("[data-zc-group-chat-notice]"):null;
   if(!item)return;
