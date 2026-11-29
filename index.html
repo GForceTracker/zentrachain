@@ -15210,3 +15210,16 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
  syncVisibility();
 })();
 </script>
+
+<style id="zc-member-plans-remove-empty-page-tail-v1">
+/* Remove the legacy mobile bottom-navigation clearance only while Trading Plans is open.
+   The plan rail keeps its own scroll padding, snapping and auto-swipe behaviour. */
+@media (max-width: 900px) {
+  .main:has(#dash-cards) {
+    padding-bottom: 0 !important;
+  }
+  #app-content:has(#dash-cards) {
+    padding-bottom: 0 !important;
+  }
+}
+</style>
