@@ -2145,11 +2145,12 @@ function depositBalanceUnlocked(){
  const active=(investments||[]).filter(u=>u&&u.status==='active'&&(!u.ends_at||Date.now()<new Date(u.ends_at).getTime()));
  const legacyDepositLocked=active.filter(u=>{const e=entryById.get(u.ledger_entry_id);return e&&(e.entry_type==='deposit'||e.entry_type==='deposit_credit')&&Number(e.amount||0)>0}).reduce((s,u)=>s+Math.max(0,Number(u.amount||0)),0);
  const spentOnDepositPlans=(investments||[]).filter(u=>{if(!u||u.status==='cancelled')return false;const e=entryById.get(u.ledger_entry_id);return e&&Number(e.amount||0)<0&&['plan_purchase_deposit','plan_purchase'].includes(e.reference_type)}).reduce((s,u)=>s+Math.max(0,Number(u.amount||0)),0);
- const spendable=Math.max(0,balance()-reserved()-legacyLockedTotal());
+ const spendable=Math.max(0,ledgerBalanceExcludingBonuses()-reserved()-legacyLockedTotal());
  return Math.max(0,Math.min(spendable,depositTotal()-legacyDepositLocked-spentOnDepositPlans));
 }
 function uninvestedDepositTotal(){return depositBalanceUnlocked()}
-function availableUnlocked(){return Math.max(0,balance()-reserved()-legacyLockedTotal())}
+function ledgerBalanceExcludingBonuses(){return (ledger||[]).filter(x=>x.entry_type!=='bonus').reduce((sum,x)=>sum+Number(x.amount||0),0)}
+function availableUnlocked(){return Math.max(0,ledgerBalanceExcludingBonuses()-reserved()-legacyLockedTotal())}
 function availableFundsUnlocked(){return Math.max(0,availableUnlocked()-depositBalanceUnlocked())}
 function toggleDrawer(){const drawer=$('app-drawer'),scrim=$('drawer-scrim');if(!drawer||!scrim)return;if(typeof zcInitThemeUI==='function')zcInitThemeUI();const opening=!drawer.classList.contains('open');drawer.classList.toggle('open',opening);scrim.classList.toggle('show',opening);document.body.classList.toggle('zc-drawer-open',opening);}function closeDrawer(){const drawer=$('app-drawer'),scrim=$('drawer-scrim');if(drawer)drawer.classList.remove('open');if(scrim)scrim.classList.remove('show');document.body.classList.remove('zc-drawer-open')}function navigate(p){if(!p)return;if(p==='admin'&&profile?.role!=='admin'){toast('Administrator access required.',true);closeDrawer();return}const c=$('app-content');try{page=p;zcApplyDashboardStyle();document.querySelectorAll('.side-nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));closeDrawer();if(p==='calculator'){renderCalculatorPage();return}if(c)c.innerHTML='<div class="card panel" style="min-height:90px;display:flex;align-items:center"><span class="muted">Opening '+esc(p==='deposits'?'deposit':p==='withdrawals'?'withdrawal':p)+'…</span></div>';if(p==='deposits'){renderDepositPage();return}if(p==='withdrawals'){renderWithdrawalPage();return}if(p==='investments'){renderInvestmentsPage();return}renderPage();if(p==='overview'&&typeof loadReferralList==='function')loadReferralList()}catch(err){console.error('Navigation failed:',err);if(c)c.innerHTML='<section class="card panel"><h3>Unable to open this section</h3><p class="muted">'+esc(err?.message||'A page error occurred. Please try again.')+'</p><button class="btn primary" onclick="navigate(\'overview\')">Back to overview</button></section>';toast('Could not open this section: '+(err?.message||'Please try again.'),true)}}
 
@@ -2482,13 +2483,19 @@ function requestsTable(rows,type){
 }
 let zcTxFilter='all',zcTradeSimTimer=null,zcTradeChartTimer=null;
 function invCardHTML(x){
- if(x&&x.investment&&String(x.investment.plan_id)==='f0000000-0000-4000-8000-000000000001'&&Number(x.amount)===0){
-  return '<article class="card panel zc-inv-card zc-free-investment-card" style="margin-top:12px"><div class="app-hero-row"><div><b>Free plan access</b> <span class="pill pending">Active</span><div class="muted" style="font-size:12px;margin-top:4px">No deposit · 0% return · No investment earnings</div></div><div style="text-align:right"><small class="muted">Free access</small></div></div><p class="muted" style="margin:10px 0 0;font-size:11px">Access ends '+new Date(x.endsAt).toLocaleDateString()+'. No funds were taken from your account.</p></article>';
+ if(x&&x.investment&&String(x.investment.plan_id)==='f0000000-0000-4000-8000-000000000001'){
+  const dailyProfit=Math.max(0,Number(x.amount||0)*Number(x.rate||0)/100);
+  return '<article class="card panel zc-inv-card zc-free-investment-card" style="margin-top:12px">'+
+   '<div class="app-hero-row"><div><b>Free plan investment</b> <span class="pill pending">Active</span>'+
+   '<div class="muted" style="font-size:12px;margin-top:4px">Investment Balance: '+money(x.amount)+' · '+fmt(x.rate)+'% daily</div>'+
+   '<div class="muted" style="font-size:11px;margin-top:4px">Daily profit estimate: +'+zcLiveProfitUsd(dailyProfit)+'</div></div>'+
+   '<div style="text-align:right"><small class="muted">No expiry</small><b style="display:block">∞</b></div></div>'+
+   '<p class="muted" style="margin:10px 0 0;font-size:11px">Accrued profit awaiting the next release: '+zcLiveProfitUsd(x.accruedProfit)+'. Profit transfers to Available Funds in minimum-withdrawal increments while the $6 investment remains active.</p>'+
+  '</article>';
  }
  const pct=Math.round((x.progress||0)*100);
  return '<article class="card panel zc-inv-card" style="margin-top:12px"><div class="app-hero-row"><div><b>'+esc(x.plan)+'</b> <span class="pill pending">Active</span><div class="muted" style="font-size:12px;margin-top:4px">'+money(x.amount)+' at '+x.rate+'% · projected profit '+money(x.profit)+'</div></div><div style="text-align:right"><small class="muted">≈ +'+zcSmartUsd(x.perSec)+' / sec</small></div></div><div class="zc-minute-row" style="margin-top:10px" data-start="'+x.startsAt+'"><small class="muted">Minute cycle</small><div class="zc-progress zc-minute"><i class="zc-minute-fill" style="width:0%"></i></div><small class="muted zc-minute-push">push 0</small></div><div class="zc-progress" style="margin-top:6px"><i style="width:'+pct+'%"></i></div></article>';
 }
-
 function emptyPlanCardHTML(){
  return '<article class="card panel zc-inv-card zc-empty-plan-card" style="margin-top:12px" aria-label="No plan activated">'+
   '<div class="app-hero-row"><div><b>No plan activated</b> <span class="pill">Inactive</span><div class="muted" style="font-size:12px;margin-top:4px">$0.00 at 0% · projected profit $0.00</div></div><div style="text-align:right"><small class="muted">≈ +$0.00000000 / sec</small></div></div>'+
@@ -2501,7 +2508,10 @@ function investmentRows(){
  const out=[];
  for(const u of (investments||[])){
   if(!u)continue;
-  const amount=Number(u.amount||0);const freeAccess=String(u.plan_id||'')==='f0000000-0000-4000-8000-000000000001'&&amount===0&&!u.ledger_entry_id;if(!(amount>0)&&!freeAccess)continue;
+  const amount=Number(u.amount||0);
+  const isFree=String(u.plan_id||'')==='f0000000-0000-4000-8000-000000000001';
+  const freeAccess=isFree&&amount===0&&!u.ledger_entry_id;
+  if(!(amount>0)&&!freeAccess)continue;
   const rate=Number(u.rate||0);
   const configured=u.plan_id?plans.find(p=>p&&p.id===u.plan_id):null;
   const startsAt=u.starts_at?new Date(u.starts_at).getTime():new Date(u.created_at||Date.now()).getTime();
@@ -2509,15 +2519,26 @@ function investmentRows(){
   const planDurationUnit=String(configured?.duration_unit||'days').toLowerCase();
   const fallbackDurationMs=planDurationValue*(planDurationUnit==='hours'?3600000:86400000);
   const savedEndsAt=u.ends_at?new Date(u.ends_at).getTime():NaN;
-  const endsAt=Number.isFinite(savedEndsAt)&&savedEndsAt>startsAt?savedEndsAt:startsAt+fallbackDurationMs;
+  const endsAt=isFree?Number.POSITIVE_INFINITY:(Number.isFinite(savedEndsAt)&&savedEndsAt>startsAt?savedEndsAt:startsAt+fallbackDurationMs);
   const cancelled=u.status==='cancelled';
-  const matured=cancelled||u.status==='completed'||Date.now()>=endsAt;
+  const matured=isFree?(cancelled||u.status==='completed'):(cancelled||u.status==='completed'||Date.now()>=endsAt);
   const profit=cancelled?0:amount*rate/100;
-  const duration=Math.max(1,endsAt-startsAt);
-  const perSec=profit/Math.max(1,duration/1000);
+  const duration=isFree?86400000:Math.max(1,endsAt-startsAt);
+  const perSec=isFree?profit/86400:profit/Math.max(1,duration/1000);
+  const lastAccrual=new Date(u.last_accrual_at||u.starts_at||u.created_at||Date.now()).getTime();
+  const accruedProfit=isFree
+   ?Math.max(0,Number(u.accrued_profit)||0)+profit*Math.max(0,Date.now()-(Number.isFinite(lastAccrual)?lastAccrual:Date.now()))/86400000
+   :0;
   let plan=configured?.name||'Investment plan';
   if(plan==='Investment plan'&&u.note)plan=String(u.note).replace(new RegExp('^Plan purchase:\\s*'),'');
-  out.push({id:u.id,investment:u,deposit:(ledger||[]).find(e=>e.id===u.ledger_entry_id)||null,plan:plan,status:u.status,amount:amount,rate:rate,profit:profit,startsAt:startsAt,endsAt:endsAt,matured:matured,completed:matured,progress:matured?1:Math.min(1,Math.max(0,(Date.now()-startsAt)/duration)),perSec:perSec,perMin:perSec*60});
+  if(isFree)plan='Free plan investment';
+  out.push({
+   id:u.id,investment:u,deposit:(ledger||[]).find(e=>e.id===u.ledger_entry_id)||null,
+   plan:plan,status:u.status,amount:amount,rate:rate,profit:profit,
+   accruedProfit:accruedProfit,startsAt:startsAt,endsAt:endsAt,matured:matured,
+   completed:matured,progress:isFree?0:(matured?1:Math.min(1,Math.max(0,(Date.now()-startsAt)/duration))),
+   perSec:perSec,perMin:perSec*60
+  });
  }
  out.sort((a,b)=>b.startsAt-a.startsAt);
  return out;
@@ -2588,6 +2609,9 @@ function zcFormatBalanceText(value){
 }
 function zcCustomerLedgerTitle(entry){
  const ref=String(entry.reference_type||''),desc=zcFormatBalanceText(entry.description||''),amount=Number(entry.amount||0);
+ if(ref==='bonus_threshold_transfer_debit')return 'Bonus moved to Available Funds';
+ if(ref==='bonus_threshold_transfer_credit')return 'Referral bonus moved to Available Funds';
+ if(ref==='free_plan_profit_release')return 'Free plan daily profit released';
  if(ref==='admin_deposit_credit')return 'Deposit Balance credited';
  if(ref==='admin_deposit_debit')return 'Deposit Balance adjusted';
  if(ref==='admin_available_credit')return 'Available Funds credited';
@@ -2726,6 +2750,16 @@ function accruedProfitTotal(){
  for(const u of (investments||[])){
   if(!u||u.status!=='active')continue;
   const amount=Number(u.amount||0),rate=Number(u.rate||0);
+  const isFree=String(u.plan_id||'')==='f0000000-0000-4000-8000-000000000001';
+  if(isFree){
+   if(!(amount>0)||!(rate>0))continue;
+   const lastRaw=u.last_accrual_at||u.starts_at||u.created_at||now;
+   const last=new Date(lastRaw).getTime();
+   if(!Number.isFinite(last))continue;
+   const dailyProfit=amount*rate/100;
+   total+=Math.max(0,Number(u.accrued_profit)||0)+dailyProfit*Math.max(0,now-last)/86400000;
+   continue;
+  }
   if(!(amount>0)||!(rate>0)||!u.ends_at)continue;
   const startsAt=u.starts_at?new Date(u.starts_at).getTime():new Date(u.created_at||now).getTime();
   const endsAt=new Date(u.ends_at).getTime();
@@ -2875,7 +2909,7 @@ async function loadReferralList(){try{
  const link=$('zc-ref-link');if(link)link.value=zcReferralLink();
  const rows=(referrals||[]).filter(r=>r.referrer_id===(currentUser&&currentUser.id));
  const c=$('zc-ref-count');if(c)c.textContent=String(rows.length);
- const earned=(ledger||[]).filter(x=>x.entry_type==='bonus'&&(x.reference_type==='referral_reward'||x.reference_type==='referral_signup')).reduce((s,x)=>s+Number(x.amount||0),0);
+ const earned=(ledger||[]).filter(x=>x.entry_type==='bonus'&&(x.reference_type==='referral_reward'||x.reference_type==='referral_signup')&&Number(x.amount||0)>0).reduce((s,x)=>s+Number(x.amount||0),0);
  const e=$('zc-ref-earned');if(e)e.textContent=money(earned);
  let pct=null,bonus=null;try{const s=await db.from('site_settings').select('setting_key,numeric_value').in('setting_key',['referral_reward_percent','referral_signup_bonus_usd']);(s.data||[]).forEach(x=>{if(x.setting_key==='referral_reward_percent')pct=Number(x.numeric_value);if(x.setting_key==='referral_signup_bonus_usd')bonus=Number(x.numeric_value)})}catch(err){}
  const parts=[];if(bonus&&bonus>0)parts.push(money(bonus)+' when an invited member joins');if(pct&&pct>0)parts.push(fmt(pct)+'% of each deposit they make');
@@ -15031,14 +15065,14 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   var isDashboard=scope==='dash';
   var claimed=isDashboard&&hasClaimedFreePlan();
   var title=esc(plan.name||'Free');
-  var tagline=esc(plan.tagline||'Start with no deposit');
-  var duration=String(Number(plan.duration_value)||30)+' '+esc(plan.duration_unit||'days');
+  var tagline=esc(plan.tagline||'Start with a $6 investment credit');
+  var duration='No expiry';
   var badge=esc(plan.badge_label||'FREE');
   var id=FREE_ID;
   var rootAction=isDashboard
    ?' onclick="gfChoose(&quot;dash&quot;,&quot;'+id+'&quot;)" onkeydown="if(event.key===&quot;Enter&quot;||event.key===&quot; &quot;){event.preventDefault();gfChoose(&quot;dash&quot;,&quot;'+id+'&quot;)}"'
    :'';
-  var artwork='<div class="gf-plan-artwork zc-plan-photo"><img src="'+freeArt+'" alt="Free access plan artwork" loading="lazy" decoding="async"></div>';
+  var artwork='<div class="gf-plan-artwork zc-plan-photo"><img src="'+freeArt+'" alt="Free plan artwork" loading="lazy" decoding="async"></div>';
   var action=isDashboard
    ?(claimed
      ?'<button type="button" class="btn zc-free-claim-button" disabled aria-disabled="true">Already claimed</button>'
@@ -15048,14 +15082,13 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   return '<article class="plan-card gf-plan-compact-card zc-free-plan-card" data-gf-plan-id="'+id+'" role="button" tabindex="0" aria-label="Free plan"'+rootAction+'>'+
    artwork+
    '<div class="gf-plan-card-heading"><div class="gf-plan-card-title"><div class="eyebrow">'+title+'</div><p class="muted">'+tagline+'</p><span class="gf-plan-public-badge">'+badge+'</span></div>'+
-   '<div class="gf-plan-days-circle" aria-label="Duration '+duration+'"><b>'+esc(String(Number(plan.duration_value)||30))+'</b><i>'+esc(plan.duration_unit||'days')+'</i></div></div>'+
-   '<p class="muted gf-plan-description">Free access only. No deposit is collected and no investment earnings are generated.</p>'+
+   '<div class="gf-plan-days-circle" aria-label="No expiry"><b>∞</b><i>No expiry</i></div></div>'+
+   '<p class="muted gf-plan-description">Includes a $6 investment credit earning 0.06% daily. No expiry. Profit is released in minimum-withdrawal increments while the $6 investment remains active.</p>'+
    '<div class="gf-plan-details">'+
-    '<div class="gf-plan-detail-line"><i data-lucide="wallet" aria-hidden="true"></i><span>Deposit required: <b>$0.00</b></span></div>'+
-    '<div class="gf-plan-detail-line"><i data-lucide="calendar-days" aria-hidden="true"></i><span>Access period: <b>'+duration+'</b></span></div>'+
-    '<div class="gf-plan-detail-line"><i data-lucide="percent" aria-hidden="true"></i><span>Plan return: <b>0.00%</b></span></div>'+
+    '<div class="gf-plan-detail-line"><i data-lucide="arrow-down-to-line" aria-hidden="true"></i><span>Free credit: <b>$6.00</b></span></div>'+
+    '<div class="gf-plan-detail-line"><i data-lucide="arrow-up-from-line" aria-hidden="true"></i><span>Access period: <b>No expiry</b></span></div>'+
+    '<div class="gf-plan-detail-line"><i data-lucide="percent" aria-hidden="true"></i><span>Plan return: <b>0.06% daily</b></span></div>'+
    '</div>'+
-   (isDashboard?'<p class="zc-free-access-note">'+(claimed?'This account has already used its one-time Free plan claim.':'One claim per account. Claiming does not change your account balances.')+'</p>':'')+
    action+'</article>';
  };
 
@@ -15081,7 +15114,7 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
    var result=await db.rpc('claim_gforce_free_plan');
    if(result.error)throw result.error;
    await refreshData();
-   toast('Free plan activated. No funds were taken from your account.');
+   toast('Free plan activated. $6 has been added to your Investment Balance.');
    navigate('plans');
   }catch(error){
    var message=String(error&&error.message||'Could not activate the Free plan.');
@@ -15104,7 +15137,7 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
  if(typeof originalAdminPanel==='function'){
   window.gfAdminPanel=function(rows){
    var html=originalAdminPanel.apply(this,arguments);
-   return html.replace('id="gf-min" type="number" min=".01"','id="gf-min" type="number" min="0"');
+   return html.replace('id="gf-min" type="number" min=".01"','id="gf-min" type="number" min="6" max="6"');
   };
  }
 
@@ -15128,12 +15161,12 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
     tagline:byId('gf-tagline').value.trim(),
     description:byId('gf-description').value.trim(),
     badge_label:byId('gf-badge').value.trim()||'FREE',
-    min_amount:0,
-    max_amount:0,
-    percentage:0,
-    duration_value:30,
+    min_amount:6,
+    max_amount:6,
+    percentage:0.06,
+    duration_value:1,
     duration_unit:'days',
-    percentage_label:'target',
+    percentage_label:'daily',
     sort_order:0,
     is_active:byId('gf-active').checked,
     logo_url:window.gfLogoRemoved?null:(oldPath||null),
@@ -15173,7 +15206,7 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
 
    window.gfLogoRemoved=false;
    window.gfCurrentLogoPath=file?null:oldPath;
-   toast('Free plan settings saved. Deposit, return and duration remain fixed.');
+   toast('Free plan settings saved. The $6 credit, 0.06% daily return and no-expiry rules remain fixed.');
    await window.gfRefreshAdmin(FREE_ID);
   };
  }
