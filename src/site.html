@@ -2482,11 +2482,13 @@ function requestsTable(rows,type){
 }
 let zcTxFilter='all',zcTradeSimTimer=null,zcTradeChartTimer=null;
 function invCardHTML(x){
+ if(x&&x.investment&&String(x.investment.plan_id)==='f0000000-0000-4000-8000-000000000001'&&Number(x.amount)===0){
+  return '<article class="card panel zc-inv-card zc-free-investment-card" style="margin-top:12px"><div class="app-hero-row"><div><b>Free plan access</b> <span class="pill pending">Active</span><div class="muted" style="font-size:12px;margin-top:4px">No deposit · 0% return · No investment earnings</div></div><div style="text-align:right"><small class="muted">Free access</small></div></div><p class="muted" style="margin:10px 0 0;font-size:11px">Access ends '+new Date(x.endsAt).toLocaleDateString()+'. No funds were taken from your account.</p></article>';
+ }
  const pct=Math.round((x.progress||0)*100);
- return '<article class="card panel zc-inv-card" style="margin-top:12px"><div class="app-hero-row"><div><b>'+esc(x.plan)+'</b> <span class="pill pending">Active</span><div class="muted" style="font-size:12px;margin-top:4px">'+money(x.amount)+' at '+x.rate+'% · projected profit '+money(x.profit)+'</div></div><div style="text-align:right"><small class="muted">≈ +'+zcSmartUsd(x.perSec)+' / sec</small></div></div>'+
- '<div class="zc-minute-row" style="margin-top:10px" data-start="'+x.startsAt+'"><small class="muted">Minute cycle</small><div class="zc-progress zc-minute"><i class="zc-minute-fill" style="width:0%"></i></div><small class="muted zc-minute-push">push 0</small></div>'+
- '<div class="zc-progress" style="margin-top:6px"><i style="width:'+pct+'%"></i></div></article>';
+ return '<article class="card panel zc-inv-card" style="margin-top:12px"><div class="app-hero-row"><div><b>'+esc(x.plan)+'</b> <span class="pill pending">Active</span><div class="muted" style="font-size:12px;margin-top:4px">'+money(x.amount)+' at '+x.rate+'% · projected profit '+money(x.profit)+'</div></div><div style="text-align:right"><small class="muted">≈ +'+zcSmartUsd(x.perSec)+' / sec</small></div></div><div class="zc-minute-row" style="margin-top:10px" data-start="'+x.startsAt+'"><small class="muted">Minute cycle</small><div class="zc-progress zc-minute"><i class="zc-minute-fill" style="width:0%"></i></div><small class="muted zc-minute-push">push 0</small></div><div class="zc-progress" style="margin-top:6px"><i style="width:'+pct+'%"></i></div></article>';
 }
+
 function emptyPlanCardHTML(){
  return '<article class="card panel zc-inv-card zc-empty-plan-card" style="margin-top:12px" aria-label="No plan activated">'+
   '<div class="app-hero-row"><div><b>No plan activated</b> <span class="pill">Inactive</span><div class="muted" style="font-size:12px;margin-top:4px">$0.00 at 0% · projected profit $0.00</div></div><div style="text-align:right"><small class="muted">≈ +$0.00000000 / sec</small></div></div>'+
@@ -2499,7 +2501,7 @@ function investmentRows(){
  const out=[];
  for(const u of (investments||[])){
   if(!u)continue;
-  const amount=Number(u.amount||0);if(!(amount>0))continue;
+  const amount=Number(u.amount||0);const freeAccess=String(u.plan_id||'')==='f0000000-0000-4000-8000-000000000001'&&amount===0&&!u.ledger_entry_id;if(!(amount>0)&&!freeAccess)continue;
   const rate=Number(u.rate||0);
   const configured=u.plan_id?plans.find(p=>p&&p.id===u.plan_id):null;
   const startsAt=u.starts_at?new Date(u.starts_at).getTime():new Date(u.created_at||Date.now()).getTime();
@@ -14943,4 +14945,291 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   }
 }
 </style>
+
+
+<style id="zc-free-plan-ui-v1">
+/* Free access plan: clearly separate from paid investment cards. */
+#public-plan-cards .zc-free-plan-card,
+#app-content #dash-cards .zc-free-plan-card{
+ border-color:color-mix(in srgb,var(--green) 62%,var(--line))!important;
+ box-shadow:0 14px 36px rgba(0,0,0,.24),0 0 18px color-mix(in srgb,var(--green) 12%,transparent)!important;
+}
+#public-plan-cards .zc-free-plan-card .gf-plan-public-badge,
+#app-content #dash-cards .zc-free-plan-card .gf-plan-public-badge{
+ border-color:color-mix(in srgb,var(--green) 62%,var(--line))!important;
+ color:var(--mint)!important;background:color-mix(in srgb,var(--green) 13%,var(--panel))!important;
+}
+#public-plan-cards .zc-free-plan-card .gf-plan-select-button,
+#app-content #dash-cards .zc-free-plan-card .zc-free-claim-button{
+ width:calc(100% - 28px)!important;margin:9px 14px 0!important;min-height:40px!important;
+ border:1px solid var(--green)!important;border-radius:12px!important;font-weight:850!important;
+ background:linear-gradient(135deg,var(--green),var(--panel2))!important;color:var(--text)!important;
+ box-shadow:0 7px 20px color-mix(in srgb,var(--green) 22%,transparent)!important;
+}
+#app-content #dash-cards .zc-free-plan-card .zc-free-claim-button:disabled{
+ opacity:.72!important;cursor:not-allowed!important;filter:saturate(.7)!important;
+}
+#app-content #dash-cards .zc-free-plan-card .zc-free-access-note{
+ margin:8px 14px 0!important;font-size:10px!important;line-height:1.45!important;
+ color:var(--muted)!important;
+}
+#app-content .zc-free-investment-card{
+ border-color:color-mix(in srgb,var(--green) 52%,var(--line))!important;
+}
+</style>
+<script id="zc-free-plan-ui-v1">
+(function(){
+ 'use strict';
+ if(window.__zcFreePlanUIV1)return;
+ window.__zcFreePlanUIV1=true;
+
+ var FREE_ID='f0000000-0000-4000-8000-000000000001';
+ var originalCard=window.gfCard;
+ var originalChoose=window.gfChoose;
+ var originalFill=window.gfFill;
+ var originalPubSync=window.zcPubSyncPlans;
+ var originalAdminPanel=window.gfAdminPanel;
+ var originalSave=window.gfSavePlan;
+ var originalDelete=window.gfDelete;
+ var originalRows=window.investmentRows;
+ var originalInvCard=window.invCardHTML;
+ var freeArt='/assets/plans/free.svg';
+
+ function isFree(plan){return !!plan&&String(plan.id)===FREE_ID}
+ function withPaidPlans(callback,context,args){
+  var previous=gfPlans;
+  gfPlans=(previous||[]).filter(function(plan){return !isFree(plan)});
+  try{return callback.apply(context,args||[])}
+  finally{gfPlans=previous}
+ }
+
+ /* The Free plan appears in the visitor carousel and member plan list,
+    but never in the paid-plan calculator selector. */
+ if(typeof originalFill==='function'){
+  window.gfFill=function(scope){
+   if(scope==='pub')return withPaidPlans(originalFill,this,arguments);
+   return originalFill.apply(this,arguments);
+  };
+ }
+ if(typeof originalPubSync==='function'){
+  window.zcPubSyncPlans=function(){
+   return withPaidPlans(originalPubSync,this,arguments);
+  };
+ }
+
+ function hasClaimedFreePlan(){
+  try{
+   return Array.isArray(investments)&&investments.some(function(row){
+    return row&&String(row.plan_id)===FREE_ID;
+   });
+  }catch(error){return false}
+ }
+
+ window.gfCard=function(plan,scope){
+  if(!isFree(plan))return originalCard.apply(this,arguments);
+
+  var isDashboard=scope==='dash';
+  var claimed=isDashboard&&hasClaimedFreePlan();
+  var title=esc(plan.name||'Free');
+  var tagline=esc(plan.tagline||'Start with no deposit');
+  var duration=String(Number(plan.duration_value)||30)+' '+esc(plan.duration_unit||'days');
+  var badge=esc(plan.badge_label||'FREE');
+  var id=FREE_ID;
+  var rootAction=isDashboard
+   ?' onclick="gfChoose(&quot;dash&quot;,&quot;'+id+'&quot;)" onkeydown="if(event.key===&quot;Enter&quot;||event.key===&quot; &quot;){event.preventDefault();gfChoose(&quot;dash&quot;,&quot;'+id+'&quot;)}"'
+   :'';
+  var artwork='<div class="gf-plan-artwork zc-plan-photo"><img src="'+freeArt+'" alt="Free access plan artwork" loading="lazy" decoding="async"></div>';
+  var action=isDashboard
+   ?(claimed
+     ?'<button type="button" class="btn zc-free-claim-button" disabled aria-disabled="true">Already claimed</button>'
+     :'<button type="button" class="btn primary zc-free-claim-button" onclick="event.stopPropagation();zcClaimFreePlan(this)">Claim free plan</button>')
+   :'<button type="button" class="btn gf-plan-select-button" onclick="event.stopPropagation();if(typeof window.showAuth===&quot;function&quot;)window.showAuth(&quot;signup&quot;)">Choose free plan</button>';
+
+  return '<article class="plan-card gf-plan-compact-card zc-free-plan-card" data-gf-plan-id="'+id+'" role="button" tabindex="0" aria-label="Free plan"'+rootAction+'>'+
+   artwork+
+   '<div class="gf-plan-card-heading"><div class="gf-plan-card-title"><div class="eyebrow">'+title+'</div><p class="muted">'+tagline+'</p><span class="gf-plan-public-badge">'+badge+'</span></div>'+
+   '<div class="gf-plan-days-circle" aria-label="Duration '+duration+'"><b>'+esc(String(Number(plan.duration_value)||30))+'</b><i>'+esc(plan.duration_unit||'days')+'</i></div></div>'+
+   '<p class="muted gf-plan-description">Free access only. No deposit is collected and no investment earnings are generated.</p>'+
+   '<div class="gf-plan-details">'+
+    '<div class="gf-plan-detail-line"><i data-lucide="wallet" aria-hidden="true"></i><span>Deposit required: <b>$0.00</b></span></div>'+
+    '<div class="gf-plan-detail-line"><i data-lucide="calendar-days" aria-hidden="true"></i><span>Access period: <b>'+duration+'</b></span></div>'+
+    '<div class="gf-plan-detail-line"><i data-lucide="percent" aria-hidden="true"></i><span>Plan return: <b>0.00%</b></span></div>'+
+   '</div>'+
+   (isDashboard?'<p class="zc-free-access-note">'+(claimed?'This account has already used its one-time Free plan claim.':'One claim per account. Claiming does not change your account balances.')+'</p>':'')+
+   action+'</article>';
+ };
+
+ if(typeof originalChoose==='function'){
+  window.gfChoose=function(scope,id){
+   if(scope==='dash'&&String(id)===FREE_ID){
+    if(typeof window.zcSyncDashCards==='function')window.zcSyncDashCards('dash',FREE_ID);
+    return;
+   }
+   return originalChoose.apply(this,arguments);
+  };
+ }
+
+ window.zcClaimFreePlan=async function(button){
+  if(!currentUser||!currentUser.id){
+   if(typeof window.showAuth==='function')window.showAuth('login');
+   return;
+  }
+  if(button&&button.disabled)return;
+  var previousText=button?button.textContent:'';
+  if(button){button.disabled=true;button.textContent='Activating…'}
+  try{
+   var result=await db.rpc('claim_gforce_free_plan');
+   if(result.error)throw result.error;
+   await refreshData();
+   toast('Free plan activated. No funds were taken from your account.');
+   navigate('plans');
+  }catch(error){
+   var message=String(error&&error.message||'Could not activate the Free plan.');
+   try{await refreshData()}catch(refreshError){}
+   if(/already claimed/i.test(message)){
+    navigate('plans');
+    toast('This account has already claimed the Free plan.',true);
+   }else{
+    toast(message,true);
+   }
+  }finally{
+   if(button&&button.isConnected){
+    button.disabled=false;
+    button.textContent=previousText||'Claim free plan';
+   }
+  }
+ };
+
+ /* Keep the Free min field editable as zero in the admin editor. */
+ if(typeof originalAdminPanel==='function'){
+  window.gfAdminPanel=function(rows){
+   var html=originalAdminPanel.apply(this,arguments);
+   return html.replace('id="gf-min" type="number" min=".01"','id="gf-min" type="number" min="0"');
+  };
+ }
+
+ /* Permit editing the fixed Free row without relaxing validation for paid plans. */
+ if(typeof originalSave==='function'){
+  window.gfSavePlan=async function(event){
+   var editId=byId('gf-id')&&byId('gf-id').value;
+   if(String(editId||'')!==FREE_ID)return originalSave.apply(this,arguments);
+
+   if(event&&typeof event.preventDefault==='function')event.preventDefault();
+   if(!profile||profile.role!=='admin')return toast('Admin access required.',true);
+
+   var name=byId('gf-name').value.trim();
+   var file=byId('gf-logo-file').files&&byId('gf-logo-file').files[0];
+   if(!name)return toast('Enter a plan name.',true);
+   if(file&&!['image/png','image/jpeg','image/webp'].includes(file.type))return toast('Choose a PNG, JPG or WebP logo.',true);
+
+   var oldPath=window.gfCurrentLogoPath;
+   var row={
+    name:name,
+    tagline:byId('gf-tagline').value.trim(),
+    description:byId('gf-description').value.trim(),
+    badge_label:byId('gf-badge').value.trim()||'FREE',
+    min_amount:0,
+    max_amount:0,
+    percentage:0,
+    duration_value:30,
+    duration_unit:'days',
+    percentage_label:'target',
+    sort_order:0,
+    is_active:byId('gf-active').checked,
+    logo_url:window.gfLogoRemoved?null:(oldPath||null),
+    logo_color_mode:byId('gf-logo-color-mode').value==='theme'?'theme':'original',
+    updated_at:new Date().toISOString()
+   };
+
+   var saved=await db.from('gforce_investment_plans').update(row).eq('id',FREE_ID).select('*').single();
+   if(saved.error)return toast(saved.error.message,true);
+
+   if(file){
+    var extension=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+    var path=FREE_ID+'/logo-'+Date.now()+'-'+Math.floor(Math.random()*1000000)+'.'+extension;
+    var uploaded=await db.storage.from('plan-logos').upload(path,file,{
+     cacheControl:'31536000',upsert:false,contentType:file.type
+    });
+    if(uploaded.error){
+     toast('Free plan saved, but the logo upload failed: '+uploaded.error.message,true);
+     await window.gfRefreshAdmin(FREE_ID);
+     return;
+    }
+    var linked=await db.from('gforce_investment_plans').update({
+     logo_url:path,updated_at:new Date().toISOString()
+    }).eq('id',FREE_ID);
+    if(linked.error){
+     toast('Free plan saved, but its logo link could not be saved: '+linked.error.message,true);
+     await window.gfRefreshAdmin(FREE_ID);
+     return;
+    }
+    if(oldPath&&oldPath!==path&&!String(oldPath).startsWith('data:image/')&&
+       !String(oldPath).startsWith('http://')&&!String(oldPath).startsWith('https://')){
+     await db.storage.from('plan-logos').remove([oldPath]);
+    }
+   }else if(window.gfLogoRemoved&&oldPath){
+    await db.storage.from('plan-logos').remove([oldPath]);
+   }
+
+   window.gfLogoRemoved=false;
+   window.gfCurrentLogoPath=file?null:oldPath;
+   toast('Free plan settings saved. Deposit, return and duration remain fixed.');
+   await window.gfRefreshAdmin(FREE_ID);
+  };
+ }
+
+ if(typeof originalDelete==='function'){
+  window.gfDelete=async function(id){
+   if(String(id)===FREE_ID)return toast('The Free plan is protected and cannot be deleted. You can unpublish it from the editor.',true);
+   return originalDelete.apply(this,arguments);
+  };
+ }
+
+ /* Show a claimed $0 Free access record on the member's Subscribed Plans page.
+    The database row remains ledger-free, so it can never create an earning. */
+ if(typeof originalRows==='function'){
+  window.investmentRows=function(){
+   var rows=originalRows.apply(this,arguments)||[];
+   var seen=new Set(rows.map(function(item){return String(item.id)}));
+   var now=Date.now();
+   (Array.isArray(investments)?investments:[]).forEach(function(row){
+    if(!row||String(row.plan_id)!==FREE_ID||Number(row.amount)!==0||row.ledger_entry_id||seen.has(String(row.id)))return;
+    var plan=(Array.isArray(gfPlans)?gfPlans:[]).find(function(item){return String(item.id)===FREE_ID})||null;
+    var startsAt=row.starts_at?new Date(row.starts_at).getTime():new Date(row.created_at||now).getTime();
+    var savedEnd=row.ends_at?new Date(row.ends_at).getTime():NaN;
+    var duration=Math.max(1,(Number(plan&&plan.duration_value)||30)*86400000);
+    var endsAt=Number.isFinite(savedEnd)&&savedEnd>startsAt?savedEnd:startsAt+duration;
+    var cancelled=row.status==='cancelled';
+    var matured=cancelled||row.status==='completed'||now>=endsAt;
+    rows.push({
+     id:row.id,investment:row,deposit:null,plan:'Free',status:row.status,
+     amount:0,rate:0,profit:0,startsAt:startsAt,endsAt:endsAt,
+     matured:matured,completed:matured,
+     progress:matured?1:Math.min(1,Math.max(0,(now-startsAt)/Math.max(1,endsAt-startsAt))),
+     perSec:0,perMin:0
+    });
+   });
+   rows.sort(function(a,b){return b.startsAt-a.startsAt});
+   return rows;
+  };
+ }
+
+ if(typeof originalInvCard==='function'){
+  window.invCardHTML=function(item){
+   if(!(item&&item.investment&&String(item.investment.plan_id)===FREE_ID&&Number(item.amount)===0)){
+    return originalInvCard.apply(this,arguments);
+   }
+   return '<article class="card panel zc-inv-card zc-free-investment-card" style="margin-top:12px">'+
+    '<div class="app-hero-row"><div><b>Free plan access</b> <span class="pill pending">Active</span><div class="muted" style="font-size:12px;margin-top:4px">No deposit · 0% return · No investment earnings</div></div><div style="text-align:right"><small class="muted">Free access</small></div></div>'+
+    '<p class="muted" style="margin:10px 0 0;font-size:11px">Access ends '+new Date(item.endsAt).toLocaleDateString()+'. No funds were taken from your account.</p>'+
+    '</article>';
+  };
+ }
+
+ /* Re-render public cards after all the Free overrides are installed. */
+ if(typeof window.gfLoadPlans==='function'){
+  window.gfLoadPlans().catch(function(error){console.warn('Free plan card refresh failed:',error&&error.message||error)});
+ }
+})();
+</script>
 
