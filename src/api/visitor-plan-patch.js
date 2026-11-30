@@ -182,8 +182,56 @@ const SCRIPT = `<script id="${MARKER}-js">
 })();
 </script>`;
 
+
+function applyTelegramAdminSingleIdPatch(html) {
+  let result = html;
+  const replacements = [
+    [
+      'then use Detect Telegram chat below.',
+      'then enter your Telegram User ID below. Only that private Telegram account can control the admin bot.'
+    ],
+    [
+      \`    '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn" type="button" id="zc-telegram-detect">Detect Telegram chat</button><span id="zc-telegram-detect-status" class="muted" aria-live="polite">First send /start to your bot in Telegram.</span></div>' +\n\`,
+      ''
+    ],
+    [
+      \`    '<div class="field" style="margin-top:14px"><label for="zc-telegram-chat-choice">Detected chat</label><select id="zc-telegram-chat-choice" class="hidden" style="width:100%"></select><small class="muted">Choose your private Telegram conversation. Notifications include customer emails and transaction details, so they are sent only to your private bot chat.</small></div>' +\n\`,
+      ''
+    ],
+    [
+      \`    '<div class="zc-admin-settings-fields" style="margin-top:12px"><div class="field"><label for="zc-telegram-chat-id">Telegram chat ID</label><input id="zc-telegram-chat-id" type="text" inputmode="numeric" autocomplete="off" placeholder="Detected chat ID"></div><div class="field"><label for="zc-telegram-admin-id">Your Telegram user ID</label><input id="zc-telegram-admin-id" type="text" inputmode="numeric" autocomplete="off" placeholder="Detected Telegram user ID"></div></div>' +\n\`,
+      \`    '<div class="field" style="margin-top:14px"><label for="zc-telegram-admin-id">Your Telegram User ID</label><input id="zc-telegram-admin-id" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Enter your numeric Telegram User ID"><small class="muted">Only this Telegram account can control the admin bot and receive private alerts.</small></div>' +\n\`
+    ],
+    [
+      \`  const token=tokenInput?.value.trim()||'';\n  const chatId=$('zc-telegram-chat-id')?.value.trim()||'';\n  const adminId=$('zc-telegram-admin-id')?.value.trim()||'';\n  if(!token){if(status)status.textContent='Enter the bot token from BotFather.';return}\n  if(!chatId||!adminId){if(status)status.textContent='Detect your chat first so the chat ID and your Telegram user ID are both filled in.';return}\n\`,
+      \`  const token=tokenInput?.value.trim()||'';\n  const adminId=$('zc-telegram-admin-id')?.value.trim()||'';\n  if(!token){if(status)status.textContent='Enter the bot token from BotFather.';return}\n  if(!/^[0-9]{4,20}$/.test(adminId)){if(status)status.textContent='Enter your numeric Telegram User ID (4–20 digits).';return}\n\`
+    ],
+    [
+      \`    action:'save',bot_token:token,admin_chat_id:chatId,admin_telegram_user_id:adminId\n\`,
+      \`    action:'save',bot_token:token,admin_telegram_user_id:adminId\n\`
+    ],
+    [
+      \`  $('zc-telegram-detect').onclick=detectTelegramChat;\n\`,
+      ''
+    ],
+    [
+      "' · Chat ID: '+(config.admin_chat_id||'—')",
+      "' · Authorized user ID: '+(config.admin_chat_id||'—')"
+    ]
+  ];
+  for (const [needle, replacement] of replacements) {
+    if (!result.includes(needle)) {
+      throw new Error('Telegram single-ID site patch could not find an expected source fragment.');
+    }
+    result = result.replace(needle, replacement);
+  }
+  return result;
+}
+
 function applyVisitorPlanPatch(html) {
-  if (typeof html !== 'string' || html.indexOf(MARKER) !== -1) return html;
+  if (typeof html !== 'string') return html;
+  html = applyTelegramAdminSingleIdPatch(html);
+  if (html.indexOf(MARKER) !== -1) return html;
   const headAt = html.indexOf('<head>');
   const withEarly = headAt === -1
     ? html
