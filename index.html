@@ -1846,7 +1846,7 @@ async function submitAuth(e){
   if(authOtpPending){
    const token=String($('auth-otp')?.value||'').trim();
    if(!/^\d{6}$/.test(token))return authMsg('Enter the 6-digit code sent to your email.',true);
-   const verified=await db.auth.verifyOtp({email,token,type:'signup'});
+   const verified=await db.auth.verifyOtp({email,token,type:'email'});
    if(verified.error)return authMsg(verified.error.message,true);
    await zcSavePasswordCredential(email,password);
    authOtpPending=false;
