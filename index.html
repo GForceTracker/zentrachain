@@ -5303,7 +5303,6 @@ body[data-zc-theme] #app-content #wd-network-cards::-webkit-scrollbar-thumb{back
    ['faq-manager','?','FAQ Manager','Edit help questions, answers and order'],
    ['referrals','◈','Referrals','Set rewards, see who invited whom'],
    ['treasury-wallet','◈','Treasury Wallet','Move funds to trading, credit profits'],
-   ['email-settings','✉','Email','Control signup email verification'],
    ['email-alerts','✉','Email Alerts','Send bonus and custom emails to members']
   ];
  const safe=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -6051,7 +6050,29 @@ window.zcWalletPickUser=function(uid){
  window.zcEmailPage=async function(){
   if(!admin())return toast('Administrator access required.',true);
   const root=$('app-content');
-  root.innerHTML=head('Email Alerts','Send HTML emails to one member or all members. Bonus emails carry a claim button. Deposit and withdrawal emails are sent automatically when those transactions happen.')+
+  root.innerHTML=head('Email Alerts','Manage signup email verification and send HTML emails to one member or all members. Bonus emails carry a claim button. Deposit and withdrawal emails are sent automatically when those transactions happen.')+
+   '<style id="zc-email-auth-switch-style">'+
+   '.zc-email-auth-switch{position:relative;display:inline-flex;align-items:center;width:54px;height:30px;flex:0 0 54px;cursor:pointer}'+
+   '.zc-email-auth-switch input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;margin:0!important}'+
+   '.zc-email-auth-track{position:absolute;inset:0;border:1px solid var(--line);border-radius:999px;background:var(--panel2);transition:background .2s,border-color .2s;cursor:pointer}'+
+   '.zc-email-auth-track:before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.22);transition:transform .2s}'+
+   '.zc-email-auth-switch input:checked+.zc-email-auth-track{background:var(--green);border-color:var(--green)}'+
+   '.zc-email-auth-switch input:checked+.zc-email-auth-track:before{transform:translateX(24px)}'+
+   '.zc-email-auth-switch input:focus-visible+.zc-email-auth-track{outline:2px solid var(--mint);outline-offset:3px}'+
+   '.zc-email-auth-switch input:disabled+.zc-email-auth-track{opacity:.58;cursor:wait}'+
+   '.zc-email-auth-status{font-size:12px;font-weight:800;letter-spacing:.04em;white-space:nowrap}'+
+   '.zc-email-auth-status.is-on{color:var(--mint)}'+
+   '.zc-email-auth-status.is-off{color:var(--muted)}'+
+   '</style>'+
+   '<section class="card panel zc-admin-settings-card" id="zc-email-otp-admin-card" style="margin:0 0 14px">'+
+    '<div class="eyebrow">SIGNUP SECURITY</div>'+
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:8px">'+
+     '<div style="min-width:0;flex:1"><h3 style="margin:0 0 5px">Email authentication code</h3><p class="muted" style="font-size:13px;line-height:1.55;margin:0">Choose whether new members must verify their email address with a one-time code during signup.</p></div>'+
+     '<div style="display:flex;align-items:center;gap:12px;flex:0 0 auto"><span id="zc-email-otp-status" class="zc-email-auth-status">Loading...</span><label class="zc-email-auth-switch" title="Toggle signup email verification"><input id="zc-email-otp-required" type="checkbox" role="switch" aria-label="Require email verification code during signup" disabled><span class="zc-email-auth-track" aria-hidden="true"></span></label></div>'+
+    '</div>'+
+    '<p class="muted" style="font-size:12px;line-height:1.6;margin:14px 0 10px"><b>ON:</b> new members must enter the one-time code sent to their email. <b>OFF:</b> new members can register without entering an email code.</p>'+
+    '<div class="notice warn" style="margin:0">When this is OFF, the platform does not confirm that a new member owns the email address they enter. The separate anti-bot CAPTCHA remains enabled. This setting affects new signups only.</div>'+
+   '</section>'+
    '<section class="card panel zc-admin-settings-card"><div class="eyebrow">WEBSITE LINK USED IN EMAILS</div><div class="zc-admin-settings-fields" style="margin-top:8px"><div class="field"><label for="zc-email-site">Website link</label><input id="zc-email-site" placeholder="https://your-site.com"></div></div><div class="zc-admin-settings-actions"><button class="btn" type="button" onclick="zcEmailSaveSite()">Save link</button></div><div class="muted" id="zc-email-site-status" style="font-size:12px;margin-top:8px">Loading...</div></section>'+
    '<section class="card panel zc-admin-settings-card" style="margin-top:14px"><div class="eyebrow">COMPOSE EMAIL</div><div class="zc-admin-settings-fields" style="margin-top:10px"><div class="field"><label for="zc-email-to">Recipients</label><select id="zc-email-to"><option value="all">All members</option></select></div><div class="field"><label for="zc-email-template">Template</label><select id="zc-email-template" onchange="zcEmailTemplatePick()"><option value="custom">Custom message</option><option value="bonus">Bonus (claim button)</option></select></div></div>'+
    '<div id="zc-email-bonus-fields" class="zc-admin-settings-fields" style="display:none;margin-top:12px"><div class="field"><label for="zc-email-bonus-user">Bonus member</label><select id="zc-email-bonus-user"></select></div><div class="field"><label for="zc-email-bonus-amount">Bonus amount (USD)</label><input id="zc-email-bonus-amount" type="number" min="0.01" step="0.01" placeholder="5.00"></div><div class="field" style="grid-column:1/-1"><label for="zc-email-bonus-note">Bonus note (shown in the email)</label><input id="zc-email-bonus-note" placeholder="e.g. Welcome bonus - claim within 7 days"></div></div>'+
@@ -6059,6 +6080,56 @@ window.zcWalletPickUser=function(uid){
    '<div class="field" style="margin-top:12px"><label for="zc-email-body">Email body (HTML)</label><textarea id="zc-email-body" rows="9" placeholder="<p>Type your message as HTML...</p>"></textarea><p class="muted" style="font-size:11px;margin-top:6px">Paste any HTML - buttons, images, links. The bonus template is generated automatically with a big Claim button that credits the member when tapped.</p></div>'+
    '<div class="zc-admin-settings-actions"><button class="btn primary" id="zc-email-send" type="button" onclick="zcEmailSend()">Send now</button></div><div class="muted" id="zc-email-status" style="font-size:12px;margin-top:10px"></div></section>'+
    '<section class="card panel" style="margin-top:14px"><div class="zc-admin-table-tools"><b>Outbox</b><button class="btn" type="button" onclick="zcEmailProcess()">Send pending</button></div><div class="notice" style="margin:10px 0">Delivering needs the <b>RESEND_API_KEY</b> edge secret (free at resend.com). Automatic deposit / withdrawal emails queue here instantly; they deliver as soon as the secret is set. You can also add <b>EMAIL_FROM</b> (e.g. ZentraChain mail@yourdomain.com).</div><div class="table-wrap zc-admin-mobile-table" id="zc-email-outbox">Loading outbox...</div></section>';
+  const otpSwitch=$('zc-email-otp-required');
+  const otpStatus=$('zc-email-otp-status');
+  if(otpSwitch&&otpStatus){
+   try{
+    const setting=await db.from('site_settings').select('numeric_value').eq('setting_key','email_otp_required').maybeSingle();
+    if(setting.error)throw setting.error;
+    otpSwitch.checked=setting.data?Number(setting.data.numeric_value)!==0:true;
+    const updateOtpStatus=()=>{
+     otpStatus.textContent=otpSwitch.checked?'ON · code required':'OFF · code not required';
+     otpStatus.className='zc-email-auth-status '+(otpSwitch.checked?'is-on':'is-off');
+    };
+    updateOtpStatus();
+    otpSwitch.disabled=false;
+    otpSwitch.addEventListener('change',async function(){
+     const nextValue=otpSwitch.checked;
+     const previousValue=!nextValue;
+     if(!nextValue&&!window.confirm('Turn OFF email verification codes? New members will be able to register without proving they own the email address.')){
+      otpSwitch.checked=previousValue;
+      updateOtpStatus();
+      return;
+     }
+     otpSwitch.disabled=true;
+     otpStatus.textContent='Saving...';
+     try{
+      if(!currentUser||!currentUser.id)throw new Error('Administrator session could not be verified. Please reload and try again.');
+      const saved=await db.from('site_settings').upsert({
+       setting_key:'email_otp_required',
+       numeric_value:nextValue?1:0,
+       updated_by:currentUser.id,
+       updated_at:new Date().toISOString()
+      },{onConflict:'setting_key'}).select('setting_key,numeric_value').single();
+      if(saved.error)throw saved.error;
+      otpSwitch.checked=Number(saved.data.numeric_value)!==0;
+      updateOtpStatus();
+      toast(otpSwitch.checked?'Email verification is ON for new signups.':'Email verification is OFF for new signups.');
+     }catch(error){
+      otpSwitch.checked=previousValue;
+      updateOtpStatus();
+      toast('Could not save the email verification setting: '+(error?.message||'Please try again.'),true);
+     }finally{
+      otpSwitch.disabled=false;
+     }
+    });
+   }catch(error){
+    otpSwitch.disabled=true;
+    otpStatus.textContent='Could not load setting';
+    otpStatus.className='zc-email-auth-status is-off';
+    toast('Could not load the email verification setting: '+(error?.message||'Please retry.'),true);
+   }
+  }
   try{
    const prof=await db.from('profiles').select('id,full_name,email').order('full_name');
    const rows=prof.data||[];
@@ -6174,7 +6245,6 @@ window.zcWalletPickUser=function(uid){
    if(id==='faq-manager')return await faqPage();
    if(id==='referrals')return await referralsPage();
    if(id==='treasury-wallet')return await treasuryPage();
-    if(id==='email-settings')return await window.zcEmailOtpSettingsPage();
     if(id==='email-alerts')return await zcEmailPage();
     if(id==='tap-earn')return await window.zcOpenTapEarnAdminPage();
   }catch(e){console.error('Admin section failed:',e);const root=$('app-content');if(root)root.innerHTML=head('Could not load section','The section could not be loaded. Please retry.')+'<section class="card panel"><p class="muted">'+safe(e.message||'Unknown error')+'</p><button class="btn primary" onclick="zcOpenAdminSection(\''+id+'\')">Retry</button></section>';if(typeof toast==='function')toast('Could not load admin section: '+(e.message||'Please retry'),true)}
@@ -15718,81 +15788,4 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
 </style>
 
 
-
-<script id="zc-admin-email-otp-setting-v1">
-(function(){
- 'use strict';
- if(window.__zcAdminEmailOtpSettingV1)return;
- window.__zcAdminEmailOtpSettingV1=true;
- function updateStatus(){
-  const checkbox=document.getElementById('zc-email-otp-required');
-  const status=document.getElementById('zc-email-otp-status');
-  if(!checkbox||!status)return;
-  status.textContent=checkbox.checked?'ON · code required':'OFF · no email code';
-  status.className='zc-admin-status '+(checkbox.checked?'good':'warn');
- }
- window.zcEmailOtpSettingsPage=async function(){
-  if(profile?.role!=='admin')return toast('Administrator access required.',true);
-  const content=$('app-content');
-  if(!content)return;
-  content.innerHTML=
-   '<div class="zc-admin-page-head">'+
-    '<div><div class="eyebrow">ADMIN ACCESS</div><h1>Email</h1><p class="muted">Control whether new members must verify their email address with a one-time code during signup.</p></div>'+
-    '<button type="button" class="btn" onclick="zcOpenAdminSection(&quot;dashboard&quot;)">← Admin dashboard</button>'+
-   '</div>';
-  const result=await db.from('site_settings').select('numeric_value').eq('setting_key','email_otp_required').maybeSingle();
-  if(result.error){toast('Could not load the email verification setting: '+result.error.message,true);return;}
-  // Safe default: requiring verification remains ON unless an admin explicitly saves OFF.
-  const enabled=result.data?Number(result.data.numeric_value)!==0:true;
-  const card=document.createElement('section');
-  card.id='zc-email-otp-admin-card';
-  card.className='card panel';
-  card.style.marginTop='14px';
-  card.innerHTML=
-   '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">'+
-    '<div><div class="eyebrow">SIGNUP SECURITY</div><h3 style="margin:5px 0">Email authentication code</h3></div>'+
-    '<span id="zc-email-otp-status" class="zc-admin-status good"></span>'+
-   '</div>'+
-   '<label for="zc-email-otp-required" style="display:flex;align-items:center;gap:11px;font-weight:700;cursor:pointer">'+
-    '<input id="zc-email-otp-required" type="checkbox" style="width:18px;height:18px;accent-color:var(--green)">'+
-    '<span>Require the email verification code during signup</span>'+
-   '</label>'+
-   '<p class="muted" style="font-size:13px;line-height:1.6;margin:12px 0">'+
-    'ON: new members must enter the one-time code sent to their email. OFF: new accounts are automatically email-confirmed and signed in without an email code.'+
-   '</p>'+
-   '<div class="notice warn" style="margin:0 0 14px">'+
-    'When OFF, ZentraChain does not verify that a new member owns the email address they enter. The separate anti-bot CAPTCHA remains enabled. This setting affects new signups only.'+
-   '</div>'+
-   '<div style="display:flex;justify-content:flex-end">'+
-    '<button id="zc-email-otp-save" class="btn primary" type="button">Save security setting</button>'+
-   '</div>';
-  content.appendChild(card);
-  const checkbox=card.querySelector('#zc-email-otp-required');
-  checkbox.checked=enabled;
-  checkbox.addEventListener('change',updateStatus);
-  card.querySelector('#zc-email-otp-save').addEventListener('click',window.zcSaveEmailOtpSetting);
-  updateStatus();
- };
- window.zcSaveEmailOtpSetting=async function(){
-  if(profile?.role!=='admin'||!currentUser)return toast('Admin access required.',true);
-  const checkbox=document.getElementById('zc-email-otp-required');
-  const button=document.getElementById('zc-email-otp-save');
-  if(!checkbox||!button)return;
-  const enabled=checkbox.checked;
-  if(!enabled&&!window.confirm('Turn OFF email verification codes? New members will be able to register with an email address without proving they own it.')) {
-   checkbox.checked=true;updateStatus();return;
-  }
-  button.disabled=true;button.textContent='Saving…';
-  try{
-   const saved=await db.from('site_settings').upsert({
-    setting_key:'email_otp_required',numeric_value:enabled?1:0,updated_by:currentUser.id,updated_at:new Date().toISOString()
-   },{onConflict:'setting_key'}).select('setting_key,numeric_value').single();
-   if(saved.error)throw saved.error;
-   checkbox.checked=Number(saved.data.numeric_value)!==0;updateStatus();
-   toast(checkbox.checked?'Email verification code is now ON.':'Email verification code is now OFF. New signups will not need an email code.');
-  }catch(error){toast('Could not save the email verification setting: '+(error?.message||'Please try again.'),true)}
-  finally{button.disabled=false;button.textContent='Save security setting'}
- };
-})();
-</script>
 

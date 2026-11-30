@@ -90,7 +90,12 @@ const SCRIPT = `<script id="${MARKER}-js">
     c.classList.toggle('zc-plan-active-v3',on);
     var button=c.querySelector(BUTTON);
     if(button){
-     var isFreePlan=c.getAttribute('data-gf-plan-id')==='f0000000-0000-4000-8000-000000000001';
+     var planTitle=c.querySelector('.gf-plan-card-title .eyebrow');
+     var ariaLabel=(c.getAttribute('aria-label')||'').toLowerCase();
+     var isFreePlan=c.classList.contains('zc-free-plan-card')||
+      c.getAttribute('data-gf-plan-id')==='f0000000-0000-4000-8000-000000000001'||
+      ariaLabel==='free plan'||
+      !!(planTitle&&planTitle.textContent.trim().toLowerCase()==='free');
      var buttonLabel=isFreePlan?'Claim free plan':'Choose plan';
      if(button.textContent.trim()!==buttonLabel)button.textContent=buttonLabel;
      button.removeAttribute('aria-pressed');
