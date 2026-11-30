@@ -101,10 +101,12 @@ Deno.serve(async (req: Request) => {
     });
     const created = await create.json().catch(() => ({}));
     if (!create.ok) {
-      const message = String(created?.msg ?? created?.message ?? created?.error_description ?? "");
+      const message = String(created?.msg ?? created?.message ?? created?.error_description ?? created?.error ?? "");
       const friendly = /already|registered|exists/i.test(message)
         ? "This email may already have an account. Log in or request a new verification email."
-        : "Signup could not be completed. Check your details and try again.";
+        : /hook|unexpected_failure|email.*(send|deliver)|temporarily unavailable/i.test(message)
+          ? "We could not send your verification email right now. Please try again in a moment. Your account has not been activated."
+          : "Signup could not be completed. Check your details and try again.";
       return response({ error: friendly }, 400);
     }
 
