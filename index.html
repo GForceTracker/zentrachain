@@ -14658,200 +14658,11 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
 
 <script id="zc-member-plan-auto-swipe-v3">
 (function(){
-  if(window.__ZcMemberPlanPageAutoSwipeV3)return;
+  'use strict';
+  if(window.__ZcMemberPlanPageAutoSwipeV3Disabled)return;
+  window.__ZcMemberPlanPageAutoSwipeV3Disabled=true;
+  /* Deliberately disable timed page jumps. Members control plan-page scrolling. */
   window.__ZcMemberPlanPageAutoSwipeV3=true;
-
-  var SELECTOR='#app-content #dash-cards';
-  var IDLE_DELAY=5000;
-
-  function cardsOf(rail){
-    return Array.prototype.filter.call(rail.children,function(card){
-      return card.classList&&(
-        card.classList.contains('gf-plan-compact-card')||
-        card.classList.contains('plan-card')
-      );
-    });
-  }
-
-  function isFormControl(element){
-    return !!element&&/^(INPUT|TEXTAREA|SELECT)$/.test(element.tagName);
-  }
-
-  function isReducedMotion(){
-    return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }
-
-  function isMobile(){
-    return window.matchMedia
-      ?window.matchMedia('(max-width:700px)').matches
-      :window.innerWidth<=700;
-  }
-
-  function attach(rail){
-    if(!rail||rail.dataset.zcMemberPageSwipeReady==='3')return;
-    rail.dataset.zcMemberPageSwipeReady='3';
-
-    var timer=0;
-    var settleTimer=0;
-    var autoFinishTimer=0;
-    var pointerDown=false;
-    var pointerInside=false;
-    var autoScrolling=false;
-
-    function clearTimer(){
-      if(timer){window.clearTimeout(timer);timer=0;}
-    }
-
-    function buyPanelIsOpen(){
-      var panel=rail.querySelector('.zc-card-buy:not([hidden])');
-      return !!panel&&!panel.classList.contains('hidden');
-    }
-
-    function userIsBusy(){
-      if(document.hidden||pointerDown||pointerInside)return true;
-      var active=document.activeElement;
-      var calculator=document.getElementById('calc-shell');
-      if(isFormControl(active)&&(rail.contains(active)||(calculator&&calculator.contains(active))))return true;
-      if(buyPanelIsOpen())return true;
-      var authModal=document.getElementById('auth-modal');
-      return !!authModal&&!authModal.classList.contains('hidden');
-    }
-
-    function carouselIsReady(cards){
-      return isMobile()&&!isReducedMotion()&&cards.length>1&&
-        rail.isConnected&&rail.getClientRects().length>0;
-    }
-
-    function currentCardIndex(cards){
-      var anchor=Math.min(220,Math.max(110,window.innerHeight*0.26));
-      var current=0;
-      cards.forEach(function(card,index){
-        if(card.getBoundingClientRect().top<=anchor)current=index;
-      });
-      return current;
-    }
-
-    function scrollPageTo(element,inset){
-      if(!element)return;
-      var top=window.pageYOffset+element.getBoundingClientRect().top-(inset||12);
-      window.scrollTo({top:Math.max(0,top),behavior:'smooth'});
-    }
-
-    function scrollBackToHeading(){
-      var pageTitle=rail.parentElement&&rail.parentElement.querySelector('.page-title');
-      if(pageTitle)scrollPageTo(pageTitle,12);
-      else window.scrollTo({top:0,behavior:'smooth'});
-    }
-
-    function scheduleNext(){
-      clearTimer();
-      var cards=cardsOf(rail);
-      if(userIsBusy()||!carouselIsReady(cards))return;
-
-      timer=window.setTimeout(function(){
-        timer=0;
-        cards=cardsOf(rail);
-        if(userIsBusy()||!carouselIsReady(cards)){
-          scheduleNext();
-          return;
-        }
-
-        var current=currentCardIndex(cards);
-        var next=current+1;
-        autoScrolling=true;
-
-        if(next<cards.length){
-          // Scroll the whole page to the next card so the heading moves with it.
-          scrollPageTo(cards[next],12);
-        }else{
-          // Return to the page heading after the last card.
-          scrollBackToHeading();
-        }
-
-        window.clearTimeout(autoFinishTimer);
-        autoFinishTimer=window.setTimeout(function(){
-          autoScrolling=false;
-          scheduleNext();
-        },1100);
-      },IDLE_DELAY);
-    }
-
-    function pauseForPointer(){
-      pointerDown=true;
-      clearTimer();
-    }
-
-    function resumeAfterPointer(){
-      if(!pointerDown)return;
-      pointerDown=false;
-      scheduleNext();
-    }
-
-    rail.addEventListener('pointerdown',pauseForPointer,{passive:true});
-    document.addEventListener('pointerup',resumeAfterPointer,{passive:true});
-    document.addEventListener('pointercancel',resumeAfterPointer,{passive:true});
-    rail.addEventListener('touchstart',pauseForPointer,{passive:true});
-    document.addEventListener('touchend',resumeAfterPointer,{passive:true});
-    document.addEventListener('touchcancel',resumeAfterPointer,{passive:true});
-
-    rail.addEventListener('pointerenter',function(event){
-      if(event.pointerType==='touch')return;
-      pointerInside=true;
-      clearTimer();
-    },{passive:true});
-    rail.addEventListener('pointerleave',function(event){
-      if(event.pointerType==='touch')return;
-      pointerInside=false;
-      scheduleNext();
-    },{passive:true});
-
-    window.addEventListener('scroll',function(){
-      if(autoScrolling)return;
-      clearTimer();
-      window.clearTimeout(settleTimer);
-      settleTimer=window.setTimeout(scheduleNext,700);
-    },{passive:true});
-
-    ['click','keydown','focusout','input','change'].forEach(function(type){
-      rail.addEventListener(type,scheduleNext,{passive:true});
-    });
-    rail.addEventListener('focusin',function(){
-      if(userIsBusy())clearTimer();
-      else scheduleNext();
-    });
-
-    document.addEventListener('focusin',function(event){
-      var calculator=document.getElementById('calc-shell');
-      if(calculator&&calculator.contains(event.target)&&isFormControl(event.target))clearTimer();
-    });
-    document.addEventListener('focusout',function(event){
-      var calculator=document.getElementById('calc-shell');
-      if(calculator&&calculator.contains(event.target))window.setTimeout(scheduleNext,0);
-    });
-
-    document.addEventListener('visibilitychange',scheduleNext);
-    window.addEventListener('resize',scheduleNext,{passive:true});
-    window.addEventListener('orientationchange',scheduleNext,{passive:true});
-
-    new MutationObserver(scheduleNext).observe(rail,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class']});
-    scheduleNext();
-  }
-
-  function scan(){
-    if(!document.body)return;
-    document.querySelectorAll(SELECTOR).forEach(attach);
-  }
-
-  function init(){
-    scan();
-    new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
-  }
-
-  if(document.readyState==='loading'){
-    document.addEventListener('DOMContentLoaded',init,{once:true});
-  }else{
-    init();
-  }
 })();
 </script>
 
@@ -15777,4 +15588,74 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
  }
 })();
 </script>
+
+
+
+<style id="zc-member-plans-scroll-safe-v2">
+/* Keep the member plan list in normal page flow and leave room for its expanded controls. */
+#application #app-content:has(#dash-cards){
+  box-sizing:border-box!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  overscroll-behavior-y:auto!important;
+}
+#application #app-content #dash-cards.plan-grid{
+  box-sizing:border-box!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  padding-bottom:calc(110px + env(safe-area-inset-bottom))!important;
+  scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom))!important;
+  scroll-snap-type:none!important;
+}
+#application #app-content #dash-cards.plan-grid>.gf-plan-compact-card,
+#application #app-content #dash-cards.plan-grid>.plan-card{
+  box-sizing:border-box!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  flex:0 0 auto!important;
+  scroll-margin-bottom:calc(150px + env(safe-area-inset-bottom))!important;
+}
+#application #app-content #dash-cards .zc-card-buy:not([hidden]){
+  box-sizing:border-box!important;
+  width:calc(100% - 28px)!important;
+  max-width:calc(100% - 28px)!important;
+  min-width:0!important;
+  margin:10px 14px 8px!important;
+  flex-wrap:wrap!important;
+  align-items:stretch!important;
+  overflow:visible!important;
+}
+#application #app-content #dash-cards .zc-card-buy .zc-buy-source,
+#application #app-content #dash-cards .zc-card-buy .zc-buy-amount{
+  box-sizing:border-box!important;
+  min-width:0!important;
+  max-width:100%!important;
+}
+#application #app-content #dash-cards .zc-card-buy .zc-buy-err:not(.hidden){
+  box-sizing:border-box!important;
+  min-width:0!important;
+  max-width:100%!important;
+  flex-wrap:wrap!important;
+}
+@media(max-width:900px){
+  #application #app-content:has(#dash-cards){
+    padding-bottom:calc(28px + env(safe-area-inset-bottom))!important;
+  }
+  #application #app-content #dash-cards.plan-grid{
+    padding-bottom:calc(190px + env(safe-area-inset-bottom))!important;
+    scroll-padding-bottom:calc(190px + env(safe-area-inset-bottom))!important;
+  }
+  #application #app-content #dash-cards.plan-grid>.gf-plan-compact-card,
+  #application #app-content #dash-cards.plan-grid>.plan-card{
+    scroll-margin-bottom:calc(190px + env(safe-area-inset-bottom))!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #application #app-content #dash-cards.plan-grid{scroll-behavior:auto!important}
+}
+</style>
 
