@@ -15615,3 +15615,198 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
 
 
 
+
+
+<script id="zc-telegram-admin-integration-v1">
+(function(){
+ 'use strict';
+ if(window.__zcTelegramAdminIntegrationV1)return;
+ window.__zcTelegramAdminIntegrationV1=true;
+ const $=id=>document.getElementById(id);
+ const pageRoot=()=>$('app-content');
+ const safe=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ let detectedChoices=[];
+
+ function ensureTelegramMenuItem(){
+  const sub=$('zc-admin-access-subnav');
+  if(!sub||sub.querySelector('[data-zc-admin-section="telegram-bot"]'))return;
+  const button=document.createElement('button');
+  button.type='button';
+  button.dataset.zcAdminSection='telegram-bot';
+  button.textContent='✈ Telegram Bot';
+  button.addEventListener('click',()=>window.zcOpenAdminSection('telegram-bot'));
+  const support=sub.querySelector('[data-zc-admin-section="support-settings"]');
+  if(support&&support.nextSibling)sub.insertBefore(button,support.nextSibling);
+  else sub.appendChild(button);
+ }
+
+ async function loadTelegramStatus(){
+  const status=$('zc-telegram-connection-status');
+  const details=$('zc-telegram-connection-details');
+  const test=$('zc-telegram-test');
+  const disconnect=$('zc-telegram-disconnect');
+  if(status)status.textContent='Checking Telegram bot status…';
+  try{
+   const result=await db.rpc('zc_get_telegram_settings');
+   if(result.error)throw result.error;
+   const config=result.data||{};
+   if(!config.configured){
+    if(status)status.textContent='Not connected';
+    if(details)details.textContent='No Telegram bot is connected to this admin account.';
+    if(test)test.classList.add('hidden');
+    if(disconnect)disconnect.classList.add('hidden');
+    return;
+   }
+   if(status)status.textContent=config.enabled?'Connected':'Saved but not active';
+   if(details)details.textContent='Bot: @'+(config.bot_username||'unknown')+' · Chat ID: '+(config.admin_chat_id||'—')+(config.updated_at?' · Updated '+new Date(config.updated_at).toLocaleString():'');
+   if(test)test.classList.toggle('hidden',!config.enabled);
+   if(disconnect)disconnect.classList.remove('hidden');
+  }catch(error){
+   if(status)status.textContent='Could not read bot status';
+   if(details)details.textContent=error?.message||'The Telegram status could not be loaded.';
+   if(test)test.classList.add('hidden');
+   if(disconnect)disconnect.classList.add('hidden');
+  }
+ }
+
+ function applyDetectedChoice(index){
+  const item=detectedChoices[Number(index)];
+  if(!item)return;
+  const chat=$('zc-telegram-chat-id'),adminId=$('zc-telegram-admin-id'),status=$('zc-telegram-detect-status');
+  if(chat)chat.value=String(item.chat_id||'');
+  if(adminId)adminId.value=String(item.admin_telegram_user_id||'');
+  if(status)status.textContent=(item.chat_type||'chat')+' chat selected: '+(item.chat_title||item.chat_id);
+ }
+
+ async function detectTelegramChat(){
+  const token=$('zc-telegram-token')?.value.trim()||'';
+  const button=$('zc-telegram-detect');
+  const status=$('zc-telegram-detect-status');
+  const list=$('zc-telegram-chat-choice');
+  if(!token){if(status)status.textContent='Paste your BotFather token first.';return}
+  if(button){button.disabled=true;button.textContent='Checking…'}
+  if(status)status.textContent='Checking for a /start message from your Telegram account…';
+  try{
+   const result=await db.functions.invoke('telegram-admin-config',{body:{action:'discover',bot_token:token}});
+   if(result.error)throw new Error(result.data?.error||result.error.message||'Could not detect your Telegram chat.');
+   const choices=result.data?.choices||[];
+   detectedChoices=choices;
+   if(!choices.length){
+    if(list){list.classList.add('hidden');list.replaceChildren()}
+    if(status)status.textContent=result.data?.instruction||'Open your bot in Telegram, press Start, then tap Detect chat again.';
+    return;
+   }
+   if(list){
+    list.innerHTML=choices.map((item,index)=>'<option value="'+index+'">'+safe((item.chat_type||'chat')+' · '+(item.chat_title||item.chat_id)+' · ID '+item.chat_id)+'</option>').join('');
+    list.classList.remove('hidden');
+    list.onchange=()=>applyDetectedChoice(list.value);
+   }
+   applyDetectedChoice(0);
+   if(status)status.textContent=choices.length+' Telegram chat'+(choices.length===1?'':'s')+' detected. Select the chat you want to receive admin notifications.';
+  }catch(error){
+   if(status)status.textContent=error?.message||'Could not detect the Telegram chat. Open your bot and send /start first.';
+  }finally{
+   if(button){button.disabled=false;button.textContent='Detect Telegram chat'}
+  }
+ }
+
+ async function saveTelegramBot(){
+  const tokenInput=$('zc-telegram-token');
+  const button=$('zc-telegram-save');
+  const status=$('zc-telegram-save-status');
+  const token=tokenInput?.value.trim()||'';
+  const chatId=$('zc-telegram-chat-id')?.value.trim()||'';
+  const adminId=$('zc-telegram-admin-id')?.value.trim()||'';
+  if(!token){if(status)status.textContent='Enter the bot token from BotFather.';return}
+  if(!chatId||!adminId){if(status)status.textContent='Detect your chat first so the chat ID and your Telegram user ID are both filled in.';return}
+  if(button){button.disabled=true;button.textContent='Connecting…'}
+  if(status)status.textContent='Validating the bot and registering its secure webhook…';
+  try{
+   const result=await db.functions.invoke('telegram-admin-config',{body:{
+    action:'save',bot_token:token,admin_chat_id:chatId,admin_telegram_user_id:adminId
+   }});
+   if(result.error||!result.data?.ok)throw new Error(result.data?.error||result.error?.message||'The Telegram bot could not be connected.');
+   tokenInput.value='';
+   if(status)status.textContent='Connected successfully to @'+(result.data.bot_username||'your bot')+'. A welcome message has been sent to Telegram.';
+   if(typeof toast==='function')toast('Telegram admin bot connected successfully.');
+   await loadTelegramStatus();
+  }catch(error){
+   if(status)status.textContent=error?.message||'Telegram bot connection failed. Check the token and detected chat.';
+   if(typeof toast==='function')toast(error?.message||'Telegram bot connection failed.',true);
+  }finally{
+   if(button){button.disabled=false;button.textContent='Connect Telegram bot'}
+  }
+ }
+
+ async function testTelegramBot(){
+  const button=$('zc-telegram-test'),status=$('zc-telegram-connection-status');
+  if(button){button.disabled=true;button.textContent='Sending…'}
+  try{
+   const result=await db.functions.invoke('telegram-admin-config',{body:{action:'test'}});
+   if(result.error||!result.data?.ok)throw new Error(result.data?.error||result.error?.message||'Telegram test failed.');
+   if(status)status.textContent='Connected · test message sent';
+   if(typeof toast==='function')toast('Telegram test message sent.');
+  }catch(error){
+   if(status)status.textContent=error?.message||'Telegram test failed.';
+   if(typeof toast==='function')toast(error?.message||'Telegram test failed.',true);
+  }finally{if(button){button.disabled=false;button.textContent='Send test message'}}
+ }
+
+ async function disconnectTelegramBot(){
+  if(!window.confirm('Disconnect the Telegram bot and delete its saved token?'))return;
+  const button=$('zc-telegram-disconnect'),status=$('zc-telegram-connection-status');
+  if(button){button.disabled=true;button.textContent='Disconnecting…'}
+  try{
+   const result=await db.functions.invoke('telegram-admin-config',{body:{action:'disconnect'}});
+   if(result.error||!result.data?.ok)throw new Error(result.data?.error||result.error?.message||'Could not disconnect the Telegram bot.');
+   if(status)status.textContent='Not connected';
+   if(typeof toast==='function')toast('Telegram bot disconnected.');
+   await loadTelegramStatus();
+  }catch(error){
+   if(status)status.textContent=error?.message||'Could not disconnect the Telegram bot.';
+   if(typeof toast==='function')toast(error?.message||'Could not disconnect Telegram.',true);
+  }finally{if(button){button.disabled=false;button.textContent='Disconnect bot'}}
+ }
+
+ async function openTelegramAdminPage(){
+  const c=pageRoot();if(!c)return;
+  c.innerHTML=
+   '<div class="zc-admin-page-head"><button type="button" class="zc-admin-back" aria-label="Back to Admin Access" onclick="zcAdminBackToMenu()"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg></button><div class="zc-admin-page-copy"><div class="eyebrow">ADMIN ACCESS</div><h1>Telegram Bot</h1><p class="muted">Connect your Telegram bot to receive account alerts and reply to website chats.</p></div><span class="zc-admin-status good">Administrator</span></div>'+
+   '<section class="card panel zc-admin-settings-card" style="margin-top:18px">'+
+    '<div class="eyebrow">BOT CONNECTION</div><h3 style="margin:6px 0 8px">Telegram admin notifications</h3>'+
+    '<p class="muted" style="line-height:1.6">Create a bot with <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">BotFather</a>. Open your new bot, press Start or send <b>/start</b>, then use Detect Telegram chat below. The bot token is saved server-side in encrypted Supabase Vault storage and is not shown again after connection.</p>'+
+    '<div class="notice" style="margin:14px 0"><b>Connection status:</b> <span id="zc-telegram-connection-status">Checking…</span><div id="zc-telegram-connection-details" class="muted" style="margin-top:5px">Loading connection details…</div></div>'+
+    '<div class="field" style="margin-top:18px"><label for="zc-telegram-token">Bot token from BotFather</label><input id="zc-telegram-token" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Paste your Telegram bot token"><small class="muted">Never send this token in a chat or paste it into a public page.</small></div>'+
+    '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn" type="button" id="zc-telegram-detect">Detect Telegram chat</button><span id="zc-telegram-detect-status" class="muted" aria-live="polite">First send /start to your bot in Telegram.</span></div>'+
+    '<div class="field" style="margin-top:14px"><label for="zc-telegram-chat-choice">Detected chat</label><select id="zc-telegram-chat-choice" class="hidden" style="width:100%"></select><small class="muted">For a private chat, choose your own Telegram conversation. You can also choose a group where you are the administrator and the bot has been added.</small></div>'+
+    '<div class="zc-admin-settings-fields" style="margin-top:12px"><div class="field"><label for="zc-telegram-chat-id">Telegram chat ID</label><input id="zc-telegram-chat-id" type="text" inputmode="numeric" autocomplete="off" placeholder="Detected chat ID"></div><div class="field"><label for="zc-telegram-admin-id">Your Telegram user ID</label><input id="zc-telegram-admin-id" type="text" inputmode="numeric" autocomplete="off" placeholder="Detected Telegram user ID"></div></div>'+
+    '<div class="zc-admin-settings-actions"><button class="btn primary" type="button" id="zc-telegram-save">Connect Telegram bot</button></div>'+
+    '<div id="zc-telegram-save-status" class="muted" style="margin-top:10px" aria-live="polite"></div>'+
+   '</section>'+
+   '<section class="card panel" style="margin-top:14px"><div class="eyebrow">BOT CONTROLS</div><h3 style="margin:6px 0">Test or disconnect</h3><p class="muted">Send a test message to the configured Telegram chat, or remove the bot connection. Removing it also deletes the saved encrypted bot token.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn primary hidden" type="button" id="zc-telegram-test">Send test message</button><button class="btn danger hidden" type="button" id="zc-telegram-disconnect">Disconnect bot</button></div></section>'+
+   '<section class="card panel" style="margin-top:14px"><div class="eyebrow">WHAT THE BOT CAN DO</div><div style="display:grid;gap:9px;margin-top:10px"><div><b>Notifications</b><div class="muted">New signups, deposits, withdrawals, direct support messages, group chat messages, plan purchases and free plan claims.</div></div><div><b>Telegram keyboard</b><div class="muted">Dashboard, New Users, Support Inbox, Group Chat and Refresh buttons.</div></div><div><b>Chat replies</b><div class="muted">Tap Reply on a direct chat alert or Group Chat alert, then send your message to post it back into the website chat.</div></div></div></section>';
+
+  $('zc-telegram-detect').onclick=detectTelegramChat;
+  $('zc-telegram-save').onclick=saveTelegramBot;
+  $('zc-telegram-test').onclick=testTelegramBot;
+  $('zc-telegram-disconnect').onclick=disconnectTelegramBot;
+  await loadTelegramStatus();
+ }
+
+ const originalOpen=window.zcOpenAdminSection;
+ window.zcOpenAdminSection=async function(id){
+  if(id!=='telegram-bot')return typeof originalOpen==='function'?originalOpen.apply(this,arguments):undefined;
+  if(typeof profile==='undefined'||profile?.role!=='admin'){if(typeof toast==='function')toast('Administrator access required.',true);return}
+  ensureTelegramMenuItem();
+  document.querySelectorAll('[data-zc-admin-section]').forEach(button=>button.classList.toggle('active',button.dataset.zcAdminSection==='telegram-bot'));
+  if(typeof closeDrawer==='function')closeDrawer();
+  return openTelegramAdminPage();
+ };
+
+ ensureTelegramMenuItem();
+ if(document.body&&window.MutationObserver){
+  new MutationObserver(ensureTelegramMenuItem).observe(document.body,{childList:true,subtree:true});
+ }
+})();
+</script>
+
