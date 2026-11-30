@@ -84,37 +84,93 @@
     item.append(left, right);
     results.append(item);
   }
-  function toWebp(blob, quality) {
-    return new Promise((resolve, reject) => {
-      const imageUrl = URL.createObjectURL(blob);
-      const image = new Image();
-      image.onload = () => {
-        try {
-          const canvas = document.createElement("canvas");
-          canvas.width = image.naturalWidth;
-          canvas.height = image.naturalHeight;
-          const context = canvas.getContext("2d", { alpha: true });
-          if (!context) throw new Error("Canvas is unavailable in this browser.");
-          context.imageSmoothingEnabled = true;
-          context.imageSmoothingQuality = "high";
-          context.drawImage(image, 0, 0);
-          canvas.toBlob((converted) => {
-            URL.revokeObjectURL(imageUrl);
-            if (!converted) return reject(new Error("The browser could not encode this image."));
-            if (converted.type !== "image/webp") return reject(new Error("This browser did not produce WebP. Open this page in an up-to-date Safari or Chrome browser."));
-            resolve({ blob: converted, width: image.naturalWidth, height: image.naturalHeight });
-          }, "image/webp", quality);
-        } catch (error) {
-          URL.revokeObjectURL(imageUrl);
-          reject(error);
-        }
-      };
-      image.onerror = () => {
-        URL.revokeObjectURL(imageUrl);
-        reject(new Error("The existing image could not be decoded."));
-      };
-      image.src = imageUrl;
+  let webpEncoderPromise = null;
+
+  async function loadWebpEncoder() {
+    if (!webpEncoderPromise) {
+      webpEncoderPromise = import("https://esm.sh/@jsquash/webp@1.5.0")
+        .then((module) => {
+          if (!module || typeof module.encode !== "function") {
+            throw new Error("The WebP encoder module loaded without its encoder function.");
+          }
+          return module.encode;
+        })
+        .catch((error) => {
+          webpEncoderPromise = null;
+          throw new Error("The compatible WebP encoder could not be loaded. Check your internet connection and reload this page. Details: " + (error && error.message ? error.message : String(error)));
+        });
+    }
+    return webpEncoderPromise;
+  }
+
+  function verifyWebpHeader(blob) {
+    return blob.slice(0, 12).arrayBuffer().then((buffer) => {
+      const bytes = new Uint8Array(buffer);
+      const signature = String.fromCharCode.apply(null, Array.from(bytes));
+      if (signature.slice(0, 4) !== "RIFF" || signature.slice(8, 12) !== "WEBP") {
+        throw new Error("The encoder output did not pass WebP format verification.");
+      }
+      return blob;
     });
+  }
+
+  async function prepareWebpEncoder() {
+    const encode = await loadWebpEncoder();
+    const testCanvas = document.createElement("canvas");
+    testCanvas.width = 1;
+    testCanvas.height = 1;
+    const testContext = testCanvas.getContext("2d", { alpha: true });
+    if (!testContext) throw new Error("Canvas pixel access is unavailable in this browser.");
+    const testImage = testContext.createImageData(1, 1);
+    testImage.data[0] = 255;
+    testImage.data[1] = 255;
+    testImage.data[2] = 255;
+    testImage.data[3] = 0;
+    const testBuffer = await encode(testImage, {
+      quality: 97,
+      method: 6,
+      alpha_quality: 100,
+      exact: 1,
+      lossless: 0
+    });
+    await verifyWebpHeader(new Blob([testBuffer], { type: "image/webp" }));
+    return encode;
+  }
+
+  async function toWebp(blob, quality) {
+    const imageUrl = URL.createObjectURL(blob);
+    try {
+      const image = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("The existing image could not be decoded."));
+        img.src = imageUrl;
+      });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d", { alpha: true, willReadFrequently: true });
+      if (!context) throw new Error("Canvas pixel access is unavailable in this browser.");
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "high";
+      context.drawImage(image, 0, 0);
+
+      const encode = await loadWebpEncoder();
+      const imageData = context.getImageData(0, 0, image.naturalWidth, image.naturalHeight);
+      const encodedBuffer = await encode(imageData, {
+        quality: Math.round(quality * 100),
+        method: 6,
+        alpha_quality: 100,
+        exact: 1,
+        lossless: 0
+      });
+      const converted = new Blob([encodedBuffer], { type: "image/webp" });
+      await verifyWebpHeader(converted);
+      return { blob: converted, width: image.naturalWidth, height: image.naturalHeight };
+    } finally {
+      URL.revokeObjectURL(imageUrl);
+    }
   }
 
   async function initialize() {
@@ -219,6 +275,9 @@
     results.replaceChildren();
     let originalBytes = 0, convertedBytes = 0, completed = 0, skipped = 0;
     try {
+      say("Loading and testing the compatible WebP encoder…");
+      await prepareWebpEncoder();
+      say("WebP encoder verified. Starting image compression…");
       for (let i = 0; i < PLANS.length; i++) {
         const result = await compressOne(PLANS[i], i, PLANS.length);
         originalBytes += result.original;
