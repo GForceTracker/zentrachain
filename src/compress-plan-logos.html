@@ -229,11 +229,13 @@
       addResult(plan.name, "Skipped — logo reference has changed", null);
       return { original: 0, converted: 0, saved: 0, skipped: true };
     }
-    if (!plan.source && /(^|\\/)logo-optimized-[^/]+\\.webp$/i.test(sourcePath)) {
+    const sourceLeaf = sourcePath.slice(sourcePath.lastIndexOf("/") + 1).toLowerCase();
+    if (!plan.source && sourceLeaf.startsWith("logo-optimized-") && sourceLeaf.endsWith(".webp")) {
       addResult(plan.name, "Skipped — already optimized WebP", null);
       return { original: 0, converted: 0, saved: 0, skipped: true };
     }
-    if (/^https?:\\/\\//i.test(sourcePath) || /^data:/i.test(sourcePath)) {
+    const lowerSourcePath = sourcePath.toLowerCase();
+    if (lowerSourcePath.startsWith("http://") || lowerSourcePath.startsWith("https://") || lowerSourcePath.startsWith("data:")) {
       addResult(plan.name, "Skipped — logo is not a Storage file", null);
       return { original: 0, converted: 0, saved: 0, skipped: true };
     }
