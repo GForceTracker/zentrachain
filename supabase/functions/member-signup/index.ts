@@ -108,20 +108,37 @@ Deno.serve(async (req: Request) => {
       return response({ error: friendly }, 400);
     }
 
-    // With email confirmation enabled, Supabase returns no session until the
-    // user verifies ownership. When confirmation is disabled, pass through only
-    // this newly created user's session so the browser can establish it.
+    // Never allow signup to establish a session before the email OTP is verified.
+    // If hosted Supabase email confirmation is disabled, signup auto-confirms the
+    // user and returns a session. Delete that just-created user and fail closed.
     const session = created?.session;
-    if (session?.access_token && session?.refresh_token) {
+    const createdUserId = String(created?.user?.id ?? "").trim();
+    const isEmailConfirmed = Boolean(
+      created?.user?.email_confirmed_at ??
+      created?.user?.confirmed_at ??
+      null
+    );
+    if ((session?.access_token && session?.refresh_token) || isEmailConfirmed) {
+      if (createdUserId) {
+        const remove = await fetch(
+          SUPABASE_URL + "/auth/v1/admin/users/" + encodeURIComponent(createdUserId),
+          {
+            method: "DELETE",
+            headers: {
+              apikey: SERVICE_KEY,
+              Authorization: `Bearer ${SERVICE_KEY}`,
+            },
+          }
+        );
+        if (!remove.ok) {
+          console.error("member-signup could not remove an auto-confirmed user:", remove.status);
+        }
+      }
       return response({
-        ok: true,
-        needs_confirmation: false,
-        session: {
-          access_token: session.access_token,
-          refresh_token: session.refresh_token,
-        },
-      });
+        error: "Email confirmation is disabled in Supabase. Enable Confirm email under Authentication > Providers > Email, then try signing up again."
+      }, 503);
     }
+
     return response({ ok: true, needs_confirmation: true });
   } catch (e) {
     console.error("member-signup error", e);
