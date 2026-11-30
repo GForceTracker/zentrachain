@@ -15600,6 +15600,8 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   try{await addSettingCard()}catch(error){console.error('Admin email verification setting:',error)}
   return result;
  };
+ // Also inject when the initial session load rendered the admin page before this script ran.
+ if(page==='admin'&&profile?.role==='admin')addSettingCard();
 })();
 </script>
 
