@@ -10033,7 +10033,14 @@ document.addEventListener("click",function(event){
    item.classList.remove('is-selected','is-scroll-active','is-tap-focus','is-tap-selected','zc-plan-selected-button','zc-scroll-pressed');
    var button=item.querySelector(BUTTON_SELECTOR);
    if(button){
-    if(button.textContent.trim()!=='Choose plan')button.textContent='Choose plan';
+    var planTitle=item.querySelector('.gf-plan-card-title .eyebrow');
+    var ariaLabel=(item.getAttribute('aria-label')||'').trim().toLowerCase();
+    var isFreePlan=item.classList.contains('zc-free-plan-card')||
+     item.getAttribute('data-gf-plan-id')==='f0000000-0000-4000-8000-000000000001'||
+     ariaLabel==='free plan'||
+     !!(planTitle&&planTitle.textContent.trim().toLowerCase()==='free');
+    var buttonLabel=isFreePlan?'Claim free plan':'Choose plan';
+    if(button.textContent.trim()!==buttonLabel)button.textContent=buttonLabel;
     button.classList.toggle('zc-plan-selected-button',chosen);
     button.removeAttribute('aria-pressed');
    }
