@@ -60,7 +60,7 @@ async function verifyStandardWebhook(sigHeader: string, webhookId: string, times
   }
 }
 
-async function sendViaSenderLiberty(to: string, subject: string, html: string, text: string): Promise<{ ok: boolean; error?: string }> {
+async function sendViaSenderLiberty(to: string, subject: string, html: string, text: string): Promise<{ ok: boolean; error?: string; status?: number }> {
   if (!SENDERLIBERTY_KEY) return { ok: false, error: "SENDERLIBERTY_API_KEY is not configured" };
   try {
     const payload: Record<string, unknown> = { to, subject, html, text };
@@ -74,9 +74,12 @@ async function sendViaSenderLiberty(to: string, subject: string, html: string, t
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(4200)
     });
-    const data = await result.json().catch(() => ({}));
+    const body = await result.text().catch(() => "");
+    let data: Record<string, unknown> = {};
+    try { data = body ? JSON.parse(body) : {}; } catch { /* Keep the provider response text for diagnostics. */ }
     if (!result.ok) {
-      return { ok: false, error: String(data?.message ?? data?.error ?? data?.detail ?? ("HTTP " + result.status)) };
+      const detail = data?.message ?? data?.error ?? data?.detail ?? body.trim() ?? ("HTTP " + result.status);
+      return { ok: false, status: result.status, error: String(detail).slice(0, 300) || ("HTTP " + result.status) };
     }
     return { ok: true };
   } catch (error) {
@@ -84,7 +87,7 @@ async function sendViaSenderLiberty(to: string, subject: string, html: string, t
   }
 }
 
-async function sendViaMailjet(to: string, subject: string, html: string, text: string): Promise<{ ok: boolean; error?: string }> {
+async function sendViaMailjet(to: string, subject: string, html: string, text: string): Promise<{ ok: boolean; error?: string; status?: number }> {
   if (!MJ_KEY || !MJ_SECRET) return { ok: false, error: "Mailjet credentials are not configured" };
   try {
     const result = await fetch("https://api.mailjet.com/v3.1/send", {
@@ -104,14 +107,48 @@ async function sendViaMailjet(to: string, subject: string, html: string, text: s
       }),
       signal: AbortSignal.timeout(4200)
     });
-    const data = await result.json().catch(() => ({}));
+    const body = await result.text().catch(() => "");
+    let data: Record<string, any> = {};
+    try { data = body ? JSON.parse(body) : {}; } catch { /* Keep the provider response text for diagnostics. */ }
     if (!result.ok) {
-      return { ok: false, error: String(data?.ErrorMessage ?? data?.Messages?.[0]?.Errors?.[0]?.ErrorMessage ?? ("HTTP " + result.status)) };
+      const detail = data?.ErrorMessage ?? data?.Messages?.[0]?.Errors?.[0]?.ErrorMessage ?? body.trim() ?? ("HTTP " + result.status);
+      return { ok: false, status: result.status, error: String(detail).slice(0, 300) || ("HTTP " + result.status) };
     }
     return { ok: true };
   } catch (error) {
     return { ok: false, error: String((error as Error)?.message ?? error) };
   }
+}
+
+async function deliverAuthenticationEmail(
+  to: string,
+  subject: string,
+  html: string,
+  text: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (SENDERLIBERTY_KEY) {
+    const primary = await sendViaSenderLiberty(to, subject, html, text);
+    if (primary.ok) return primary;
+
+    console.error("SenderLiberty authentication email failed:", primary.error ?? ("HTTP " + primary.status));
+
+    // Use Mailjet as a backup only when both credentials are present.
+    // A failed primary send must never cause Supabase to issue an unverified session.
+    if (MJ_KEY && MJ_SECRET) {
+      console.warn("SenderLiberty failed; trying the configured Mailjet fallback.");
+      const fallback = await sendViaMailjet(to, subject, html, text);
+      if (fallback.ok) {
+        console.warn("Authentication email was delivered through the Mailjet fallback.");
+        return fallback;
+      }
+      console.error("Mailjet authentication email fallback failed:", fallback.error ?? ("HTTP " + fallback.status));
+      return { ok: false, error: "SenderLiberty and Mailjet delivery both failed." };
+    }
+
+    return { ok: false, error: primary.error ?? ("SenderLiberty HTTP " + primary.status) };
+  }
+
+  return await sendViaMailjet(to, subject, html, text);
 }
 
 Deno.serve(async (req: Request) => {
@@ -189,11 +226,8 @@ Deno.serve(async (req: Request) => {
       text = "Hi " + String(user?.user_metadata?.full_name ?? "there") + ", continue securely: " + link;
     }
 
-    // Use SenderLiberty whenever its key is configured. Keep Mailjet only as
-    // a temporary fallback until the SenderLiberty key has been added.
-    const delivery = SENDERLIBERTY_KEY
-      ? await sendViaSenderLiberty(recipient, subject, html, text)
-      : await sendViaMailjet(recipient, subject, html, text);
+    // SenderLiberty is primary. Mailjet is attempted only as a configured backup.
+    const delivery = await deliverAuthenticationEmail(recipient, subject, html, text);
     if (!delivery.ok) {
       console.error("Authentication email delivery failed:", delivery.error);
       return response({ error: "Authentication email could not be delivered. Please retry." }, 503);
