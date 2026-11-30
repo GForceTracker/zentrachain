@@ -5317,6 +5317,7 @@ body[data-zc-theme] #app-content #wd-network-cards::-webkit-scrollbar-thumb{back
    ['faq-manager','?','FAQ Manager','Edit help questions, answers and order'],
    ['referrals','◈','Referrals','Set rewards, see who invited whom'],
    ['treasury-wallet','◈','Treasury Wallet','Move funds to trading, credit profits'],
+   ['email-settings','✉','Email','Control signup email verification'],
    ['email-alerts','✉','Email Alerts','Send bonus and custom emails to members']
   ];
  const safe=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -6185,6 +6186,7 @@ window.zcWalletPickUser=function(uid){
    if(id==='faq-manager')return await faqPage();
    if(id==='referrals')return await referralsPage();
    if(id==='treasury-wallet')return await treasuryPage();
+    if(id==='email-settings')return await window.zcEmailOtpSettingsPage();
     if(id==='email-alerts')return await zcEmailPage();
     if(id==='tap-earn')return await window.zcOpenTapEarnAdminPage();
   }catch(e){console.error('Admin section failed:',e);const root=$('app-content');if(root)root.innerHTML=head('Could not load section','The section could not be loaded. Please retry.')+'<section class="card panel"><p class="muted">'+safe(e.message||'Unknown error')+'</p><button class="btn primary" onclick="zcOpenAdminSection(\''+id+'\')">Retry</button></section>';if(typeof toast==='function')toast('Could not load admin section: '+(e.message||'Please retry'),true)}
@@ -15541,9 +15543,6 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
  'use strict';
  if(window.__zcAdminEmailOtpSettingV1)return;
  window.__zcAdminEmailOtpSettingV1=true;
-
- const previousRenderAdmin=renderAdmin;
-
  function updateStatus(){
   const checkbox=document.getElementById('zc-email-otp-required');
   const status=document.getElementById('zc-email-otp-status');
@@ -15551,30 +15550,26 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   status.textContent=checkbox.checked?'ON · code required':'OFF · no email code';
   status.className='zc-admin-status '+(checkbox.checked?'good':'warn');
  }
-
- async function addSettingCard(){
-  if(page!=='admin'||profile?.role!=='admin')return;
+ window.zcEmailOtpSettingsPage=async function(){
+  if(profile?.role!=='admin')return toast('Administrator access required.',true);
   const content=$('app-content');
-  if(!content||document.getElementById('zc-email-otp-admin-card'))return;
-
-  const result=await db.from('site_settings')
-   .select('numeric_value')
-   .eq('setting_key','email_otp_required')
-   .maybeSingle();
-  if(result.error){
-   toast('Could not load the email verification setting: '+result.error.message,true);
-   return;
-  }
-
+  if(!content)return;
+  content.innerHTML=
+   '<div class="zc-admin-page-head">'+
+    '<div><div class="eyebrow">ADMIN ACCESS</div><h1>Email</h1><p class="muted">Control whether new members must verify their email address with a one-time code during signup.</p></div>'+
+    '<button type="button" class="btn" onclick="zcOpenAdminSection(&quot;dashboard&quot;)">← Admin dashboard</button>'+
+   '</div>';
+  const result=await db.from('site_settings').select('numeric_value').eq('setting_key','email_otp_required').maybeSingle();
+  if(result.error){toast('Could not load the email verification setting: '+result.error.message,true);return;}
   // Safe default: requiring verification remains ON unless an admin explicitly saves OFF.
   const enabled=result.data?Number(result.data.numeric_value)!==0:true;
   const card=document.createElement('section');
   card.id='zc-email-otp-admin-card';
   card.className='card panel';
-  card.style.marginBottom='18px';
+  card.style.marginTop='14px';
   card.innerHTML=
    '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">'+
-    '<div><div class="eyebrow">ACCOUNT SECURITY</div><h3 style="margin:5px 0">Email authentication code</h3></div>'+
+    '<div><div class="eyebrow">SIGNUP SECURITY</div><h3 style="margin:5px 0">Email authentication code</h3></div>'+
     '<span id="zc-email-otp-status" class="zc-admin-status good"></span>'+
    '</div>'+
    '<label for="zc-email-otp-required" style="display:flex;align-items:center;gap:11px;font-weight:700;cursor:pointer">'+
@@ -15590,17 +15585,13 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
    '<div style="display:flex;justify-content:flex-end">'+
     '<button id="zc-email-otp-save" class="btn primary" type="button">Save security setting</button>'+
    '</div>';
-
+  content.appendChild(card);
   const checkbox=card.querySelector('#zc-email-otp-required');
   checkbox.checked=enabled;
   checkbox.addEventListener('change',updateStatus);
   card.querySelector('#zc-email-otp-save').addEventListener('click',window.zcSaveEmailOtpSetting);
-  const title=content.querySelector('.page-title');
-  if(title)title.insertAdjacentElement('afterend',card);
-  else content.insertAdjacentElement('afterbegin',card);
   updateStatus();
- }
-
+ };
  window.zcSaveEmailOtpSetting=async function(){
   if(profile?.role!=='admin'||!currentUser)return toast('Admin access required.',true);
   const checkbox=document.getElementById('zc-email-otp-required');
@@ -15608,39 +15599,19 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   if(!checkbox||!button)return;
   const enabled=checkbox.checked;
   if(!enabled&&!window.confirm('Turn OFF email verification codes? New members will be able to register with an email address without proving they own it.')) {
-   checkbox.checked=true;
-   updateStatus();
-   return;
+   checkbox.checked=true;updateStatus();return;
   }
-
-  button.disabled=true;
-  button.textContent='Saving…';
+  button.disabled=true;button.textContent='Saving…';
   try{
    const saved=await db.from('site_settings').upsert({
-    setting_key:'email_otp_required',
-    numeric_value:enabled?1:0,
-    updated_by:currentUser.id,
-    updated_at:new Date().toISOString()
+    setting_key:'email_otp_required',numeric_value:enabled?1:0,updated_by:currentUser.id,updated_at:new Date().toISOString()
    },{onConflict:'setting_key'}).select('setting_key,numeric_value').single();
    if(saved.error)throw saved.error;
-   checkbox.checked=Number(saved.data.numeric_value)!==0;
-   updateStatus();
+   checkbox.checked=Number(saved.data.numeric_value)!==0;updateStatus();
    toast(checkbox.checked?'Email verification code is now ON.':'Email verification code is now OFF. New signups will not need an email code.');
-  }catch(error){
-   toast('Could not save the email verification setting: '+(error?.message||'Please try again.'),true);
-  }finally{
-   button.disabled=false;
-   button.textContent='Save security setting';
-  }
+  }catch(error){toast('Could not save the email verification setting: '+(error?.message||'Please try again.'),true)}
+  finally{button.disabled=false;button.textContent='Save security setting'}
  };
-
- renderAdmin=async function(){
-  const result=await previousRenderAdmin.apply(this,arguments);
-  try{await addSettingCard()}catch(error){console.error('Admin email verification setting:',error)}
-  return result;
- };
- // Also inject when the initial session load rendered the admin page before this script ran.
- if(page==='admin'&&profile?.role==='admin')addSettingCard();
 })();
 </script>
 

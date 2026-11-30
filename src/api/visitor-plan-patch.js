@@ -5,7 +5,7 @@
  *
  * - Scrolling, tapping or choosing a plan never changes the plan calculator,
  *   and the calculator's own plan selector never highlights a card.
- * - Clicking "Choose plan" opens Create account (with the Log in switch).
+ * - Clicking a plan CTA opens Create account (with the Log in switch).
  * - ONE highlighted card at a time (class zc-scroll-pressed). It is set by a
  *   tap, the Choose plan button, the keyboard, or by scrolling a card into
  *   focus, and it lights the border, glow, running edge animation and the
@@ -90,7 +90,9 @@ const SCRIPT = `<script id="${MARKER}-js">
     c.classList.toggle('zc-plan-active-v3',on);
     var button=c.querySelector(BUTTON);
     if(button){
-     if(button.textContent.trim()!=='Choose plan')button.textContent='Choose plan';
+     var isFreePlan=c.getAttribute('data-gf-plan-id')==='f0000000-0000-4000-8000-000000000001';
+     var buttonLabel=isFreePlan?'Claim free plan':'Choose plan';
+     if(button.textContent.trim()!==buttonLabel)button.textContent=buttonLabel;
      button.removeAttribute('aria-pressed');
     }
    });
