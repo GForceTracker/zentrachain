@@ -54,6 +54,21 @@ Deno.serve(async (req: Request) => {
       return response({ error: "Account registration is not configured. Please try again later." }, 503);
     }
 
+    // Read the administrator-controlled email OTP requirement. Missing settings
+    // default to ON so an incomplete configuration never disables verification.
+    const otpSettingUrl = new URL(SUPABASE_URL + "/rest/v1/site_settings");
+    otpSettingUrl.searchParams.set("setting_key", "eq.email_otp_required");
+    otpSettingUrl.searchParams.set("select", "numeric_value");
+    const otpSettingResponse = await fetch(otpSettingUrl.toString(), {
+      headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` }
+    });
+    if (!otpSettingResponse.ok) {
+      console.error("member-signup could not read the email verification setting:", otpSettingResponse.status);
+      return response({ error: "Signup settings are temporarily unavailable. Please try again." }, 503);
+    }
+    const otpSettingRows = await otpSettingResponse.json().catch(() => []);
+    const requireEmailOtp = !otpSettingRows.length || Number(otpSettingRows[0]?.numeric_value ?? 1) !== 0;
+
     if (!/^[0-9a-f-]{36}$/i.test(challengeId)) return response({ error: "Please complete the CAPTCHA again." }, 400);
 
     // The image CAPTCHA is verified by captcha-verify. Only verified,
@@ -92,8 +107,37 @@ Deno.serve(async (req: Request) => {
     const consumedRows = consume.ok ? await consume.json() : [];
     if (!consumedRows.length) return response({ error: "CAPTCHA expired or already used. Please verify again." }, 400);
 
-    // Use the public Auth signup endpoint so email ownership is verified before
-    // the account can sign in.
+    // When the admin disables email OTP, create an email-confirmed Auth user
+    // through the server-only Admin API. The frontend then signs the user in.
+    // This does not change Supabase's global email-confirmation configuration.
+    if (!requireEmailOtp) {
+      const createConfirmed = await fetch(SUPABASE_URL + "/auth/v1/admin/users", {
+        method: "POST",
+        headers: {
+          apikey: SERVICE_KEY,
+          Authorization: `Bearer ${SERVICE_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: { full_name: fullName }
+        })
+      });
+      const confirmedUser = await createConfirmed.json().catch(() => ({}));
+      if (!createConfirmed.ok) {
+        const message = String(confirmedUser?.msg ?? confirmedUser?.message ?? confirmedUser?.error_description ?? confirmedUser?.error ?? "");
+        const friendly = /already|registered|exists/i.test(message)
+          ? "This email may already have an account. Log in instead."
+          : "Your account could not be created. Check your details and try again.";
+        return response({ error: friendly }, 400);
+      }
+      return response({ ok: true, created_without_code: true, needs_confirmation: false });
+    }
+
+    // With email OTP enabled, use the public signup endpoint so the existing
+    // SenderLiberty verification-code flow continues unchanged.
     const create = await fetch(SUPABASE_URL + "/auth/v1/signup", {
       method: "POST",
       headers: { apikey: PUBLISHABLE_KEY, "Content-Type": "application/json" },
