@@ -1267,7 +1267,17 @@ html body .modal-head .brand{white-space:nowrap!important;min-width:0!important}
  }
 }
 </style>
-</head><body><script>try{var __zcT=localStorage.getItem('zentrachain-theme')||'blue';document.body.setAttribute('data-zc-theme',__zcT)}catch(__zcE){}</script><div class="zc-particle-field" aria-hidden="true"></div>
+<style id="zc-otp-six-digit-style">
+.zc-otp-email-heading{margin:0 0 16px;padding:13px 15px;border:1px solid rgba(128,140,155,.28);border-radius:13px;background:rgba(128,140,155,.07);text-align:center;overflow-wrap:anywhere}
+.zc-otp-email-caption{display:block;margin-bottom:5px;font-size:10px;font-weight:800;letter-spacing:.12em;opacity:.68}
+.zc-otp-email-address{display:block;font-size:15px;font-weight:750;line-height:1.4;overflow-wrap:anywhere}
+.zc-otp-label{display:block;margin-bottom:10px;text-align:center}
+.zc-otp-boxes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%;max-width:420px;margin:0 auto 8px}
+.zc-otp-box{box-sizing:border-box;width:100%;min-width:0;height:58px;padding:0;border:1.5px solid rgba(128,140,155,.38);border-radius:12px;background:rgba(128,140,155,.08);color:inherit;font-family:inherit;font-size:24px;font-weight:800;line-height:1;text-align:center;outline:none;appearance:none;-webkit-appearance:none;transition:border-color .12s ease,box-shadow .12s ease}
+.zc-otp-box:focus{border-color:var(--primary,var(--green,#20b981));box-shadow:0 0 0 3px rgba(32,185,129,.16)}
+.zc-otp-boxes:focus-within .zc-otp-box{caret-color:var(--primary,var(--green,#20b981))}
+@media(max-width:390px){.zc-otp-boxes{gap:6px}.zc-otp-box{height:52px;font-size:22px;border-radius:10px}}
+</style></head><body><script>try{var __zcT=localStorage.getItem('zentrachain-theme')||'blue';document.body.setAttribute('data-zc-theme',__zcT)}catch(__zcE){}</script><div class="zc-particle-field" aria-hidden="true"></div>
 <div id="public">
 <header class="wrap topbar"><div class="brand"><div class="logo zc-brand-mark"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true" focusable="false"><defs><linearGradient id="zcLogoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--mint)"/><stop offset=".48" style="stop-color:var(--green)"/><stop offset="1" style="stop-color:var(--green)"/></linearGradient></defs><path d="M20 2.8 35.2 11.4v17.2L20 37.2 4.8 28.6V11.4L20 2.8Z" fill="none" stroke="url(#zcLogoGrad)" stroke-width="2.2"/><path d="M12 13.1h16L15.4 26.9H28" fill="none" stroke="url(#zcLogoGrad)" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.1" cy="13.1" r="2.1" style="fill:var(--mint)"/><circle cx="12" cy="26.9" r="2.1" style="fill:var(--green)"/></svg></div>ZENTRACHAIN </div><nav class="nav"><a href="#network">Network</a><a href="#how">How it works</a><a href="#markets">Markets</a><a href="#faq">FAQs</a><a href="#risk">Risk</a></nav><div id="public-account-actions" style="display:flex;gap:9px"><button class="btn ghost" id="public-login-button" onclick="showAuth('login')">Log in</button><button class="btn primary" id="public-signup-button" onclick="showAuth('signup')">Create account</button><button class="btn primary hidden" id="public-dashboard-button" onclick="zcGoDashboard()">Dashboard</button></div></header>
 <div class="ticker" id="ticker"><div class="wrap" style="display:flex;gap:28px"><span>Loading live market prices…</span></div></div>
@@ -1686,7 +1696,23 @@ html body .modal-head .brand{white-space:nowrap!important;min-width:0!important}
 <button type="button" data-zc-admin-section="treasury-wallet" onclick="zcOpenAdminSection('treasury-wallet')">◈ Treasury Wallet</button>
 <button type="button" data-zc-admin-section="email-alerts" onclick="zcOpenAdminSection('email-alerts')">✉ Email Alerts</button>
 </div></details><button type="button" data-page="support" onclick="zcOpenSupportPage()" aria-label="Customer support"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="headset"></i></span>Customer Support</button></nav><div class="side-foot">Secure account portal<br><span class="green">●</span> Session protected by Supabase</div></aside><div class="main"><header class="appbar"><div class="appbar-left"><button class="btn menu-trigger" aria-label="Open navigation" onclick="toggleDrawer()">☰</button><div><b id="hello">Welcome</b><div class="muted" style="font-size:11px" id="email-label"></div></div></div><div class="appbar-actions"><button class="btn alert-trigger zc-bell-trigger" aria-label="Notifications" title="Notifications" onclick="openAlerts()"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="alert-count" class="alert-count hidden">0</span></button><span id="role-label" class="admin-tag hidden">ADMIN</span><div class="zc-user-menu-wrap" id="zc-user-menu"><button type="button" class="zc-user-menu-trigger" id="zc-user-menu-trigger" aria-label="Profile menu" aria-haspopup="true" aria-expanded="false" onclick="zcToggleUserMenu()"><span class="zc-avatar-circle" aria-hidden="true"><svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.2"></circle><path d="M4.7 20c.3-3.5 3.1-6.1 7.3-6.1s7 2.6 7.3 6.1"></path></svg></span><span class="zc-user-menu-chevron" aria-hidden="true"></span></button><div class="zc-user-menu-panel hidden" id="zc-user-menu-panel" role="menu"><div class="zc-user-menu-identity"><b id="zc-user-menu-name">Account</b><small id="zc-user-menu-email"></small></div><button type="button" class="zc-user-menu-logout" role="menuitem" style="color:var(--mint)" onclick="zcCloseUserMenu();navigate('profile')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.66.29 1.1.87 1.51 1H21a2 2 0 1 1 0 4h-.09c-.64.13-1.22.55-1.51 1Z"/></svg><span>Settings</span></button><button type="button" class="zc-user-menu-logout" role="menuitem" onclick="zcCloseUserMenu();signOut()"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4.8A1.8 1.8 0 0 0 3 4.8v10.4A1.8 1.8 0 0 0 4.8 17H8"/><path d="M11 6.5 14.5 10 11 13.5M6.5 10h8"/></svg><span>Logout</span></button></div></div></div></header><main class="content" id="app-content"></main></div></div></div>
-<div id="auth-modal" class="modal-bg hidden"><div class="modal"><div class="modal-head"><div class="brand"><div class="logo zc-brand-mark"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true" focusable="false"><defs><linearGradient id="zcLogoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--mint)"/><stop offset=".48" style="stop-color:var(--green)"/><stop offset="1" style="stop-color:var(--green)"/></linearGradient></defs><path d="M20 2.8 35.2 11.4v17.2L20 37.2 4.8 28.6V11.4L20 2.8Z" fill="none" stroke="url(#zcLogoGrad)" stroke-width="2.2"/><path d="M12 13.1h16L15.4 26.9H28" fill="none" stroke="url(#zcLogoGrad)" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.1" cy="13.1" r="2.1" style="fill:var(--mint)"/><circle cx="12" cy="26.9" r="2.1" style="fill:var(--green)"/></svg></div><span id="auth-title">Welcome back</span></div><button class="x" onclick="hideAuth()">×</button></div><div id="auth-message" class="notice hidden" style="margin-bottom:14px"></div><form class="form" id="auth-form" autocomplete="on" method="post" onsubmit="submitAuth(event)"><div class="field hidden" id="name-field"><label for="auth-name">Full name</label><input id="auth-name" name="name" type="text" autocomplete="name" autocapitalize="words" placeholder="Your full name"></div><div class="field"><label for="auth-email">Email address</label><input id="auth-email" name="username" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" required placeholder="you@example.com"></div><div class="field" id="auth-password-field"><label for="auth-password">Password</label><div class="zc-pass-wrap"><input id="auth-password" name="password" type="password" minlength="8" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="At least 8 characters"><button type="button" class="zc-pass-eye" onclick="zcTogglePassword()" aria-label="Show password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div class="field hidden" id="auth-otp-field"><label for="auth-otp">Email verification code</label><input id="auth-otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" autocorrect="off" spellcheck="false" maxlength="8" placeholder="Enter the code sent to your email"><small class="muted" style="display:block;margin-top:7px">Enter the one-time code from your inbox.</small></div><div class="field" id="zc-captcha-field">
+<div id="auth-modal" class="modal-bg hidden"><div class="modal"><div class="modal-head"><div class="brand"><div class="logo zc-brand-mark"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true" focusable="false"><defs><linearGradient id="zcLogoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--mint)"/><stop offset=".48" style="stop-color:var(--green)"/><stop offset="1" style="stop-color:var(--green)"/></linearGradient></defs><path d="M20 2.8 35.2 11.4v17.2L20 37.2 4.8 28.6V11.4L20 2.8Z" fill="none" stroke="url(#zcLogoGrad)" stroke-width="2.2"/><path d="M12 13.1h16L15.4 26.9H28" fill="none" stroke="url(#zcLogoGrad)" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.1" cy="13.1" r="2.1" style="fill:var(--mint)"/><circle cx="12" cy="26.9" r="2.1" style="fill:var(--green)"/></svg></div><span id="auth-title">Welcome back</span></div><button class="x" onclick="hideAuth()">×</button></div><div id="auth-message" class="notice hidden" style="margin-bottom:14px"></div><form class="form" id="auth-form" autocomplete="on" method="post" onsubmit="submitAuth(event)"><div class="field hidden" id="name-field"><label for="auth-name">Full name</label><input id="auth-name" name="name" type="text" autocomplete="name" autocapitalize="words" placeholder="Your full name"></div><div class="field" id="auth-email-field"><label for="auth-email">Email address</label><input id="auth-email" name="username" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" required placeholder="you@example.com"></div><div class="field" id="auth-password-field"><label for="auth-password">Password</label><div class="zc-pass-wrap"><input id="auth-password" name="password" type="password" minlength="8" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="At least 8 characters"><button type="button" class="zc-pass-eye" onclick="zcTogglePassword()" aria-label="Show password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div class="field hidden" id="auth-otp-field">
+  <div class="zc-otp-email-heading" aria-live="polite">
+    <span class="zc-otp-email-caption">VERIFICATION CODE SENT TO</span>
+    <strong class="zc-otp-email-address" id="auth-otp-email-label"></strong>
+  </div>
+  <label class="zc-otp-label">Enter your 6-digit verification code</label>
+  <div class="zc-otp-boxes" id="auth-otp-boxes" role="group" aria-label="Six-digit email verification code">
+    <input class="zc-otp-box" data-otp-index="0" type="text" inputmode="numeric" autocomplete="one-time-code" autocorrect="off" spellcheck="false" maxlength="6" aria-label="Verification digit 1" oninput="zcOtpInput(this)" onkeydown="zcOtpKeydown(this,event)" onpaste="zcOtpPaste(event,this)" onfocus="this.select()">
+    <input class="zc-otp-box" data-otp-index="1" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" aria-label="Verification digit 2" oninput="zcOtpInput(this)" onkeydown="zcOtpKeydown(this,event)" onpaste="zcOtpPaste(event,this)" onfocus="this.select()">
+    <input class="zc-otp-box" data-otp-index="2" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" aria-label="Verification digit 3" oninput="zcOtpInput(this)" onkeydown="zcOtpKeydown(this,event)" onpaste="zcOtpPaste(event,this)" onfocus="this.select()">
+    <input class="zc-otp-box" data-otp-index="3" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" aria-label="Verification digit 4" oninput="zcOtpInput(this)" onkeydown="zcOtpKeydown(this,event)" onpaste="zcOtpPaste(event,this)" onfocus="this.select()">
+    <input class="zc-otp-box" data-otp-index="4" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" aria-label="Verification digit 5" oninput="zcOtpInput(this)" onkeydown="zcOtpKeydown(this,event)" onpaste="zcOtpPaste(event,this)" onfocus="this.select()">
+    <input class="zc-otp-box" data-otp-index="5" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" aria-label="Verification digit 6" oninput="zcOtpInput(this)" onkeydown="zcOtpKeydown(this,event)" onpaste="zcOtpPaste(event,this)" onfocus="this.select()">
+  </div>
+  <input id="auth-otp" name="otp" type="hidden" autocomplete="off">
+  <small class="muted" style="display:block;margin-top:9px;text-align:center">Enter the six-digit code from your inbox. You can paste the full code into any box.</small>
+</div><div class="field" id="zc-captcha-field">
   <div id="zc-tickbox" class="zc-tickbox" role="checkbox" aria-checked="false" tabindex="0" onclick="zcTickStart()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();zcTickStart()}">
     <span class="zc-tick-box-ui"><span class="zc-tick-mark" id="zc-tick-mark"></span></span>
     <span class="zc-tick-label">I'm not a robot</span>
@@ -1779,6 +1805,57 @@ function hideAuth(){
  $('auth-form')?.classList.remove('hidden');
  if(typeof window.zcScheduleDashboardViewportReset==='function')window.zcScheduleDashboardViewportReset();
 }
+function zcOtpBoxes(){return Array.from(document.querySelectorAll('#auth-otp-boxes .zc-otp-box'));}
+function zcOtpSync(){
+ const boxes=zcOtpBoxes();
+ const code=boxes.map(box=>String(box.value||'').replace(/\D/g,'').slice(-1)).join('');
+ const hidden=$('auth-otp');if(hidden)hidden.value=code;
+ return code;
+}
+function zcOtpFill(value,startIndex=0){
+ const boxes=zcOtpBoxes();if(!boxes.length)return;
+ const digits=String(value||'').replace(/\D/g,'').slice(0,6);
+ const start=digits.length>=6?0:Math.max(0,Math.min(5,Number(startIndex)||0));
+ if(start===0){boxes.forEach((box,index)=>{box.value=digits[index]||'';});}
+ else{boxes.forEach((box,index)=>{if(index>=start)box.value=digits[index-start]||'';});}
+ zcOtpSync();
+ const nextIndex=Math.min(start+Math.max(1,digits.length),5);
+ boxes[nextIndex]?.focus();
+}
+function zcOtpInput(input){
+ if(!input)return;
+ const boxes=zcOtpBoxes();
+ const index=Math.max(0,Math.min(5,Number(input.dataset.otpIndex)||0));
+ const digits=String(input.value||'').replace(/\D/g,'');
+ if(digits.length>1){zcOtpFill(digits,index);return;}
+ input.value=digits.slice(-1);
+ zcOtpSync();
+ if(input.value&&index<5)boxes[index+1]?.focus();
+}
+function zcOtpKeydown(input,event){
+ const boxes=zcOtpBoxes();
+ const index=Math.max(0,Math.min(5,Number(input?.dataset?.otpIndex)||0));
+ if(event.key==='Backspace'&&!input.value&&index>0){
+  event.preventDefault();
+  boxes[index-1].value='';
+  zcOtpSync();
+  boxes[index-1].focus();
+ }else if(event.key==='ArrowLeft'&&index>0){
+  event.preventDefault();boxes[index-1].focus();
+ }else if(event.key==='ArrowRight'&&index<5){
+  event.preventDefault();boxes[index+1].focus();
+ }
+}
+function zcOtpPaste(event,input){
+ const pasted=String(event.clipboardData?.getData('text')||'').replace(/\D/g,'');
+ if(!pasted)return;
+ event.preventDefault();
+ zcOtpFill(pasted,Number(input?.dataset?.otpIndex)||0);
+}
+function zcOtpClear(){
+ zcOtpBoxes().forEach(box=>{box.value='';});
+ const hidden=$('auth-otp');if(hidden)hidden.value='';
+}
 function renderAuthMode(){
  const isOtp=authOtpPending;
  const isSignup=authMode==='signup'&&!isOtp;
@@ -1796,19 +1873,23 @@ function renderAuthMode(){
  const otpField=$('auth-otp-field');
  if(otpField)otpField.classList.toggle('hidden',!isOtp);
  const otp=$('auth-otp');
- if(otp)otp.required=isOtp;
+ if(otp)otp.required=false;
+ const emailField=$('auth-email-field');
+ if(emailField)emailField.classList.toggle('hidden',isOtp);
+ const emailHeading=$('auth-otp-email-label');
+ if(emailHeading)emailHeading.textContent=isOtp?authOtpEmail:'';
  const cf=$('zc-captcha-field');if(cf)cf.classList.toggle('hidden',!isSignup);
  const email=$('auth-email');
  if(email){
   email.name='username';
   email.autocomplete='username';
-  email.readOnly=isOtp;
+  email.readOnly=false;
   if(isOtp&&authOtpEmail)email.value=authOtpEmail;
  }
  const switchButton=$('auth-switch');if(switchButton)switchButton.classList.toggle('hidden',isOtp);
  const resend=$('auth-resend');if(resend)resend.classList.toggle('hidden',!isOtp);
  const form=$('auth-form');if(form){form.autocomplete='on';form.method='post';}
- if(isOtp&&otp)otp.value='';
+ if(isOtp)zcOtpClear();
  zcTickReset();
 }
 function toggleAuthMode(){
@@ -1851,7 +1932,7 @@ async function submitAuth(e){
    await zcSavePasswordCredential(email,password);
    authOtpPending=false;
    authOtpEmail='';
-   if($('auth-otp'))$('auth-otp').value='';
+   zcOtpClear();
    renderAuthMode();
    hideAuth();
    await loadSession();
@@ -1874,20 +1955,15 @@ async function submitAuth(e){
    const sd=await sr.json().catch(()=>({}));
    zcTickReset();
    if(!sr.ok||!sd.ok)return authMsg(sd.error||'Signup failed. Please try again.',true);
-   if(sd.needs_confirmation){
-    authOtpPending=true;
-    authOtpEmail=email;
-    renderAuthMode();
-    authMsg('We sent a one-time verification code to '+email+'. Check your inbox and enter the code below to activate your account.',false);
-    const otp=$('auth-otp');if(otp)otp.focus();
-    return;
+   if(sd.needs_confirmation!==true){
+    return authMsg(sd.error||'Email verification is not enabled for this project. Signup has been blocked until email confirmation is enabled.',true);
    }
-   if(sd.session?.access_token&&sd.session?.refresh_token){
-    r=await db.auth.setSession({access_token:sd.session.access_token,refresh_token:sd.session.refresh_token});
-    if(r.error)return authMsg(r.error.message,true);
-   }else{
-    return authMsg('Account created. You can now log in with your email and password.',false);
-   }
+   authOtpPending=true;
+   authOtpEmail=email;
+   renderAuthMode();
+   authMsg('We sent a one-time verification code to '+email+'. Check your inbox and enter the 6-digit code below to activate your account.',false);
+   const otpBoxes=zcOtpBoxes();if(otpBoxes[0])otpBoxes[0].focus();
+   return;
   }else{
    r=await db.auth.signInWithPassword({email,password});
    if(r.error)return authMsg(r.error.message,true);
