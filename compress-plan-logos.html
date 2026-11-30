@@ -32,13 +32,13 @@
 <main>
   <div class="brand">ZentraChain · Admin utility</div>
   <h1>Compress existing plan logos</h1>
-  <p class="intro">This one-time utility reduces the eight plan images already stored in your Supabase project. You do not need to select or upload any images yourself.</p>
+  <p class="intro">This utility checks all nine plan records and compresses each saved logo. The Free plan is included whenever it has an uploaded logo.</p>
   <section class="panel">
     <div class="notice">
-      The original PNG files will remain untouched as backups. The utility creates smaller WebP copies, keeps each image's dimensions and transparency, and changes only the matching plan's logo reference. It does not touch balances, investments, deposits, withdrawals, users, or trading data.
+      The original image files will remain untouched as backups. The utility creates smaller WebP copies, keeps each image's dimensions and transparency, and changes only the matching plan's logo reference. It does not touch balances, investments, deposits, withdrawals, users, or trading data.
     </div>
     <div id="authStatus" class="status">Checking your ZentraChain admin session…</div>
-    <button id="runButton" disabled>Compress the 8 existing logos</button>
+    <button id="runButton" disabled>Compress the 9 plan logos</button>
     <div id="progress" class="status" aria-live="polite"></div>
     <div id="results" class="list"></div>
     <p class="foot">Image quality is set to 97%. This is a high-quality WebP conversion, not mathematically lossless; the original PNGs are retained so the change can be reversed.</p>
@@ -51,6 +51,7 @@
   const BUCKET = "plan-logos";
   const TABLE = "gforce_investment_plans";
   const PLANS = [
+    { id: "f0000000-0000-4000-8000-000000000001", name: "Free", source: null },
     { id: "fc6b428d-cee0-48ed-923c-7d8074b90373", name: "Starter", source: "fc6b428d-cee0-48ed-923c-7d8074b90373/logo.png" },
     { id: "eb1cc095-7bdd-4f76-80d1-810449b29ad1", name: "Growth", source: "eb1cc095-7bdd-4f76-80d1-810449b29ad1/logo.png" },
     { id: "c498f9d5-1594-41f8-b93d-8c8ccd70a941", name: "Advanced", source: "c498f9d5-1594-41f8-b93d-8c8ccd70a941/logo-1795614686761-749836.png" },
@@ -203,7 +204,7 @@
         return;
       }
       adminReady = true;
-      authStatus.textContent = "Administrator verified. Eight known plan-logo paths are ready. Original PNGs will be kept.";
+      authStatus.textContent = "Administrator verified. Nine plan records will be checked; Free is included when it has a saved logo. Original images will be kept.";
       runButton.disabled = false;
     } catch (error) {
       authStatus.textContent = "Could not verify the admin session: " + (error && error.message ? error.message : String(error));
@@ -218,13 +219,27 @@
       .eq("id", plan.id)
       .single();
     if (readError) throw new Error(plan.name + ": could not read its plan record: " + readError.message);
-    if (!current || current.logo_url !== plan.source) {
+    if (!current) throw new Error(plan.name + ": its plan record could not be found.");
+    const sourcePath = plan.source || current.logo_url;
+    if (!sourcePath) {
+      addResult(plan.name, "Skipped — no logo has been uploaded", null);
+      return { original: 0, converted: 0, saved: 0, skipped: true };
+    }
+    if (plan.source && current.logo_url !== plan.source) {
       addResult(plan.name, "Skipped — logo reference has changed", null);
+      return { original: 0, converted: 0, saved: 0, skipped: true };
+    }
+    if (!plan.source && /(^|\\/)logo-optimized-[^/]+\\.webp$/i.test(sourcePath)) {
+      addResult(plan.name, "Skipped — already optimized WebP", null);
+      return { original: 0, converted: 0, saved: 0, skipped: true };
+    }
+    if (/^https?:\\/\\//i.test(sourcePath) || /^data:/i.test(sourcePath)) {
+      addResult(plan.name, "Skipped — logo is not a Storage file", null);
       return { original: 0, converted: 0, saved: 0, skipped: true };
     }
 
     say("Processing " + (index + 1) + " of " + total + ": " + plan.name + "…");
-    const { data: originalBlob, error: downloadError } = await client.storage.from(BUCKET).download(plan.source);
+    const { data: originalBlob, error: downloadError } = await client.storage.from(BUCKET).download(sourcePath);
     if (downloadError || !originalBlob) throw new Error(plan.name + ": could not download the existing image: " + (downloadError ? downloadError.message : "file not found"));
 
     const converted = await toWebp(originalBlob, 0.97);
@@ -234,7 +249,7 @@
     }
 
     const stamp = Date.now() + "-" + index;
-    const folder = plan.source.slice(0, plan.source.lastIndexOf("/") + 1);
+    const folder = sourcePath.slice(0, sourcePath.lastIndexOf("/") + 1);
     const newPath = folder + "logo-optimized-" + stamp + ".webp";
 
     const { error: uploadError } = await client.storage.from(BUCKET).upload(newPath, converted.blob, {
@@ -254,7 +269,7 @@
         .from(TABLE)
         .update({ logo_url: newPath })
         .eq("id", plan.id)
-        .eq("logo_url", plan.source)
+        .eq("logo_url", sourcePath)
         .select("id,logo_url")
         .maybeSingle();
       if (updateError) throw updateError;

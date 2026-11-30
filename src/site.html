@@ -4965,7 +4965,7 @@ body[data-zc-theme] #app-content #wd-network-cards::-webkit-scrollbar-thumb{back
  function gfPlanLogoManagerHTML(rows){
   const ordered=(Array.isArray(rows)?rows:[]).slice().sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0));
   if(!ordered.length)return '';
-  return '<section class="gf-plan-logo-manager"><div><div class="eyebrow">INDIVIDUAL PLAN BRANDING</div><h3 style="margin:5px 0">Manage Plan 1–8 logos</h3><p class="muted" style="margin:0;font-size:12px;line-height:1.55">Each plan has its own image and colour setting. Upload and save one plan without changing its rate, limits or other details.</p></div><div class="gf-plan-logo-manager-grid">'+ordered.map((p,i)=>gfPlanLogoManagerCard(p,i)).join('')+'</div></section>';
+  return '<section class="gf-plan-logo-manager"><div><div class="eyebrow">INDIVIDUAL PLAN BRANDING</div><h3 style="margin:5px 0">Manage all plan logos</h3><p class="muted" style="margin:0;font-size:12px;line-height:1.55">Each plan has its own image and colour setting. Upload and save one plan without changing its rate, limits or other details.</p></div><div class="gf-plan-logo-manager-grid">'+ordered.map((p,i)=>gfPlanLogoManagerCard(p,i)).join('')+'</div></section>';
  }
  window.gfPreviewPlanLogo=function(event,planId){
   const file=event&&event.target&&event.target.files&&event.target.files[0],tile=byId('gf-plan-logo-card-'+planId);
@@ -15308,7 +15308,10 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   var rootAction=isDashboard
    ?' onclick="gfChoose(&quot;dash&quot;,&quot;'+id+'&quot;)" onkeydown="if(event.key===&quot;Enter&quot;||event.key===&quot; &quot;){event.preventDefault();gfChoose(&quot;dash&quot;,&quot;'+id+'&quot;)}"'
    :'';
-  var artwork='<div class="gf-plan-artwork zc-plan-photo"><img src="'+freeArt+'" alt="Free plan artwork" loading="lazy" decoding="async"></div>';
+  var uploadedLogo=plan.logo_url&&window.gfLogoPublicUrl?window.gfLogoPublicUrl(plan.logo_url):'';
+  var artwork=uploadedLogo
+   ?'<div class="gf-plan-artwork zc-plan-custom-art"><img src="'+esc(uploadedLogo)+'" alt="Free plan artwork" loading="eager" decoding="async" onerror="this.onerror=null;this.src=&quot;'+freeArt+'&quot;"></div>'
+   :'<div class="gf-plan-artwork zc-plan-photo"><img src="'+freeArt+'" alt="Free plan artwork" loading="lazy" decoding="async"></div>';
   var action=isDashboard
    ?(claimed
      ?'<button type="button" class="btn zc-free-claim-button" disabled aria-disabled="true">Already claimed</button>'
