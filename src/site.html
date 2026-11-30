@@ -1935,6 +1935,22 @@ async function submitAuth(e){
    const sd=await sr.json().catch(()=>({}));
    zcTickReset();
    if(!sr.ok||!sd.ok)return authMsg(sd.error||'Signup failed. Please try again.',true);
+   if(sd.created_without_code===true){
+    const autoLogin=await db.auth.signInWithPassword({email,password});
+    if(autoLogin.error){
+     authMode='login';
+     authOtpPending=false;
+     authOtpEmail='';
+     renderAuthMode();
+     authMsg('Your account was created successfully. Please log in with the same email and password.',false);
+     return;
+    }
+    await zcSavePasswordCredential(email,password);
+    hideAuth();
+    await loadSession();
+    if(window.zcCommunityAfterAuth)await window.zcCommunityAfterAuth();
+    return;
+   }
    if(sd.needs_confirmation!==true){
     return authMsg(sd.error||'Email verification is not enabled for this project. Signup has been blocked until email confirmation is enabled.',true);
    }
@@ -15478,4 +15494,112 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   #application #app-content #dash-cards.plan-grid{scroll-behavior:auto!important}
 }
 </style>
+
+
+
+<script id="zc-admin-email-otp-setting-v1">
+(function(){
+ 'use strict';
+ if(window.__zcAdminEmailOtpSettingV1)return;
+ window.__zcAdminEmailOtpSettingV1=true;
+
+ const previousRenderAdmin=renderAdmin;
+
+ function updateStatus(){
+  const checkbox=document.getElementById('zc-email-otp-required');
+  const status=document.getElementById('zc-email-otp-status');
+  if(!checkbox||!status)return;
+  status.textContent=checkbox.checked?'ON · code required':'OFF · no email code';
+  status.className='zc-admin-status '+(checkbox.checked?'good':'warn');
+ }
+
+ async function addSettingCard(){
+  if(page!=='admin'||profile?.role!=='admin')return;
+  const content=$('app-content');
+  if(!content||document.getElementById('zc-email-otp-admin-card'))return;
+
+  const result=await db.from('site_settings')
+   .select('numeric_value')
+   .eq('setting_key','email_otp_required')
+   .maybeSingle();
+  if(result.error){
+   toast('Could not load the email verification setting: '+result.error.message,true);
+   return;
+  }
+
+  // Safe default: requiring verification remains ON unless an admin explicitly saves OFF.
+  const enabled=result.data?Number(result.data.numeric_value)!==0:true;
+  const card=document.createElement('section');
+  card.id='zc-email-otp-admin-card';
+  card.className='card panel';
+  card.style.marginBottom='18px';
+  card.innerHTML=
+   '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">'+
+    '<div><div class="eyebrow">ACCOUNT SECURITY</div><h3 style="margin:5px 0">Email authentication code</h3></div>'+
+    '<span id="zc-email-otp-status" class="zc-admin-status good"></span>'+
+   '</div>'+
+   '<label for="zc-email-otp-required" style="display:flex;align-items:center;gap:11px;font-weight:700;cursor:pointer">'+
+    '<input id="zc-email-otp-required" type="checkbox" style="width:18px;height:18px;accent-color:var(--green)">'+
+    '<span>Require the email verification code during signup</span>'+
+   '</label>'+
+   '<p class="muted" style="font-size:13px;line-height:1.6;margin:12px 0">'+
+    'ON: new members must enter the one-time code sent to their email. OFF: new accounts are automatically email-confirmed and signed in without an email code.'+
+   '</p>'+
+   '<div class="notice warn" style="margin:0 0 14px">'+
+    'When OFF, ZentraChain does not verify that a new member owns the email address they enter. The separate anti-bot CAPTCHA remains enabled. This setting affects new signups only.'+
+   '</div>'+
+   '<div style="display:flex;justify-content:flex-end">'+
+    '<button id="zc-email-otp-save" class="btn primary" type="button">Save security setting</button>'+
+   '</div>';
+
+  const checkbox=card.querySelector('#zc-email-otp-required');
+  checkbox.checked=enabled;
+  checkbox.addEventListener('change',updateStatus);
+  card.querySelector('#zc-email-otp-save').addEventListener('click',window.zcSaveEmailOtpSetting);
+  const title=content.querySelector('.page-title');
+  if(title)title.insertAdjacentElement('afterend',card);
+  else content.insertAdjacentElement('afterbegin',card);
+  updateStatus();
+ }
+
+ window.zcSaveEmailOtpSetting=async function(){
+  if(profile?.role!=='admin'||!currentUser)return toast('Admin access required.',true);
+  const checkbox=document.getElementById('zc-email-otp-required');
+  const button=document.getElementById('zc-email-otp-save');
+  if(!checkbox||!button)return;
+  const enabled=checkbox.checked;
+  if(!enabled&&!window.confirm('Turn OFF email verification codes? New members will be able to register with an email address without proving they own it.')) {
+   checkbox.checked=true;
+   updateStatus();
+   return;
+  }
+
+  button.disabled=true;
+  button.textContent='Saving…';
+  try{
+   const saved=await db.from('site_settings').upsert({
+    setting_key:'email_otp_required',
+    numeric_value:enabled?1:0,
+    updated_by:currentUser.id,
+    updated_at:new Date().toISOString()
+   },{onConflict:'setting_key'}).select('setting_key,numeric_value').single();
+   if(saved.error)throw saved.error;
+   checkbox.checked=Number(saved.data.numeric_value)!==0;
+   updateStatus();
+   toast(checkbox.checked?'Email verification code is now ON.':'Email verification code is now OFF. New signups will not need an email code.');
+  }catch(error){
+   toast('Could not save the email verification setting: '+(error?.message||'Please try again.'),true);
+  }finally{
+   button.disabled=false;
+   button.textContent='Save security setting';
+  }
+ };
+
+ renderAdmin=async function(){
+  const result=await previousRenderAdmin.apply(this,arguments);
+  try{await addSettingCard()}catch(error){console.error('Admin email verification setting:',error)}
+  return result;
+ };
+})();
+</script>
 
