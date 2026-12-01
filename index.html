@@ -2415,16 +2415,6 @@ function renderWithdrawalPage(){
 }
 
 let zcCalcPlanId=null;
-const zcCalcFreePlanId='f0000000-0000-4000-8000-000000000001';
-function zcCalcIsFreePlan(plan){
- if(!plan)return false;
- const id=String(plan.id||'').trim().toLowerCase();
- const name=String(plan.name||'').replace(/\s+/g,' ').trim().toLowerCase();
- return id===zcCalcFreePlanId || name==='free' || name==='free plan';
-}
-function zcCalcInvestmentPlans(){
- return (gfPlans||[]).filter(function(plan){return !zcCalcIsFreePlan(plan);});
-}
 function renderCalculatorPage(){
  const c=$('app-content');if(!c)return;
  zcCalcCloseDropdown();
@@ -2442,10 +2432,9 @@ function renderCalculatorPage(){
  const run=()=>{
   gfLoadPlans().then(()=>{
    const list=$('zc-calc-plan-list');if(!list)return;
-   const investmentPlans=zcCalcInvestmentPlans();
-   if(!investmentPlans.length){list.innerHTML='<div class="empty">No investment plans are published yet.</div>';zcCalcPlanBtnIdle('No investment plans');return}
-   list.innerHTML=investmentPlans.map(p=>'<button type="button" class="zc-calc-plan-option" role="option" data-plan="'+esc(p.id)+'" onclick="zcCalcPick(\\''+esc(p.id)+'\\')"><span class="zc-calc-option-head"><b>'+esc(p.name)+'</b><i class="zc-calc-option-rate">'+fmt(p.percentage)+'%</i></span><small>'+p.duration_value+' '+esc(p.duration_unit)+' · Min '+money(p.min_amount)+' · Max '+money(p.max_amount)+'</small></button>').join('');
-   const first=(zcCalcPlanId&&(investmentPlans.some(x=>x.id===zcCalcPlanId)))?zcCalcPlanId:investmentPlans[0].id;
+   if(!(gfPlans||[]).length){list.innerHTML='<div class="empty">No plans are published yet.</div>';zcCalcPlanBtnIdle('No plans published');return}
+   list.innerHTML=gfPlans.map(p=>'<button type="button" class="zc-calc-plan-option" role="option" data-plan="'+esc(p.id)+'" onclick="zcCalcPick(\''+esc(p.id)+'\')"><span class="zc-calc-option-head"><b>'+esc(p.name)+'</b><i class="zc-calc-option-rate">'+fmt(p.percentage)+'%</i></span><small>'+p.duration_value+' '+esc(p.duration_unit)+' · Min '+money(p.min_amount)+' · Max '+money(p.max_amount)+'</small></button>').join('');
+   const first=(zcCalcPlanId&&(gfPlans.some(x=>x.id===zcCalcPlanId)))?zcCalcPlanId:gfPlans[0].id;
    zcCalcPick(first);
   }).catch(error=>{console.error(error);const list=$('zc-calc-plan-list');if(list)list.innerHTML='<div class="empty">Could not load plans. Please retry.</div>'});
  };
@@ -2462,7 +2451,7 @@ function zcCalcToggleDropdown(){
 function zcCalcCloseDropdown(){const list=$('zc-calc-plan-list'),btn=$('zc-calc-plan-btn');if(list)list.classList.add('hidden');if(btn)btn.setAttribute('aria-expanded','false');document.removeEventListener('click',zcCalcOutsideClose,{capture:true})}
 function zcCalcOutsideClose(e){const list=$('zc-calc-plan-list');if(list&&!e.target.closest('.zc-calc-plan-box'))zcCalcCloseDropdown()}
 function zcCalcPick(id){
- const p=zcCalcInvestmentPlans().find(x=>String(x.id)===String(id));if(!p||zcCalcIsFreePlan(p))return;
+ const p=(gfPlans||[]).find(x=>x.id===id);if(!p)return;
  zcCalcPlanId=id;
  document.querySelectorAll('#zc-calc-plan-list .zc-calc-plan-option').forEach(b=>b.classList.toggle('selected',b.dataset.plan===id));
  const nameEl=$('zc-calc-plan-name'),metaEl=$('zc-calc-plan-meta');
@@ -2478,7 +2467,7 @@ function zcCalcPick(id){
  zcCalcUpdate();
 }
 function zcCalcSync(from){
- const p=zcCalcInvestmentPlans().find(x=>String(x.id)===String(zcCalcPlanId));if(!p||zcCalcIsFreePlan(p))return;
+ const p=(gfPlans||[]).find(x=>x.id===zcCalcPlanId);if(!p)return;
  const a=$('zc-calc-amount'),r=$('zc-calc-range');
  const min=Number(p.min_amount),max=Number(p.max_amount);
  if(from==='range'&&r&&a)a.value=r.value;
@@ -2491,9 +2480,9 @@ function zcCalcSync(from){
  zcCalcUpdate();
 }
 function zcCalcUpdate(){
- const p=zcCalcInvestmentPlans().find(x=>String(x.id)===String(zcCalcPlanId));
+ const p=(gfPlans||[]).find(x=>x.id===zcCalcPlanId);
  const action=$('zc-calc-action');if(!action)return;
- if(!p||zcCalcIsFreePlan(p)){action.innerHTML='';return}
+ if(!p){action.innerHTML='';return}
  const a=$('zc-calc-amount'),v=Number(a?a.value:0);
  const min=Number(p.min_amount),max=Number(p.max_amount);
  const valid=Number.isFinite(v)&&v>=min&&v<=max;

@@ -2398,9 +2398,7 @@ let zcCalcPlanId=null;
 const zcCalcFreePlanId='f0000000-0000-4000-8000-000000000001';
 function zcCalcIsFreePlan(plan){
  if(!plan)return false;
- const id=String(plan.id||'').trim().toLowerCase();
- const name=String(plan.name||'').replace(/\s+/g,' ').trim().toLowerCase();
- return id===zcCalcFreePlanId || name==='free' || name==='free plan';
+ return String(plan.id)===zcCalcFreePlanId || String(plan.name||'').trim().toLowerCase()==='free';
 }
 function zcCalcInvestmentPlans(){
  return (gfPlans||[]).filter(function(plan){return !zcCalcIsFreePlan(plan);});
