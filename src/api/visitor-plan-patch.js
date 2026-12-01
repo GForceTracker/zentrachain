@@ -228,15 +228,132 @@ function applyTelegramAdminSingleIdPatch(html) {
   return result;
 }
 
+const CALCULATOR_FILTER_MARKER = 'zc-user-calculator-investment-only-v1';
+const CALCULATOR_FILTER_SCRIPT = `<script id="${CALCULATOR_FILTER_MARKER}">
+(function(){
+  if (window.__zcUserCalculatorInvestmentOnlyV1) return;
+  window.__zcUserCalculatorInvestmentOnlyV1 = true;
+
+  var FREE_ID = 'f0000000-0000-4000-8000-000000000001';
+  var LIST_ID = 'zc-calc-plan-list';
+  var OPTION_SELECTOR = '.zc-calc-plan-option';
+
+  function normalize(value) {
+    return String(value || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function isFreeOption(option) {
+    if (!option) return false;
+    var id = normalize(option.getAttribute('data-plan'));
+    var title = option.querySelector('.zc-calc-option-head b');
+    var name = normalize(title ? title.textContent : '');
+    return id === FREE_ID || name === 'free' || name === 'free plan';
+  }
+
+  function getOptions(list) {
+    return Array.prototype.slice.call(list.querySelectorAll(OPTION_SELECTOR));
+  }
+
+  function getInvestmentOptions(list) {
+    return getOptions(list).filter(function(option) {
+      return !isFreeOption(option);
+    });
+  }
+
+  var originalPick = typeof window.zcCalcPick === 'function' ? window.zcCalcPick : null;
+
+  function pickFirstInvestmentPlan(list) {
+    var choices = getInvestmentOptions(list);
+    if (!choices.length || typeof originalPick !== 'function') return;
+    var id = choices[0].getAttribute('data-plan');
+    if (id) originalPick.call(window, id);
+  }
+
+  if (originalPick) {
+    var guardedPick = function(id) {
+      var list = document.getElementById(LIST_ID);
+      var requested = null;
+      if (list) {
+        getOptions(list).some(function(option) {
+          if (String(option.getAttribute('data-plan')) === String(id)) {
+            requested = option;
+            return true;
+          }
+          return false;
+        });
+      }
+
+      if (normalize(id) === FREE_ID || isFreeOption(requested)) {
+        if (list) pickFirstInvestmentPlan(list);
+        return;
+      }
+      return originalPick.apply(this, arguments);
+    };
+    guardedPick.__zcInvestmentOnlyGuard = true;
+    window.zcCalcPick = guardedPick;
+  }
+
+  function cleanCalculator(list) {
+    if (!list) return;
+    var previouslySelectedFree = false;
+    getOptions(list).forEach(function(option) {
+      if (isFreeOption(option)) {
+        if (option.classList.contains('selected')) previouslySelectedFree = true;
+        option.remove();
+      }
+    });
+
+    var choices = getInvestmentOptions(list);
+    if (!choices.length) return;
+
+    var selected = choices.some(function(option) {
+      return option.classList.contains('selected');
+    });
+    var selectedNameElement = document.getElementById('zc-calc-plan-name');
+    var selectedName = normalize(selectedNameElement ? selectedNameElement.textContent : '');
+
+    if (previouslySelectedFree || !selected || selectedName === 'free' || selectedName === 'free plan') {
+      pickFirstInvestmentPlan(list);
+    }
+  }
+
+  function bindCalculatorList() {
+    var list = document.getElementById(LIST_ID);
+    if (!list || list.__zcInvestmentOnlyObserverBound) return;
+    list.__zcInvestmentOnlyObserverBound = true;
+    cleanCalculator(list);
+    new MutationObserver(function() {
+      cleanCalculator(list);
+    }).observe(list, { childList: true, subtree: true });
+  }
+
+  bindCalculatorList();
+  if (document.documentElement) {
+    new MutationObserver(bindCalculatorList).observe(document.documentElement, {
+      childList: true,
+      subtree: true
+    });
+  }
+})();
+</script>`;
+
 function applyVisitorPlanPatch(html) {
   if (typeof html !== 'string') return html;
   html = applyTelegramAdminSingleIdPatch(html);
-  if (html.indexOf(MARKER) !== -1) return html;
-  const headAt = html.indexOf('<head>');
-  const withEarly = headAt === -1
-    ? html
-    : html.slice(0, headAt + 6) + EARLY + html.slice(headAt + 6);
-  return withEarly + '\n' + STYLE + '\n' + SCRIPT + '\n';
+
+  if (html.indexOf(MARKER) === -1) {
+    const headAt = html.indexOf('<head>');
+    const withEarly = headAt === -1
+      ? html
+      : html.slice(0, headAt + 6) + EARLY + html.slice(headAt + 6);
+    html = withEarly + '\\n' + STYLE + '\\n' + SCRIPT + '\\n';
+  }
+
+  if (html.indexOf(CALCULATOR_FILTER_MARKER) === -1) {
+    html += '\\n' + CALCULATOR_FILTER_SCRIPT + '\\n';
+  }
+
+  return html;
 }
 
 module.exports = { applyVisitorPlanPatch };
