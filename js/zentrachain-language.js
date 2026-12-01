@@ -104,7 +104,7 @@
       const base = originalText.get(node);
       if (shouldTranslate(base)) items.push({kind:"text",node,source:base});
     }
-    const nodes = root.querySelectorAll("input[placeholder],button[title],a[title],[aria-label],[alt]");
+    const nodes = root.querySelectorAll("input[placeholder],textarea[placeholder],button[title],a[title],[aria-label],[alt]");
     nodes.forEach(element => {
       if (excluded(element.parentElement)) return;
       ["placeholder","title","aria-label","alt"].forEach(attr => {
