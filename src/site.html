@@ -2396,7 +2396,13 @@ function renderWithdrawalPage(){
 
 let zcCalcPlanId=null;
 const zcCalcFreePlanId='f0000000-0000-4000-8000-000000000001';
-function zcCalcInvestmentPlans(){return (gfPlans||[]).filter(function(plan){return String(plan.id)!==zcCalcFreePlanId;});}
+function zcCalcIsFreePlan(plan){
+ if(!plan)return false;
+ return String(plan.id)===zcCalcFreePlanId || String(plan.name||'').trim().toLowerCase()==='free';
+}
+function zcCalcInvestmentPlans(){
+ return (gfPlans||[]).filter(function(plan){return !zcCalcIsFreePlan(plan);});
+}
 function renderCalculatorPage(){
  const c=$('app-content');if(!c)return;
  zcCalcCloseDropdown();
@@ -2434,7 +2440,7 @@ function zcCalcToggleDropdown(){
 function zcCalcCloseDropdown(){const list=$('zc-calc-plan-list'),btn=$('zc-calc-plan-btn');if(list)list.classList.add('hidden');if(btn)btn.setAttribute('aria-expanded','false');document.removeEventListener('click',zcCalcOutsideClose,{capture:true})}
 function zcCalcOutsideClose(e){const list=$('zc-calc-plan-list');if(list&&!e.target.closest('.zc-calc-plan-box'))zcCalcCloseDropdown()}
 function zcCalcPick(id){
- const p=zcCalcInvestmentPlans().find(x=>x.id===id);if(!p)return;
+ const p=zcCalcInvestmentPlans().find(x=>x.id===id);if(!p||zcCalcIsFreePlan(p))return;
  zcCalcPlanId=id;
  document.querySelectorAll('#zc-calc-plan-list .zc-calc-plan-option').forEach(b=>b.classList.toggle('selected',b.dataset.plan===id));
  const nameEl=$('zc-calc-plan-name'),metaEl=$('zc-calc-plan-meta');
@@ -2450,7 +2456,7 @@ function zcCalcPick(id){
  zcCalcUpdate();
 }
 function zcCalcSync(from){
- const p=zcCalcInvestmentPlans().find(x=>x.id===zcCalcPlanId);if(!p)return;
+ const p=zcCalcInvestmentPlans().find(x=>x.id===zcCalcPlanId);if(!p||zcCalcIsFreePlan(p))return;
  const a=$('zc-calc-amount'),r=$('zc-calc-range');
  const min=Number(p.min_amount),max=Number(p.max_amount);
  if(from==='range'&&r&&a)a.value=r.value;
@@ -2463,9 +2469,9 @@ function zcCalcSync(from){
  zcCalcUpdate();
 }
 function zcCalcUpdate(){
- const p=(gfPlans||[]).find(x=>x.id===zcCalcPlanId);
+ const p=zcCalcInvestmentPlans().find(x=>x.id===zcCalcPlanId);
  const action=$('zc-calc-action');if(!action)return;
- if(!p){action.innerHTML='';return}
+ if(!p||zcCalcIsFreePlan(p)){action.innerHTML='';return}
  const a=$('zc-calc-amount'),v=Number(a?a.value:0);
  const min=Number(p.min_amount),max=Number(p.max_amount);
  const valid=Number.isFinite(v)&&v>=min&&v<=max;
