@@ -2414,6 +2414,22 @@ function renderWithdrawalPage(){
  '</div><div class="card panel" style="margin-top:16px"><h3>Withdrawal history</h3>'+requestsTable(withdrawals,'withdrawal')+'</div>';
 }
 
+function zcCalculatorSliderBounds(min,max){
+ const low=Number(min),high=Number(max);
+ if(!Number.isFinite(low)||!Number.isFinite(high)||high<low)return {min:low,max:high,step:'any'};
+ const wholeMin=Math.ceil(low-1e-9),wholeMax=Math.floor(high+1e-9);
+ if(wholeMin<=wholeMax)return {min:wholeMin,max:wholeMax,step:'1'};
+ const decimals=function(value){
+  const fixed=Number(value).toFixed(6).replace(/0+$/,'');
+  return (fixed.split('.')[1]||'').length;
+ };
+ const places=Math.min(6,Math.max(2,decimals(low),decimals(high)));
+ const scale=Math.pow(10,places);
+ const scaledMin=Math.ceil((low-1e-9)*scale)/scale;
+ const scaledMax=Math.floor((high+1e-9)*scale)/scale;
+ return {min:scaledMin,max:scaledMax,step:String(1/scale)};
+}
+
 let zcCalcPlanId=null;
 function renderCalculatorPage(){
  const c=$('app-content');if(!c)return;
@@ -2460,8 +2476,8 @@ function zcCalcPick(id){
  zcCalcCloseDropdown();
  const a=$('zc-calc-amount'),r=$('zc-calc-range');
  const min=Number(p.min_amount),max=Number(p.max_amount);
- if(r){r.min=String(min);r.max=String(max);r.step='any';r.value=String(min);r.style.width='100%';r.style.maxWidth='100%'}
- if(a){a.value=r?r.value:String(min)}
+ if(r){const slider=zcCalculatorSliderBounds(min,max);r.min=String(slider.min);r.max=String(slider.max);r.step=String(slider.step);r.value=String(slider.min);r.style.width='100%';r.style.maxWidth='100%'}
+ if(a){a.value=String(min)}
  const mn=$('zc-calc-max');if(mn)mn.textContent='Max '+money(max);
  const mx=$('zc-calc-min');if(mx)mx.textContent='Min '+money(min);
  zcCalcUpdate();
@@ -3238,7 +3254,7 @@ function planUpdate(s){
  a.min=p.min_amount;a.max=p.max_amount;
  if(!a.value)a.value=Number(p.min_amount);
  else a.value=Math.min(Number(p.max_amount),Math.max(Number(p.min_amount),Number(a.value)));
- r.min=String(p.min_amount);r.max=String(p.max_amount);r.step='any';r.value=String(a.value);r.style.width='100%';r.style.maxWidth='100%';
+ const slider=zcCalculatorSliderBounds(p.min_amount,p.max_amount);r.min=String(slider.min);r.max=String(slider.max);r.step=String(slider.step);r.value=String(Math.max(slider.min,Math.min(slider.max,Number(a.value))));r.style.width='100%';r.style.maxWidth='100%';
  if(days){const base=Math.max(1,Number(p.duration_value||1)*(String(p.duration_unit).toLowerCase().startsWith('hour')?1/24:1));days.value=Math.min(365,Math.max(1,Math.round(base)));const out=$(s+'-days-value');if(out)out.textContent=days.value;}
  const mn2=$(s+'-min'),mx2=$(s+'-max'),rate2=$(s+'-rate'),dur2=$(s+'-dur');
  if(mn2)mn2.textContent='Min '+money(p.min_amount);
