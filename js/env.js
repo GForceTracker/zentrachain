@@ -176,9 +176,8 @@
         throw new Error('Referral reward settings are incomplete.');
       }
       return values;
-    })().catch(function (error) {
+    })().finally(function () {
       rewardPromise = null;
-      throw error;
     });
     return rewardPromise;
   }
