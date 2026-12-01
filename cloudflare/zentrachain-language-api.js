@@ -60,7 +60,7 @@ export default {
     if (!allowedOrigin(origin)) return json({ error: "Origin not allowed." }, 403, null);
 
     const url = new URL(request.url);
-    if (request.method === "OPTIONS") return json({}, 204, origin);
+    if (request.method === "OPTIONS") return json({}, 200, origin);
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ ok: true, service: "zentrachain-language" }, 200, origin);
     }
