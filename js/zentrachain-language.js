@@ -72,7 +72,7 @@
   }
   function excluded(element) {
     if (!element || element.nodeType !== 1) return false;
-    return !!element.closest("script,style,noscript,svg,canvas,code,pre,textarea,input,select,option,[contenteditable='true'],[data-zc-no-translate],#zc-language-modal,.zc-language-trigger");
+    return !!element.closest("script,style,noscript,svg,canvas,code,pre,textarea,input,select,option,[contenteditable='true'],[data-zc-no-translate],.zc-language-trigger");
   }
   function shouldTranslate(value) {
     const text = String(value || "").trim();
@@ -106,7 +106,7 @@
     }
     const nodes = root.querySelectorAll("input[placeholder],button[title],a[title],[aria-label],[alt]");
     nodes.forEach(element => {
-      if (excluded(element)) return;
+      if (excluded(element.parentElement)) return;
       ["placeholder","title","aria-label","alt"].forEach(attr => {
         if (!element.hasAttribute(attr)) return;
         const current = element.getAttribute(attr) || "";
@@ -309,7 +309,7 @@
     const modal = document.createElement("div");
     modal.id = "zc-language-modal";
     modal.setAttribute("role","presentation");
-    modal.innerHTML = '<div class="zc-language-dialog" role="dialog" aria-modal="true" aria-labelledby="zc-language-title" aria-describedby="zc-language-help"><div class="zc-language-modal-head"><div><h3 id="zc-language-title">Choose your language</h3><p id="zc-language-help">Translate the visitor site and your account pages.</p></div><button class="zc-language-close" type="button" aria-label="Close language selector">×</button></div><div class="zc-language-search-wrap"><input id="zc-language-search" type="search" autocomplete="off" placeholder="Search languages…" aria-label="Search languages"></div><div id="zc-language-options" role="listbox" aria-label="Available languages"></div><div id="zc-language-empty" hidden>No matching languages.</div><div id="zc-language-status" aria-live="polite"></div></div>';
+    modal.innerHTML = '<div class="zc-language-dialog" role="dialog" aria-modal="true" aria-labelledby="zc-language-title" aria-describedby="zc-language-help"><div class="zc-language-modal-head"><div><h3 id="zc-language-title">Choose your language</h3><p id="zc-language-help">Translate the visitor site and your account pages.</p></div><button class="zc-language-close" type="button" aria-label="Close language selector">×</button></div><div class="zc-language-search-wrap"><input id="zc-language-search" type="search" autocomplete="off" placeholder="Search languages…" aria-label="Search languages"></div><div id="zc-language-options" data-zc-no-translate="true" role="listbox" aria-label="Available languages"></div><div id="zc-language-empty" hidden>No matching languages.</div><div id="zc-language-status" aria-live="polite"></div></div>';
     modal.addEventListener("click",event => { if (event.target === modal) closePicker(); });
     modal.querySelector(".zc-language-close").addEventListener("click",closePicker);
     modal.querySelector("#zc-language-search").addEventListener("input",event => renderRows(event.target.value));
