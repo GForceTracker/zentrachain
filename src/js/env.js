@@ -81,7 +81,7 @@ window.ZC_CONFIG = {
 
     var intro = card.querySelector('p.muted');
     if (intro) {
-      intro.textContent = 'Create a bot with BotFather. Open your bot in Telegram and press Start first. Enter your Telegram User ID below. Only that private Telegram account can control the admin bot and receive alerts.';
+      intro.textContent = 'Create a bot with BotFather, then enter your bot token once and your numeric Telegram User ID. Your token stays encrypted and hidden after saving. Only this private Telegram account can control the admin bot and receive alerts.';
     }
 
     var details = document.getElementById('zc-telegram-connection-details');
