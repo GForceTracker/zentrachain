@@ -15645,6 +15645,9 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   const details=$('zc-telegram-connection-details');
   const test=$('zc-telegram-test');
   const disconnect=$('zc-telegram-disconnect');
+  const tokenInput=$('zc-telegram-token');
+  const adminIdInput=$('zc-telegram-admin-id');
+  const saveButton=$('zc-telegram-save');
   if(status)status.textContent='Checking Telegram bot status…';
   try{
    const result=await db.rpc('zc_get_telegram_settings');
@@ -15652,13 +15655,22 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
    const config=result.data||{};
    if(!config.configured){
     if(status)status.textContent='Not connected';
-    if(details)details.textContent='No Telegram bot is connected to this admin account.';
+    if(details)details.textContent='No Telegram bot is connected to this admin account yet.';
+    if(tokenInput)tokenInput.placeholder='Paste your BotFather token to connect';
+    if(saveButton)saveButton.textContent='Connect Telegram bot';
     if(test)test.classList.add('hidden');
     if(disconnect)disconnect.classList.add('hidden');
     return;
    }
+   const savedUserId=String(config.admin_telegram_user_id||config.admin_chat_id||'');
+   if(adminIdInput && savedUserId)adminIdInput.value=savedUserId;
+   if(tokenInput){
+    tokenInput.value='';
+    tokenInput.placeholder='Saved securely — leave blank to keep this token';
+   }
    if(status)status.textContent=config.enabled?'Connected':'Saved but not active';
-   if(details)details.textContent='Bot: @'+(config.bot_username||'unknown')+' · Chat ID: '+(config.admin_chat_id||'—')+(config.updated_at?' · Updated '+new Date(config.updated_at).toLocaleString():'');
+   if(details)details.textContent='Bot: @'+(config.bot_username||'unknown')+' · Telegram User ID: '+(savedUserId||'—')+' · Bot token: saved securely'+(config.updated_at?' · Updated '+new Date(config.updated_at).toLocaleString():'');
+   if(saveButton)saveButton.textContent='Save Telegram settings';
    if(test)test.classList.toggle('hidden',!config.enabled);
    if(disconnect)disconnect.classList.remove('hidden');
   }catch(error){
@@ -15715,26 +15727,24 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   const button=$('zc-telegram-save');
   const status=$('zc-telegram-save-status');
   const token=tokenInput?.value.trim()||'';
-  const chatId=$('zc-telegram-chat-id')?.value.trim()||'';
   const adminId=$('zc-telegram-admin-id')?.value.trim()||'';
-  if(!token){if(status)status.textContent='Enter the bot token from BotFather.';return}
-  if(!chatId||!adminId){if(status)status.textContent='Detect your chat first so the chat ID and your Telegram user ID are both filled in.';return}
-  if(button){button.disabled=true;button.textContent='Connecting…'}
-  if(status)status.textContent='Validating the bot and registering its secure webhook…';
+  if(!adminId){if(status)status.textContent='Enter your numeric Telegram User ID.';return}
+  if(button){button.disabled=true;button.textContent='Saving…'}
+  if(status)status.textContent=token?'Validating the bot and saving your Telegram settings…':'Saving your Telegram User ID and keeping the securely stored bot token…';
   try{
    const result=await db.functions.invoke('telegram-admin-config',{body:{
-    action:'save',bot_token:token,admin_chat_id:chatId,admin_telegram_user_id:adminId
+    action:'save',bot_token:token,admin_telegram_user_id:adminId
    }});
-   if(result.error||!result.data?.ok)throw new Error(result.data?.error||result.error?.message||'The Telegram bot could not be connected.');
-   tokenInput.value='';
-   if(status)status.textContent='Connected successfully to @'+(result.data.bot_username||'your bot')+'. A welcome message has been sent to Telegram.';
-   if(typeof toast==='function')toast('Telegram admin bot connected successfully.');
+   if(result.error||!result.data?.ok)throw new Error(result.data?.error||result.error?.message||'The Telegram bot settings could not be saved.');
+   if(tokenInput)tokenInput.value='';
+   if(status)status.textContent='Saved successfully for @'+(result.data.bot_username||'your bot')+'. Your token remains encrypted and hidden.';
+   if(typeof toast==='function')toast('Telegram bot settings saved successfully.');
    await loadTelegramStatus();
   }catch(error){
-   if(status)status.textContent=error?.message||'Telegram bot connection failed. Check the token and detected chat.';
-   if(typeof toast==='function')toast(error?.message||'Telegram bot connection failed.',true);
+   if(status)status.textContent=error?.message||'Telegram bot settings could not be saved.';
+   if(typeof toast==='function')toast(error?.message||'Telegram bot settings could not be saved.',true);
   }finally{
-   if(button){button.disabled=false;button.textContent='Connect Telegram bot'}
+   if(button){button.disabled=false;button.textContent='Save Telegram settings'}
   }
  }
 
@@ -15776,17 +15786,14 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
     '<div class="eyebrow">BOT CONNECTION</div><h3 style="margin:6px 0 8px">Telegram admin notifications</h3>'+
     '<p class="muted" style="line-height:1.6">Create a bot with <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">BotFather</a>. Open your new bot, press Start or send <b>/start</b>, then use Detect Telegram chat below. The bot token is saved server-side in encrypted Supabase Vault storage and is not shown again after connection.</p>'+
     '<div class="notice" style="margin:14px 0"><b>Connection status:</b> <span id="zc-telegram-connection-status">Checking…</span><div id="zc-telegram-connection-details" class="muted" style="margin-top:5px">Loading connection details…</div></div>'+
-    '<div class="field" style="margin-top:18px"><label for="zc-telegram-token">Bot token from BotFather</label><input id="zc-telegram-token" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Paste your Telegram bot token"><small class="muted">Never send this token in a chat or paste it into a public page.</small></div>'+
-    '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn" type="button" id="zc-telegram-detect">Detect Telegram chat</button><span id="zc-telegram-detect-status" class="muted" aria-live="polite">First send /start to your bot in Telegram.</span></div>'+
-    '<div class="field" style="margin-top:14px"><label for="zc-telegram-chat-choice">Detected chat</label><select id="zc-telegram-chat-choice" class="hidden" style="width:100%"></select><small class="muted">Choose your private Telegram conversation. Notifications include customer emails and transaction details, so they are sent only to your private bot chat.</small></div>'+
-    '<div class="zc-admin-settings-fields" style="margin-top:12px"><div class="field"><label for="zc-telegram-chat-id">Telegram chat ID</label><input id="zc-telegram-chat-id" type="text" inputmode="numeric" autocomplete="off" placeholder="Detected chat ID"></div><div class="field"><label for="zc-telegram-admin-id">Your Telegram user ID</label><input id="zc-telegram-admin-id" type="text" inputmode="numeric" autocomplete="off" placeholder="Detected Telegram user ID"></div></div>'+
+    '<div class="field" style="margin-top:18px"><label for="zc-telegram-token">Bot token from BotFather</label><input id="zc-telegram-token" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Paste your BotFather token to connect"><small class="muted">Your token is encrypted on the server. After saving, it stays hidden; leave this field blank when updating your User ID.</small></div>'+
+    '<div class="zc-admin-settings-fields" style="margin-top:12px"><div class="field"><label for="zc-telegram-admin-id">Your Telegram User ID</label><input id="zc-telegram-admin-id" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Enter your numeric Telegram User ID"></div></div>'+
     '<div class="zc-admin-settings-actions"><button class="btn primary" type="button" id="zc-telegram-save">Connect Telegram bot</button></div>'+
     '<div id="zc-telegram-save-status" class="muted" style="margin-top:10px" aria-live="polite"></div>'+
    '</section>'+
    '<section class="card panel" style="margin-top:14px"><div class="eyebrow">BOT CONTROLS</div><h3 style="margin:6px 0">Test or disconnect</h3><p class="muted">Send a test message to the configured Telegram chat, or remove the bot connection. Removing it also deletes the saved encrypted bot token.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn primary hidden" type="button" id="zc-telegram-test">Send test message</button><button class="btn danger hidden" type="button" id="zc-telegram-disconnect">Disconnect bot</button></div></section>'+
    '<section class="card panel" style="margin-top:14px"><div class="eyebrow">WHAT THE BOT CAN DO</div><div style="display:grid;gap:9px;margin-top:10px"><div><b>Notifications</b><div class="muted">New signups, deposits, withdrawals, direct support messages, group chat messages, plan purchases and free plan claims.</div></div><div><b>Telegram keyboard</b><div class="muted">Dashboard, New Users, Support Inbox, Group Chat and Refresh buttons.</div></div><div><b>Chat replies</b><div class="muted">Tap Reply on a direct chat alert or Group Chat alert, then send your message to post it back into the website chat.</div></div></div></section>';
 
-  $('zc-telegram-detect').onclick=detectTelegramChat;
   $('zc-telegram-save').onclick=saveTelegramBot;
   $('zc-telegram-test').onclick=testTelegramBot;
   $('zc-telegram-disconnect').onclick=disconnectTelegramBot;
