@@ -2395,6 +2395,8 @@ function renderWithdrawalPage(){
 }
 
 let zcCalcPlanId=null;
+const zcCalcFreePlanId='f0000000-0000-4000-8000-000000000001';
+function zcCalcInvestmentPlans(){return (gfPlans||[]).filter(function(plan){return String(plan.id)!==zcCalcFreePlanId;});}
 function renderCalculatorPage(){
  const c=$('app-content');if(!c)return;
  zcCalcCloseDropdown();
@@ -2412,9 +2414,10 @@ function renderCalculatorPage(){
  const run=()=>{
   gfLoadPlans().then(()=>{
    const list=$('zc-calc-plan-list');if(!list)return;
-   if(!(gfPlans||[]).length){list.innerHTML='<div class="empty">No plans are published yet.</div>';zcCalcPlanBtnIdle('No plans published');return}
-   list.innerHTML=gfPlans.map(p=>'<button type="button" class="zc-calc-plan-option" role="option" data-plan="'+esc(p.id)+'" onclick="zcCalcPick(\''+esc(p.id)+'\')"><span class="zc-calc-option-head"><b>'+esc(p.name)+'</b><i class="zc-calc-option-rate">'+fmt(p.percentage)+'%</i></span><small>'+p.duration_value+' '+esc(p.duration_unit)+' · Min '+money(p.min_amount)+' · Max '+money(p.max_amount)+'</small></button>').join('');
-   const first=(zcCalcPlanId&&(gfPlans.some(x=>x.id===zcCalcPlanId)))?zcCalcPlanId:gfPlans[0].id;
+   const investmentPlans=zcCalcInvestmentPlans();
+   if(!investmentPlans.length){list.innerHTML='<div class="empty">No investment plans are published yet.</div>';zcCalcPlanBtnIdle('No investment plans');return}
+   list.innerHTML=investmentPlans.map(p=>'<button type="button" class="zc-calc-plan-option" role="option" data-plan="'+esc(p.id)+'" onclick="zcCalcPick(\''+esc(p.id)+'\')"><span class="zc-calc-option-head"><b>'+esc(p.name)+'</b><i class="zc-calc-option-rate">'+fmt(p.percentage)+'%</i></span><small>'+p.duration_value+' '+esc(p.duration_unit)+' · Min '+money(p.min_amount)+' · Max '+money(p.max_amount)+'</small></button>').join('');
+   const first=(zcCalcPlanId&&(investmentPlans.some(x=>x.id===zcCalcPlanId)))?zcCalcPlanId:investmentPlans[0].id;
    zcCalcPick(first);
   }).catch(error=>{console.error(error);const list=$('zc-calc-plan-list');if(list)list.innerHTML='<div class="empty">Could not load plans. Please retry.</div>'});
  };
@@ -2431,7 +2434,7 @@ function zcCalcToggleDropdown(){
 function zcCalcCloseDropdown(){const list=$('zc-calc-plan-list'),btn=$('zc-calc-plan-btn');if(list)list.classList.add('hidden');if(btn)btn.setAttribute('aria-expanded','false');document.removeEventListener('click',zcCalcOutsideClose,{capture:true})}
 function zcCalcOutsideClose(e){const list=$('zc-calc-plan-list');if(list&&!e.target.closest('.zc-calc-plan-box'))zcCalcCloseDropdown()}
 function zcCalcPick(id){
- const p=(gfPlans||[]).find(x=>x.id===id);if(!p)return;
+ const p=zcCalcInvestmentPlans().find(x=>x.id===id);if(!p)return;
  zcCalcPlanId=id;
  document.querySelectorAll('#zc-calc-plan-list .zc-calc-plan-option').forEach(b=>b.classList.toggle('selected',b.dataset.plan===id));
  const nameEl=$('zc-calc-plan-name'),metaEl=$('zc-calc-plan-meta');
@@ -2447,7 +2450,7 @@ function zcCalcPick(id){
  zcCalcUpdate();
 }
 function zcCalcSync(from){
- const p=(gfPlans||[]).find(x=>x.id===zcCalcPlanId);if(!p)return;
+ const p=zcCalcInvestmentPlans().find(x=>x.id===zcCalcPlanId);if(!p)return;
  const a=$('zc-calc-amount'),r=$('zc-calc-range');
  const min=Number(p.min_amount),max=Number(p.max_amount);
  if(from==='range'&&r&&a)a.value=r.value;
@@ -3179,13 +3182,15 @@ db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){if(alertChannel){db
 let gfPlans=[];
 async function gfLoadPlans(){const {data,error}=await db.from('gforce_investment_plans').select('*').eq('is_active',true).order('sort_order');gfPlans=error?[]:(data||[]);const cards=$('public-plan-cards');if(cards)cards.innerHTML=gfPlans.length?gfPlans.map(p=>gfCard(p,'pub')).join(''):'<div class="empty card">No active plans are published yet.</div>';if(cards&&window.lucide&&window.lucide.createIcons)window.lucide.createIcons({root:cards});gfFill('pub');}
 function gfCard(p,s){const tagline=s==='pub'?String(p.tagline??'').trim():'';const rawDescription=String(p.description??'');const description=s==='pub'?'':(rawDescription||'Plan details configured by the administrator.');return '<article class="plan-card" data-plan-id="'+p.id+'" role="button" tabindex="0" onclick="gfChoose(&quot;'+s+'&quot;,&quot;'+p.id+'&quot;)" style="cursor:pointer"><div class="eyebrow">'+esc(p.name)+'</div>'+(tagline?'<p class="muted">'+esc(tagline)+'</p>':'')+'<div class="plan-rate">'+fmt(p.percentage)+'%</div><div class="muted">Plan rate</div>'+(description?'<p class="muted">'+esc(description)+'</p>':'')+'<div class="gf-plan-details"><div class="gf-plan-detail-line"><i data-lucide="arrow-down-to-line" aria-hidden="true"></i><span>Min deposit: <b>'+money(p.min_amount)+'</b></span></div><div class="gf-plan-detail-line"><i data-lucide="arrow-up-from-line" aria-hidden="true"></i><span>Max deposit: <b>'+money(p.max_amount)+'</b></span></div><div class="gf-plan-detail-line"><i data-lucide="percent" aria-hidden="true"></i><span>Plan percentage: <b>'+fmt(p.percentage)+'%</b></span></div></div><div class="plan-meta"><span>Duration</span><b>'+p.duration_value+' '+esc(p.duration_unit)+'</b></div><button class="btn" style="width:100%;margin-top:14px" onclick="gfChoose(&quot;'+s+'&quot;,&quot;'+p.id+'&quot;)">Choose</button></article>'; }
-function gfFill(s){const e=$(s+'-select');if(!e)return;e.innerHTML='<option value="">Select plan</option>'+gfPlans.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+p.duration_value+' '+esc(p.duration_unit)+' · Min '+money(p.min_amount)+' · Max '+money(p.max_amount)+'</option>').join('');if(gfPlans.length)e.value=gfPlans[0].id;planUpdate(s);if(s==='pub'&&typeof zcPubSyncPlans==='function')zcPubSyncPlans();}
+function zcPublicInvestmentPlans(){return (gfPlans||[]).filter(p=>String(p.id)!=='f0000000-0000-4000-8000-000000000001');}
+function gfFill(s){const e=$(s+'-select');if(!e)return;const plans=s==='pub'?zcPublicInvestmentPlans():(gfPlans||[]);e.innerHTML='<option value="">Select plan</option>'+plans.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+p.duration_value+' '+esc(p.duration_unit)+' · Min '+money(p.min_amount)+' · Max '+money(p.max_amount)+'</option>').join('');if(plans.length)e.value=plans[0].id;planUpdate(s);if(s==='pub'&&typeof zcPubSyncPlans==='function')zcPubSyncPlans();}
 function zcPubSyncPlans(){
  const list=$('zc-pub-plan-list');if(!list)return;
- if(!(gfPlans||[]).length){list.innerHTML='<div class="empty">No plans are published yet.</div>';zcPubShow(null);return}
+ const plans=zcPublicInvestmentPlans();
+ if(!plans.length){list.innerHTML='<div class="empty">No investment plans are published yet.</div>';zcPubShow(null);return}
  const sel=$('pub-select'),cur=sel?sel.value:'';
- list.innerHTML=gfPlans.map(p=>'<button type="button" class="zc-calc-plan-option'+(p.id===cur?' selected':'')+'" role="option" data-plan="'+esc(p.id)+'" onclick="zcPubPick(\''+esc(p.id)+'\')"><span class="zc-calc-option-head"><b>'+esc(p.name)+'</b><i class="zc-calc-option-rate">'+fmt(p.percentage)+'%</i></span><small>'+p.duration_value+' '+esc(p.duration_unit)+' · Min '+money(p.min_amount)+' · Max '+money(p.max_amount)+'</small></button>').join('');
- zcPubShow(gfPlans.find(x=>x.id===cur)||gfPlans[0]);
+ list.innerHTML=plans.map(p=>'<button type="button" class="zc-calc-plan-option'+(p.id===cur?' selected':'')+'" role="option" data-plan="'+esc(p.id)+'" onclick="zcPubPick(\''+esc(p.id)+'\')"><span class="zc-calc-option-head"><b>'+esc(p.name)+'</b><i class="zc-calc-option-rate">'+fmt(p.percentage)+'%</i></span><small>'+p.duration_value+' '+esc(p.duration_unit)+' · Min '+money(p.min_amount)+' · Max '+money(p.max_amount)+'</small></button>').join('');
+ zcPubShow(plans.find(x=>x.id===cur)||plans[0]);
 }
 function zcPubShow(p){
  const n=$('zc-pub-plan-name'),m=$('zc-pub-plan-meta');if(!n)return;
@@ -3197,7 +3202,7 @@ function zcPubPick(id){
  const e=$('pub-select');if(!e)return;
  e.value=id;
  document.querySelectorAll('#zc-pub-plan-list .zc-calc-plan-option').forEach(b=>b.classList.toggle('selected',b.dataset.plan===id));
- zcPubShow(gfPlans.find(x=>x.id===id));
+ zcPubShow(zcPublicInvestmentPlans().find(x=>x.id===id));
  zcPubCloseDropdown();
  planUpdate('pub');
 }
@@ -3212,7 +3217,8 @@ function zcPubCloseDropdown(){const list=$('zc-pub-plan-list'),btn=$('zc-pub-pla
 function zcPubOutsideClose(e){const list=$('zc-pub-plan-list');if(list&&!e.target.closest('.zc-calc-plan-box'))zcPubCloseDropdown()}
 function gfChoose(s,id){const sel=$(s+'-select');if(sel)sel.value=id;planUpdate(s);if(s==='dash'){if(typeof zcSyncDashCards==='function')zcSyncDashCards(s,id);const sh=$('calc-shell');if(sh)sh.scrollIntoView({behavior:'smooth',block:'nearest'})}}
 function planUpdate(s){
- const p=gfPlans.find(x=>x.id===$(s+'-select')?.value),a=$(s+'-amount'),r=$(s+'-range'),days=$(s+'-days');
+ const plans=s==='pub'?zcPublicInvestmentPlans():(gfPlans||[]);
+ const p=plans.find(x=>x.id===$(s+'-select')?.value),a=$(s+'-amount'),r=$(s+'-range'),days=$(s+'-days');
  if(!p){['limits','profit','total'].forEach(k=>{if($(s+'-'+k))$(s+'-'+k).textContent='—';});if(s==='pub')zcPubShow(null);return;}
  if(s==='pub')zcPubShow(p);
  a.min=p.min_amount;a.max=p.max_amount;
@@ -3229,7 +3235,8 @@ function planUpdate(s){
  planCalc(s);
 }
 function planSync(s,from){
- const p=gfPlans.find(x=>x.id===$(s+'-select')?.value);if(!p)return;
+ const plans=s==='pub'?zcPublicInvestmentPlans():(gfPlans||[]);
+ const p=plans.find(x=>x.id===$(s+'-select')?.value);if(!p)return;
  const a=$(s+'-amount'),r=$(s+'-range'),days=$(s+'-days');
  if(from==='range'){a.value=r.value;}
  else if(from==='input'){
@@ -3245,7 +3252,8 @@ function planSync(s,from){
  planCalc(s);
 }
 function planCalc(s){
- const p=gfPlans.find(x=>x.id===$(s+'-select')?.value);if(!p)return;
+ const plans=s==='pub'?zcPublicInvestmentPlans():(gfPlans||[]);
+ const p=plans.find(x=>x.id===$(s+'-select')?.value);if(!p)return;
  const a=$(s+'-amount'),v=Number(a.value),el=$(s+'-days'),days=Math.max(1,Math.min(365,Number(el?.value)||1));
  const base=Math.max(1,Number(p.duration_value||1)*(String(p.duration_unit).toLowerCase().startsWith('hour')?1/24:1));
  const d=v*Number(p.percentage)/100*(days/base),profit=$(s+'-profit'),total=$(s+'-total');
