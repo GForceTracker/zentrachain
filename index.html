@@ -2439,7 +2439,7 @@ function renderCalculatorPage(){
  '<div class="zc-calc-plan-box"><label class="zc-calc-plan-label" for="zc-calc-plan-btn">Plan</label>'+
  '<button type="button" id="zc-calc-plan-btn" class="zc-calc-plan-btn" onclick="zcCalcToggleDropdown()" aria-haspopup="listbox" aria-expanded="false"><span class="zc-calc-plan-btn-main"><b id="zc-calc-plan-name">Loading plans…</b><small id="zc-calc-plan-meta"></small></span><svg class="zc-calc-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'+
  '<div id="zc-calc-plan-list" class="zc-calc-plan-list hidden" role="listbox"><div class="empty">Loading plans…</div></div></div>'+
- '<div class="zc-calc-body"><div class="zc-calc-amount-row"><label for="zc-calc-amount">Amount (USD)</label><div class="zc-calc-amount-input"><span>$</span><input id="zc-calc-amount" type="number" step="any" inputmode="decimal" placeholder="0" oninput="zcCalcSync(\'input\')" onchange="zcCalcSync(\'input\')"></div></div>'+
+ '<div class="zc-calc-body"><div class="zc-calc-amount-row"><label for="zc-calc-amount">Amount (USD)</label><div class="zc-calc-amount-input"><span>$</span><input id="zc-calc-amount" type="number" step="any" inputmode="decimal" placeholder="0" oninput="zcCalcSync(\'input\')" onchange="zcCalcSync(\'blur\')"></div></div>'+
  '<input id="zc-calc-range" class="zc-calc-range" type="range" min="0" max="100" step="any" value="0" aria-label="Amount slider" oninput="zcCalcSync(\'range\')" onchange="zcCalcSync(\'range\')">'+
  '<div class="zc-calc-minmax"><span id="zc-calc-min">Min —</span><span>Slide to choose amount</span><span id="zc-calc-max">Max —</span></div>'+
  '<div class="zc-calc-facts"><div><small>Plan rate</small><b id="zc-calc-rate">—</b></div><div><small>Duration</small><b id="zc-calc-duration">—</b></div><div><small>Projected profit</small><b id="zc-calc-profit">—</b></div><div><small>Total at maturity</small><b id="zc-calc-total">—</b></div></div>'+
@@ -2488,10 +2488,13 @@ function zcCalcSync(from){
  const min=Number(p.min_amount),max=Number(p.max_amount);
  if(from==='range'&&r&&a)a.value=r.value;
  else if(from==='input'&&a){
+  if(a.value!==''){
+   const v=Number(a.value);
+   if(Number.isFinite(v)&&v>=min&&v<=max&&r)r.value=String(v);
+  }
+ }else if(from==='blur'&&a&&a.value!==''){
   const v=Number(a.value);
-  if(Number.isFinite(v)&&v>=min&&v<=max&&r)r.value=String(v);
-  if(a.value!==''&&(!Number.isFinite(v)||v<min))a.value=String(min);
-  if(a.value!==''&&Number.isFinite(v)&&v>max)a.value=String(max);
+  if(Number.isFinite(v)){const clamped=Math.min(max,Math.max(min,v));a.value=String(clamped);if(r)r.value=String(clamped);}
  }
  zcCalcUpdate();
 }
