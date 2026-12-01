@@ -57,12 +57,12 @@ function marker(index, kind) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
-    if (!allowedOrigin(origin)) return json({ error: "Origin not allowed." }, 403, null);
-
     const url = new URL(request.url);
+    const publicHealthCheck = request.method === "GET" && url.pathname === "/health" && !origin;
+    if (!allowedOrigin(origin) && !publicHealthCheck) return json({ error: "Origin not allowed." }, 403, null);
     if (request.method === "OPTIONS") return json({}, 200, origin);
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "zentrachain-language" }, 200, origin);
+      return json({ ok: true, service: "zentrachain-language" }, 200, origin || null);
     }
     if (request.method !== "POST" || url.pathname !== "/translate") {
       return json({ error: "Not found." }, 404, origin);
