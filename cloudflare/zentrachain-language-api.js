@@ -5,7 +5,7 @@ const LANGUAGES = new Set([
 const requestBuckets = new Map();
 const MAX_REQUESTS_PER_MINUTE = 30;
 const MAX_TEXTS_PER_REQUEST = 24;
-const MAX_TEXT_LENGTH = 420;
+const MAX_TEXT_LENGTH = 700;
 const MAX_TOTAL_LENGTH = 2600;
 
 function json(data, status, origin) {
