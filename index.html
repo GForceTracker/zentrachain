@@ -9955,6 +9955,112 @@ document.addEventListener("click",function(event){
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
 </script><style id="zc-group-chat-notice-style">#transaction-modal .zc-notice-group-chat{cursor:pointer}#transaction-modal .zc-notice-group-chat:hover{background:color-mix(in srgb,var(--green) 9%,transparent)}#transaction-modal .zc-notice-group-chat:focus-visible{outline:2px solid var(--green);outline-offset:2px}</style>
+<script id="zc-user-calculator-investment-only-v1">
+(function(){
+  if (window.__zcUserCalculatorInvestmentOnlyV1) return;
+  window.__zcUserCalculatorInvestmentOnlyV1 = true;
+
+  var FREE_ID = 'f0000000-0000-4000-8000-000000000001';
+  var LIST_ID = 'zc-calc-plan-list';
+  var OPTION_SELECTOR = '.zc-calc-plan-option';
+
+  function normalize(value) {
+    return String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function isFreeOption(option) {
+    if (!option) return false;
+    var id = normalize(option.getAttribute('data-plan'));
+    var title = option.querySelector('.zc-calc-option-head b');
+    var name = normalize(title ? title.textContent : '');
+    return id === FREE_ID || name === 'free' || name === 'free plan';
+  }
+
+  function getOptions(list) {
+    return Array.prototype.slice.call(list.querySelectorAll(OPTION_SELECTOR));
+  }
+
+  function getInvestmentOptions(list) {
+    return getOptions(list).filter(function(option) {
+      return !isFreeOption(option);
+    });
+  }
+
+  var originalPick = typeof window.zcCalcPick === 'function' ? window.zcCalcPick : null;
+
+  function pickFirstInvestmentPlan(list) {
+    var choices = getInvestmentOptions(list);
+    if (!choices.length || typeof originalPick !== 'function') return;
+    var id = choices[0].getAttribute('data-plan');
+    if (id) originalPick.call(window, id);
+  }
+
+  if (originalPick) {
+    window.zcCalcPick = function(id) {
+      var list = document.getElementById(LIST_ID);
+      var requested = null;
+      if (list) {
+        getOptions(list).some(function(option) {
+          if (String(option.getAttribute('data-plan')) === String(id)) {
+            requested = option;
+            return true;
+          }
+          return false;
+        });
+      }
+
+      if (normalize(id) === FREE_ID || isFreeOption(requested)) {
+        if (list) pickFirstInvestmentPlan(list);
+        return;
+      }
+      return originalPick.apply(this, arguments);
+    };
+  }
+
+  function cleanCalculator(list) {
+    if (!list) return;
+    var previouslySelectedFree = false;
+
+    getOptions(list).forEach(function(option) {
+      if (isFreeOption(option)) {
+        if (option.classList.contains('selected')) previouslySelectedFree = true;
+        option.remove();
+      }
+    });
+
+    var choices = getInvestmentOptions(list);
+    if (!choices.length) return;
+
+    var selected = choices.some(function(option) {
+      return option.classList.contains('selected');
+    });
+    var selectedNameElement = document.getElementById('zc-calc-plan-name');
+    var selectedName = normalize(selectedNameElement ? selectedNameElement.textContent : '');
+
+    if (previouslySelectedFree || !selected || selectedName === 'free' || selectedName === 'free plan') {
+      pickFirstInvestmentPlan(list);
+    }
+  }
+
+  function bindCalculatorList() {
+    var list = document.getElementById(LIST_ID);
+    if (!list || list.__zcInvestmentOnlyObserverBound) return;
+    list.__zcInvestmentOnlyObserverBound = true;
+    cleanCalculator(list);
+    new MutationObserver(function() {
+      cleanCalculator(list);
+    }).observe(list, { childList: true, subtree: true });
+  }
+
+  bindCalculatorList();
+  if (document.documentElement) {
+    new MutationObserver(bindCalculatorList).observe(document.documentElement, {
+      childList: true,
+      subtree: true
+    });
+  }
+})();
+</script>
 </body>
 
 <style id="zc-visitor-plan-card-height-reduction-v1">
