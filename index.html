@@ -15582,8 +15582,9 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
  var originalChoose=window.gfChoose;
  var originalFill=window.gfFill;
  var originalPubSync=window.zcPubSyncPlans;
- var originalAdminPanel=window.gfAdminPanel;
  var originalSave=window.gfSavePlan;
+ var originalEdit=window.gfEdit;
+ var originalReset=window.gfReset;
  var originalDelete=window.gfDelete;
  var originalRows=window.investmentRows;
  var originalInvCard=window.invCardHTML;
@@ -15696,11 +15697,61 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   }
  };
 
- /* Keep the Free min field editable as zero in the admin editor. */
- if(typeof originalAdminPanel==='function'){
-  window.gfAdminPanel=function(rows){
-   var html=originalAdminPanel.apply(this,arguments);
-   return html.replace('id="gf-min" type="number" min=".01"','id="gf-min" type="number" min="6" max="6"');
+ /* Only the Free plan has fixed economics. Paid plan fields remain editable. */
+ function setPlanEditorRules(isFreePlan){
+  var minField=document.getElementById('gf-min');
+  var maxField=document.getElementById('gf-max');
+  var rateField=document.getElementById('gf-rate');
+  var durationField=document.getElementById('gf-duration');
+  var unitField=document.getElementById('gf-unit');
+
+  [minField,maxField,rateField,durationField].forEach(function(field){
+   if(!field)return;
+   field.readOnly=!!isFreePlan;
+  });
+  if(unitField)unitField.disabled=!!isFreePlan;
+
+  if(minField){
+   minField.min='0.01';
+   minField.removeAttribute('max');
+   minField.step='0.01';
+  }
+  if(maxField){
+   maxField.min='0.01';
+   maxField.removeAttribute('max');
+   maxField.step='0.01';
+  }
+
+  var form=document.getElementById('gf-plan-editor');
+  if(!form)return;
+  var note=document.getElementById('gf-free-plan-fixed-note');
+  if(isFreePlan){
+   if(!note){
+    note=document.createElement('p');
+    note.id='gf-free-plan-fixed-note';
+    note.className='muted';
+    note.style.cssText='margin:0 0 12px;font-size:12px;line-height:1.5';
+    note.textContent='Free Plan economics are fixed by the claim rules: $6 credit and 0.06% daily accrual. Paid plan percentage, minimum and maximum amounts are fully editable.';
+    var actions=form.querySelector('.gf-plan-form-actions');
+    if(actions)form.insertBefore(note,actions);
+    else form.appendChild(note);
+   }
+  }else if(note){
+   note.remove();
+  }
+ }
+ if(typeof originalEdit==='function'){
+  window.gfEdit=async function(id){
+   var result=await originalEdit.apply(this,arguments);
+   setPlanEditorRules(String(id)===FREE_ID);
+   return result;
+  };
+ }
+ if(typeof originalReset==='function'){
+  window.gfReset=function(){
+   var result=originalReset.apply(this,arguments);
+   setPlanEditorRules(false);
+   return result;
   };
  }
 
