@@ -95,7 +95,7 @@ export default {
       const text = value.trim();
       if (!text || text.length > MAX_TEXT_LENGTH) return json({ error: "Text is empty or too long." }, 400, origin);
       total += text.length;
-      cleanTexts.push(text.replace(/[\\r\\n]+/g, " "));
+      cleanTexts.push(text.replace(/[\r\n]+/g, " "));
     }
     if (total > MAX_TOTAL_LENGTH) return json({ error: "Translation batch is too large." }, 413, origin);
 
@@ -103,7 +103,7 @@ export default {
 
     const prompt = cleanTexts.map((text, index) =>
       marker(index, "START") + " " + text + " " + marker(index, "END")
-    ).join("\\n");
+    ).join("\n");
 
     try {
       const result = await env.AI.run("@cf/meta/m2m100-1.2b", {
