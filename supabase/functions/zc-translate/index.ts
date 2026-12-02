@@ -225,40 +225,49 @@ Deno.serve(async (req: Request) => {
     const translations = items.map((item) => item.value);
     const failedIndexes: number[] = [];
     const toSave: Array<Record<string,unknown>> = [];
-    const missing = needs.filter((item) => {
+    const missingByKey = new Map<string,typeof needs[number]>();
+    for (const item of needs) {
       const key = keyByIndex.get(item.index)!;
       const value = cache.get(key);
       if (value !== undefined) {
         translations[item.index] = item.leading + value + item.trailing;
         cacheHits += 1;
-        return false;
+      } else if (!missingByKey.has(key)) {
+        missingByKey.set(key,item);
       }
-      return true;
-    });
+    }
+    const missing = Array.from(missingByKey.entries()).map(([key,item]) => ({key,item}));
+    const translatedByKey = new Map<string,string>();
 
     let cursor = 0;
     async function worker() {
       while (cursor < missing.length) {
-        const item = missing[cursor++];
-        const key = keyByIndex.get(item.index)!;
+        const entry = missing[cursor++];
         try {
-          const translated = await googleTranslate(item.core, source, target);
-          translations[item.index] = item.leading + translated + item.trailing;
+          const translated = await googleTranslate(entry.item.core, source, target);
+          translatedByKey.set(entry.key,translated);
           toSave.push({
-            cache_key: key,
+            cache_key: entry.key,
             source_lang: source,
             target_lang: target,
-            source_text: item.core,
+            source_text: entry.item.core,
             translated_text: translated,
             provider: "google-gtx"
           });
         } catch (error) {
-          failedIndexes.push(item.index);
           console.warn("One Google translation item failed", error instanceof Error ? error.message : "unknown error");
+          for (const item of needs) {
+            if (keyByIndex.get(item.index) === entry.key) failedIndexes.push(item.index);
+          }
         }
       }
     }
     await Promise.all(Array.from({ length: Math.min(3, missing.length) }, () => worker()));
+    for (const item of needs) {
+      const key = keyByIndex.get(item.index)!;
+      const translated = translatedByKey.get(key);
+      if (translated !== undefined) translations[item.index] = item.leading + translated + item.trailing;
+    }
     await saveCached(toSave);
 
     return json({ translations, failedIndexes, cacheHits, savedCount: toSave.length, provider: "google-gtx" }, 200, origin);
