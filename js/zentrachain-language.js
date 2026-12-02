@@ -4,7 +4,7 @@
 
   const STORAGE_KEY = "zc-language-choice";
   const CACHE_KEY = "zc-language-translation-cache-offline-v2";
-  const PACK_VERSION = "offline-pack-v6";
+  const PACK_VERSION = "offline-pack-v7";
   let activePack = {lang:"en",translations:{}};
   const languages = [
     ["en","English","🇬🇧"],["zh","Chinese (Simplified)","🇨🇳"],["hi","Hindi","🇮🇳"],["es","Spanish","🇪🇸"],["ar","Arabic","🇸🇦"],
@@ -104,11 +104,23 @@
     return !!element.closest("script,style,noscript,svg,canvas,code,pre,textarea,input,select,option,[contenteditable='true'],[data-zc-no-translate],.zc-language-trigger,#zc-language-modal,#zc-community-modal,#zc-community-message-menu");
   }
   function shouldTranslate(value) {
-    const text = String(value || "").trim();
+    const text = String(value == null ? "" : value).trim();
     if (!text || text.length > 700 || !/[A-Za-z]/.test(text)) return false;
     if (/^(https?:\/\/|www\.)/i.test(text) || /[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/.test(text)) return false;
-    if (/^(0x)?[a-f0-9]{30,}$/i.test(text.replace(/\s/g, ""))) return false;
-    if (/^[A-Z0-9$.,%+\-\s:/_]+$/.test(text) && text.length < 18) return false;
+
+    const compact = text.replace(/\s+/g, "");
+    // Keep wallet addresses, transaction hashes and opaque IDs unchanged.
+    if (/^(?:0x)?[a-f0-9]{30,}$/i.test(compact) || /^[A-Za-z0-9_-]{24,}$/.test(compact)) return false;
+
+    // Do not send market symbols, trading pairs, or network codes to the
+    // language dictionary. Uppercase interface headings and labels are
+    // ordinary UI text and must remain eligible for translation.
+    const symbols = "BTC|ETH|BNB|TRX|USDT|USDC|USD|SOL|XRP|ADA|DOT|LTC|BCH|TON|AVAX|MATIC|POL|LINK|XLM|ATOM|NEAR|APT|ARB|OP|SUI|ETC|DOGE|DASH|XMR|ZEC|TUSD|FDUSD|DAI|BUSD|USDE|USD1";
+    const networkCodes = "ERC20|BEP20|TRC20|ERC-20|BEP-20|TRC-20";
+    if (new RegExp("^(?:" + symbols + "|" + networkCodes + ")(?:/(?:" + symbols + "))?$", "i").test(compact)) return false;
+
+    // Preserve amounts and prices with an explicit asset/currency suffix.
+    if (/^[\s$€£¥₹₦+\-]*\d[\d,]*(?:\.\d+)?\s*(?:%|(?:BTC|ETH|BNB|TRX|USDT|USDC|USD|SOL|XRP))?$/i.test(text)) return false;
     if (text.length < 2) return false;
     return true;
   }
