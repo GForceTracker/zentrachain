@@ -3,7 +3,9 @@
   window.__zcLanguagePickerV1 = true;
 
   const STORAGE_KEY = "zc-language-choice";
-  const CACHE_KEY = "zc-language-translation-cache-google-v2";
+  const CACHE_KEY = "zc-language-translation-cache-offline-v1";
+  const PACK_VERSION = "offline-pack-v1";
+  let activePack = {lang:"en",translations:{}};
   const languages = [
     ["en","English","🇬🇧"],["zh","Chinese (Simplified)","🇨🇳"],["hi","Hindi","🇮🇳"],["es","Spanish","🇪🇸"],["ar","Arabic","🇸🇦"],
     ["fr","French","🇫🇷"],["bn","Bengali","🇧🇩"],["pt","Portuguese","🇧🇷"],["ru","Russian","🇷🇺"],["ur","Urdu","🇵🇰"],
@@ -146,118 +148,56 @@
     });
     lastAttrs.clear();
   }
-  async function invokeTranslationCache(body) {
-    let client = null;
-    try { if (typeof db !== "undefined" && db && db.functions) client = db; } catch (_) {}
-    if (!client) throw new Error("The shared translation cache is not ready. Please refresh and try again.");
-    const {data,error} = await client.functions.invoke("zc-translate",{body});
-    if (error) throw error;
-    if (!data || data.error) throw new Error(data && data.error || "The shared translation cache returned an invalid response.");
-    return data;
-  }
-  function splitGoogleText(value,maxBytes) {
-    const chunks = [];
-    const encoder = new TextEncoder();
-    let remaining = String(value || "");
-    while (encoder.encode(remaining).length > maxBytes) {
-      const characters = Array.from(remaining);
-      let bytes = 0, count = 0;
-      for (const character of characters) {
-        const size = encoder.encode(character).length;
-        if (count && bytes + size > maxBytes) break;
-        bytes += size; count++;
-      }
-      let part = characters.slice(0,count).join("");
-      const lastSpace = part.lastIndexOf(" ");
-      if (lastSpace > part.length * 0.45) part = part.slice(0,lastSpace);
-      if (!part) throw new Error("A text block is too large to translate safely.");
-      chunks.push(part);
-      remaining = remaining.slice(part.length).replace(/^\\s+/,"");
+  async function loadLanguagePack(target) {
+    if (target === "en") {
+      activePack = {lang:"en",translations:{}};
+      return activePack;
     }
-    if (remaining) chunks.push(remaining);
-    return chunks;
-  }
-  async function translateWithGoogleInBrowser(target,text,source) {
-    const chunks = splitGoogleText(text,430);
-    const translated = [];
-    for (const piece of chunks) {
-      const params = new URLSearchParams({
-        client:"gtx",
-        sl:source || "auto",
-        tl:target,
-        dt:"t",
-        q:piece
-      });
-      let response;
-      try {
-        response = await fetch("https://translate.googleapis.com/translate_a/single?" + params.toString(),{
-          method:"GET",
-          headers:{Accept:"application/json"},
-          credentials:"omit",
-          cache:"no-store",
-          signal:AbortSignal.timeout(9000)
-        });
-      } catch (error) {
-        throw new Error("Google Translate could not be reached. Check your connection and try again.");
+    if (activePack.lang === target && activePack.translations && Object.keys(activePack.translations).length) return activePack;
+    const storageKey = "zc-language-pack:" + target + ":" + PACK_VERSION;
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.language === target && parsed.version === 1 && parsed.translations && typeof parsed.translations === "object") {
+          activePack = {lang:target,translations:parsed.translations};
+          return activePack;
+        }
       }
-      if (response.status === 429) {
-        throw new Error("Google is temporarily limiting translation requests. Please wait a moment and retry.");
-      }
-      if (!response.ok) throw new Error("Google Translate returned HTTP " + response.status + ".");
-      const payload = await response.json();
-      const parts = Array.isArray(payload) && Array.isArray(payload[0]) ? payload[0] : [];
-      const value = parts.map(part => Array.isArray(part) ? String(part[0] || "") : "").join("").trim();
-      if (!value) throw new Error("Google Translate returned an empty result.");
-      translated.push(value);
+    } catch (_) {}
+    const response = await fetch("/js/language-packs/" + encodeURIComponent(target) + ".json", {
+      method:"GET",
+      credentials:"same-origin",
+      cache:"force-cache",
+      headers:{Accept:"application/json"}
+    });
+    if (!response.ok) throw new Error("The saved " + target + " language pack could not be loaded (HTTP " + response.status + ").");
+    const pack = await response.json();
+    if (!pack || pack.language !== target || pack.version !== 1 || !pack.translations || typeof pack.translations !== "object") {
+      throw new Error("The saved language pack is invalid. Please refresh and try again.");
     }
-    return translated.join(" ");
+    activePack = {lang:target,translations:pack.translations};
+    try { localStorage.setItem(storageKey,JSON.stringify(pack)); } catch (_) {}
+    return activePack;
   }
   async function requestSharedTranslation(texts,sourceLang,targetLang) {
-    const allowed = new Set(languages.map(item => item[0]));
-    if (!allowed.has(targetLang)) throw new Error("Unsupported translation language.");
-    if (!Array.isArray(texts) || !texts.length || texts.length > 12) throw new Error("Invalid translation batch.");
-    const source = sourceLang === "autodetect" || !sourceLang ? "auto" : String(sourceLang).toLowerCase();
-    const lookup = await invokeTranslationCache({mode:"lookup",sourceLang:source,targetLang,texts});
-    if (!Array.isArray(lookup.translations) || lookup.translations.length !== texts.length) {
-      throw new Error("The shared translation cache returned an incomplete result.");
-    }
-    const translations = lookup.translations.map((value,index) => value == null ? String(texts[index]) : String(value));
+    await loadLanguagePack(targetLang);
+    const dictionary = activePack.translations || {};
+    const translations = [];
     const failedIndexes = new Set();
-    const entriesToSave = [];
-    const missing = Array.isArray(lookup.missingIndexes) ? lookup.missingIndexes : [];
-    // Translate cache misses one at a time from the visitor's browser. This avoids
-    // the server IP throttling that was causing repeated HTTP 429 responses.
-    for (const rawIndex of missing) {
-      const index = Number(rawIndex);
-      if (!Number.isInteger(index) || index < 0 || index >= texts.length) continue;
-      try {
-        const value = await translateWithGoogleInBrowser(targetLang,String(texts[index]),source);
-        translations[index] = value;
-        entriesToSave.push({
-          sourceLang:source,
-          targetLang,
-          sourceText:String(texts[index]).trim(),
-          translatedText:value
-        });
-      } catch (error) {
+    texts.forEach((value,index) => {
+      const original = String(value == null ? "" : value);
+      const trimmed = original.trim();
+      if (Object.prototype.hasOwnProperty.call(dictionary,trimmed) && typeof dictionary[trimmed] === "string" && dictionary[trimmed]) {
+        const leading = (original.match(/^\\s*/) || [""])[0];
+        const trailing = (original.match(/\\s*$/) || [""])[0];
+        translations[index] = leading + dictionary[trimmed] + trailing;
+      } else {
+        translations[index] = original;
         failedIndexes.add(index);
-        console.warn("ZentraChain browser Google translation failed:",error && error.message || error);
       }
-    }
-    // Save successful new translations for all other visitors. A cache-save failure
-    // must not discard a translation already returned successfully to this visitor.
-    for (let offset=0; offset<entriesToSave.length; offset+=12) {
-      try {
-        await invokeTranslationCache({mode:"save",entries:entriesToSave.slice(offset,offset+12)});
-      } catch (error) {
-        console.warn("ZentraChain shared translation cache save failed:",error && error.message || error);
-      }
-    }
-    return {
-      translations,
-      failedIndexes,
-      cacheHits:Number(lookup.cacheHits || 0)
-    };
+    });
+    return {translations,failedIndexes,cacheHits:0};
   }
   window.zcTranslateBatch = requestSharedTranslation;
   window.zcTranslateText = async function(text,sourceLang,targetLang) {
@@ -265,7 +205,7 @@
     if (!value.trim()) return value;
     if (sourceLang && sourceLang !== "auto" && sourceLang !== "autodetect" && sourceLang === targetLang) return value;
     const result = await requestSharedTranslation([value],sourceLang,targetLang);
-    if (result.failedIndexes.has(0)) throw new Error("Google could not translate this message right now. Please try again.");
+    if (result.failedIndexes.has(0)) throw new Error("This text is not included in the saved language pack yet.");
     return result.translations[0];
   };
 
@@ -327,6 +267,7 @@
     }
     busy = true;
     try {
+      await loadLanguagePack(target);
       const items = collect();
       const unique = [];
       const indexMap = [];
@@ -363,9 +304,6 @@
         appliedCount++;
       });
       const failedCount = translated.failedIndexes.size;
-      if (appliedCount === 0 && failedCount > 0) {
-        throw new Error("The translation provider could not translate any of the page text. Please try again.");
-      }
       activeLanguage = target;
       setControls();
       updateSelectedRows();
@@ -559,11 +497,11 @@
     setControls();
     updateSelectedRows();
     const info = selectedInfo();
-    showStatus(getLanguage() === "en" ? "Applying English…" : "Translating to " + info[1] + "…");
+    showStatus(getLanguage() === "en" ? "Applying English…" : "Loading saved " + info[1] + " language pack…");
     const result = await applyTranslation();
     if (result && result.ok) {
       if (result.failedCount > 0) {
-        showStatus(info[1] + " applied, but " + result.failedCount + " text block(s) could not be translated. Select this language again to retry them.");
+        showStatus(info[1] + " is active. " + result.failedCount + " text block(s) are not included in this offline pack yet.");
         return;
       }
       closePicker();
