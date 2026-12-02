@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "bn",
+  "name": "bn",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "ক্রিপ্টো সম্পদের দাম ওঠানামা করে। আপনি বিনিয়োগ করা অর্থের আংশিক বা সম্পূর্ণ মূল্য হারাতে পারেন।",
+    "Are market prices the same as my account performance?": "বাজারদর কি আমার অ্যাকাউন্টের পারফরম্যান্সের সমান?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "না। বাজারদর তৃতীয় পক্ষের রেফারেন্স তথ্য। আপনার অ্যাকাউন্ট ব্যালেন্স কেবল আপনার অ্যাকাউন্টে রেকর্ড করা লেজার এন্ট্রি থেকে হিসাব করা হয়।",
+    "How are deposits confirmed?": "জমা কীভাবে নিশ্চিত করা হয়?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "প্রতিটি অ্যাকাউন্টের নিজস্ব জমার ঠিকানা রয়েছে। নির্বাচিত সম্পদ ও নেটওয়ার্কের জন্য অ্যাকাউন্টে দেখানো ঠিকানাটিই ব্যবহার করুন। আসা ট্রান্সফার ব্লকচেইনে ট্র্যাক করা হয় এবং প্রয়োজনীয় নেটওয়ার্ক কনফার্মেশন হলে জমা হয়।",
+    "How do withdrawals work?": "উত্তোলন কীভাবে কাজ করে?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "পরিমাণ, নেটওয়ার্ক এবং গন্তব্য ঠিকানা জমা দিন। প্রতিটি অনুরোধ পরীক্ষা করা হয়, তারপর পেমেন্টের ব্লকচেইন ট্রানজ্যাকশন হ্যাশ রেকর্ড করা হয়, যাতে আপনি যেকোনো এক্সপ্লোরারে যাচাই করতে পারেন। পেমেন্টের সময় নেটওয়ার্কের অবস্থার ওপর নির্ভর করে।",
+    "How are profits generated?": "লাভ কীভাবে তৈরি হয়?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain-এর স্বয়ংক্রিয় ট্রেডিং সিস্টেম সারাক্ষণ বাজার পর্যবেক্ষণ করে সুযোগ খোঁজে। প্ল্যানে দেখানো শতাংশ সেই কার্যকলাপের লক্ষ্য, নিশ্চিত ফল নয়। সব ট্রেডিংয়ে ঝুঁকি আছে, মূলধন হারানোর সম্ভাবনাও রয়েছে।",
+    "Does the platform guarantee returns?": "প্ল্যাটফর্ম কি রিটার্নের নিশ্চয়তা দেয়?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "না। ক্রিপ্টোকারেন্সি ট্রেডিং উচ্চ ঝুঁকিপূর্ণ। লাভের নিশ্চয়তা নেই এবং অতীতের ফল ভবিষ্যৎ ফল নির্ধারণ করে না।",
+    "Is exchange trading automated?": "এক্সচেঞ্জ ট্রেডিং কি স্বয়ংক্রিয়?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "এই পোর্টালে বর্তমানে কোনো এক্সচেঞ্জ API সংযুক্ত নেই। বাজারের চার্ট তথ্যের জন্য, এটি ট্রেড সম্পাদন করে না।",
+    "How do I contact support?": "সহায়তার সঙ্গে কীভাবে যোগাযোগ করব?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "কোম্পানির যাচাইকৃত যোগাযোগ মাধ্যমে দেওয়া সহায়তার যোগাযোগ ব্যবহার করুন। অচেনা ওয়ালেট ঠিকানা বা সহায়তা দাবি করা অনাকাঙ্ক্ষিত বার্তায় বিশ্বাস করবেন না।",
+    "Privacy · Terms · Risk Disclosure": "গোপনীয়তা · শর্তাবলি · ঝুঁকি প্রকাশ",
+    "ZentraChain. All rights reserved.": "ZentraChain। সর্বস্বত্ব সংরক্ষিত।",
+    "Service information": "সেবা সংক্রান্ত তথ্য"
+  }
+}

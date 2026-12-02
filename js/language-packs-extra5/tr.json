@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "tr",
+  "name": "tr",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "Kripto varlıklar değişkendir. Yatırdığınız değerin bir kısmını veya tamamını kaybedebilirsiniz.",
+    "Are market prices the same as my account performance?": "Piyasa fiyatları hesabımın performansıyla aynı mı?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "Hayır. Piyasa fiyatları üçüncü taraf referans verileridir. Hesap bakiyeniz yalnızca hesabınıza kaydedilen defter kayıtlarından hesaplanır.",
+    "How are deposits confirmed?": "Para yatırma işlemleri nasıl onaylanır?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "Her hesabın kendine özgü para yatırma adresleri vardır. Seçilen varlık ve ağ için hesabınızda gösterilen adresi kullanın. Gelen transferler blok zincirinde izlenir ve gerekli ağ onaylarından sonra hesaba aktarılır.",
+    "How do withdrawals work?": "Para çekme işlemleri nasıl çalışır?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "Tutarı, ağı ve hedef adresini gönderin. Her talep kontrol edilir ve ödeme sonrasında blok zinciri işlem karması kaydedilir; böylece transferi herhangi bir gezginde kendiniz doğrulayabilirsiniz. Ödeme süresi ağ koşullarına bağlıdır.",
+    "How are profits generated?": "Kârlar nasıl elde edilir?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain, fırsatları izlemek için piyasaları günün her saati takip eden otomatik işlem sistemleri kullanır. Planlarda gösterilen yüzdeler bu etkinliğe dayalı hedeflerdir, garanti edilmiş sonuçlar değildir. Tüm işlemler sermaye kaybı olasılığı dahil risk taşır.",
+    "Does the platform guarantee returns?": "Platform getiriyi garanti ediyor mu?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "Hayır. Kripto para ticareti yüksek risklidir. Kâr garanti edilmez ve geçmiş sonuçlar gelecekteki sonuçları tahmin etmez.",
+    "Is exchange trading automated?": "Borsa işlemleri otomatik mi?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "Şu anda bu portala bağlı bir borsa API'si yoktur. Piyasa grafiği bilgilendirme amaçlıdır ve işlem gerçekleştirmez.",
+    "How do I contact support?": "Destek ekibiyle nasıl iletişim kurabilirim?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "Şirketin doğrulanmış iletişim kanalları aracılığıyla sağlanan destek iletişim bilgilerini kullanın. İstenmeyen cüzdan adreslerine veya destek olduğunu iddia eden mesajlara güvenmeyin.",
+    "Privacy · Terms · Risk Disclosure": "Gizlilik · Şartlar · Risk açıklaması",
+    "ZentraChain. All rights reserved.": "ZentraChain. Tüm hakları saklıdır.",
+    "Service information": "Hizmet bilgileri"
+  }
+}

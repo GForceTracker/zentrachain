@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "sw",
+  "name": "sw",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "Mali za kidijitali zinaweza kubadilika thamani. Unaweza kupoteza sehemu au thamani yote uliyowekeza.",
+    "Are market prices the same as my account performance?": "Je, bei za soko ni sawa na utendaji wa akaunti yangu?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "Hapana. Bei za soko ni data ya marejeleo ya watu wengine. Salio la akaunti yako huhesabiwa kutokana na maingizo ya leja yaliyorekodiwa kwenye akaunti yako pekee.",
+    "How are deposits confirmed?": "Amana zinathibitishwaje?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "Kila akaunti ina anwani zake za kipekee za amana. Tumia kila mara anwani inayoonyeshwa kwenye akaunti yako kwa mali na mtandao uliochaguliwa. Uhamisho unaoingia hufuatiliwa kwenye blockchain na kuwekwa baada ya uthibitisho unaohitajika wa mtandao.",
+    "How do withdrawals work?": "Utoaji wa pesa hufanyaje kazi?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "Tuma kiasi, mtandao na anwani ya lengwa. Kila ombi hukaguliwa, kisha heshi ya muamala wa blockchain hurekodiwa baada ya malipo ili uweze kuthibitisha uhamisho kwenye kichunguzi chochote. Muda wa malipo hutegemea hali ya mtandao.",
+    "How are profits generated?": "Faida huzalishwaje?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain hutumia mifumo ya biashara ya kiotomatiki inayofuatilia masoko saa zote kutafuta fursa. Asilimia zinazoonyeshwa kwenye mipango ni malengo yanayotokana na shughuli hiyo, si matokeo yaliyohakikishwa. Biashara zote zina hatari, ikiwa ni pamoja na uwezekano wa kupoteza mtaji.",
+    "Does the platform guarantee returns?": "Je, jukwaa linahakikisha faida?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "Hapana. Biashara ya sarafu za kidijitali ina hatari kubwa. Hakuna faida inayohakikishwa na matokeo ya zamani hayatabiri matokeo ya baadaye.",
+    "Is exchange trading automated?": "Je, biashara ya kwenye soko la kubadilishana ni ya kiotomatiki?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "Kwa sasa hakuna API ya soko la kubadilishana iliyounganishwa kwenye lango hili. Chati ya soko ni ya taarifa tu na haitekelezi biashara.",
+    "How do I contact support?": "Ninawezaje kuwasiliana na usaidizi?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "Tumia mawasiliano ya usaidizi yaliyotolewa kupitia njia rasmi zilizothibitishwa za kampuni. Usiamini anwani za pochi au ujumbe usioombwa unaodai kuwa usaidizi.",
+    "Privacy · Terms · Risk Disclosure": "Faragha · Masharti · Ufichuzi wa hatari",
+    "ZentraChain. All rights reserved.": "ZentraChain. Haki zote zimehifadhiwa.",
+    "Service information": "Taarifa za huduma"
+  }
+}

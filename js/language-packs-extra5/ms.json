@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "ms",
+  "name": "ms",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "Aset kripto tidak menentu. Anda mungkin kehilangan sebahagian atau seluruh nilai yang anda laburkan.",
+    "Are market prices the same as my account performance?": "Adakah harga pasaran sama dengan prestasi akaun saya?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "Tidak. Harga pasaran ialah data rujukan pihak ketiga. Baki akaun anda dikira hanya daripada entri lejar yang direkodkan untuk akaun anda.",
+    "How are deposits confirmed?": "Bagaimanakah deposit disahkan?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "Setiap akaun mempunyai alamat deposit yang unik. Sentiasa gunakan alamat yang dipaparkan dalam akaun anda untuk aset dan rangkaian yang dipilih. Pemindahan masuk dijejaki pada blockchain dan dikreditkan selepas pengesahan rangkaian yang diperlukan.",
+    "How do withdrawals work?": "Bagaimanakah pengeluaran berfungsi?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "Hantar jumlah, rangkaian dan alamat destinasi. Setiap permintaan diperiksa dan hash transaksi blockchain direkodkan selepas pembayaran supaya anda boleh mengesahkan pemindahan melalui mana-mana peneroka. Masa pembayaran bergantung pada keadaan rangkaian.",
+    "How are profits generated?": "Bagaimanakah keuntungan dijana?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain menggunakan sistem perdagangan automatik yang memantau pasaran sepanjang masa untuk mencari peluang. Peratusan yang dipaparkan pada pelan ialah sasaran berdasarkan aktiviti itu, bukannya hasil yang dijamin. Semua perdagangan mempunyai risiko, termasuk kemungkinan kehilangan modal.",
+    "Does the platform guarantee returns?": "Adakah platform menjamin pulangan?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "Tidak. Perdagangan mata wang kripto berisiko tinggi. Tiada keuntungan dijamin dan keputusan sejarah tidak meramalkan keputusan masa hadapan.",
+    "Is exchange trading automated?": "Adakah perdagangan bursa dilakukan secara automatik?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "Tiada API bursa disambungkan ke portal ini pada masa ini. Carta pasaran adalah untuk maklumat sahaja dan tidak melaksanakan perdagangan.",
+    "How do I contact support?": "Bagaimanakah saya menghubungi sokongan?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "Gunakan hubungan sokongan yang disediakan melalui saluran komunikasi syarikat yang disahkan. Jangan percaya alamat dompet atau mesej yang tidak diminta yang mendakwa sebagai sokongan.",
+    "Privacy · Terms · Risk Disclosure": "Privasi · Terma · Pendedahan risiko",
+    "ZentraChain. All rights reserved.": "ZentraChain. Hak cipta terpelihara.",
+    "Service information": "Maklumat perkhidmatan"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "nl",
+  "name": "nl",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "Digitale activa zijn volatiel. Je kunt een deel of de volledige waarde van je investering verliezen.",
+    "Are market prices the same as my account performance?": "Zijn marktprijzen hetzelfde als de prestaties van mijn account?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "Nee. Marktprijzen zijn referentiegegevens van derden. Je accountsaldo wordt uitsluitend berekend op basis van grootboekboekingen die voor je account zijn vastgelegd.",
+    "How are deposits confirmed?": "Hoe worden stortingen bevestigd?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "Elk account heeft eigen stortingsadressen. Gebruik altijd het adres dat in je account wordt weergegeven voor het geselecteerde activum en netwerk. Inkomende overdrachten worden op de blockchain gevolgd en na de vereiste netwerkbevestigingen bijgeschreven.",
+    "How do withdrawals work?": "Hoe werken opnames?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "Dien het bedrag, netwerk en bestemmingsadres in. Elk verzoek wordt gecontroleerd en na betaling wordt de blockchain-transactiehash vastgelegd, zodat je de overdracht zelf in een explorer kunt controleren. De verwerkingstijd hangt af van de netwerkomstandigheden.",
+    "How are profits generated?": "Hoe worden winsten gegenereerd?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain gebruikt geautomatiseerde handelssystemen die de markten dag en nacht volgen op kansen. De percentages op de plannen zijn doelen op basis van die activiteit, geen gegarandeerde resultaten. Elke handel brengt risico's met zich mee, waaronder mogelijk verlies van kapitaal.",
+    "Does the platform guarantee returns?": "Garandeert het platform rendement?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "Nee. Handelen in cryptocurrency is zeer risicovol. Winst is niet gegarandeerd en resultaten uit het verleden voorspellen geen toekomstige resultaten.",
+    "Is exchange trading automated?": "Wordt beursverkeer automatisch uitgevoerd?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "Er is momenteel geen exchange-API gekoppeld aan dit portaal. De marktgrafiek is informatief en voert geen transacties uit.",
+    "How do I contact support?": "Hoe neem ik contact op met support?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "Gebruik de supportcontactgegevens via de geverifieerde communicatiekanalen van het bedrijf. Vertrouw geen ongevraagde walletadressen of berichten die beweren support te zijn.",
+    "Privacy · Terms · Risk Disclosure": "Privacy · Voorwaarden · Risicodisclaimer",
+    "ZentraChain. All rights reserved.": "ZentraChain. Alle rechten voorbehouden.",
+    "Service information": "Service-informatie"
+  }
+}

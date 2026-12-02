@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "vi",
+  "name": "vi",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "Tài sản tiền mã hóa có biến động. Bạn có thể mất một phần hoặc toàn bộ giá trị đã đầu tư.",
+    "Are market prices the same as my account performance?": "Giá thị trường có giống hiệu suất tài khoản của tôi không?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "Không. Giá thị trường là dữ liệu tham chiếu của bên thứ ba. Số dư tài khoản của bạn chỉ được tính từ các mục sổ cái đã ghi nhận trong tài khoản.",
+    "How are deposits confirmed?": "Tiền nạp được xác nhận như thế nào?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "Mỗi tài khoản có địa chỉ nạp tiền riêng. Luôn sử dụng địa chỉ hiển thị trong tài khoản cho tài sản và mạng đã chọn. Các khoản chuyển đến được theo dõi trên blockchain và được ghi có sau các xác nhận mạng cần thiết.",
+    "How do withdrawals work?": "Việc rút tiền hoạt động ra sao?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "Gửi số tiền, mạng và địa chỉ đích. Mỗi yêu cầu được kiểm tra, sau đó mã băm giao dịch blockchain được ghi lại sau khi thanh toán để bạn có thể tự xác minh trên bất kỳ trình khám phá nào. Thời gian thanh toán phụ thuộc vào điều kiện mạng.",
+    "How are profits generated?": "Lợi nhuận được tạo ra như thế nào?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain sử dụng hệ thống giao dịch tự động theo dõi thị trường suốt ngày đêm để tìm kiếm cơ hội. Tỷ lệ hiển thị trong các gói là mục tiêu dựa trên hoạt động đó, không phải kết quả được đảm bảo. Mọi giao dịch đều có rủi ro, bao gồm khả năng mất vốn.",
+    "Does the platform guarantee returns?": "Nền tảng có đảm bảo lợi nhuận không?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "Không. Giao dịch tiền mã hóa có rủi ro cao. Không có lợi nhuận nào được đảm bảo và kết quả trong quá khứ không dự đoán kết quả tương lai.",
+    "Is exchange trading automated?": "Giao dịch trên sàn có tự động không?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "Hiện chưa có API sàn giao dịch nào được kết nối với cổng này. Biểu đồ thị trường chỉ cung cấp thông tin và không thực hiện giao dịch.",
+    "How do I contact support?": "Làm cách nào để liên hệ bộ phận hỗ trợ?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "Sử dụng thông tin liên hệ hỗ trợ được cung cấp qua kênh liên lạc đã xác minh của công ty. Không tin các địa chỉ ví hoặc tin nhắn không mong muốn tự nhận là bộ phận hỗ trợ.",
+    "Privacy · Terms · Risk Disclosure": "Quyền riêng tư · Điều khoản · Công bố rủi ro",
+    "ZentraChain. All rights reserved.": "ZentraChain. Đã đăng ký bản quyền.",
+    "Service information": "Thông tin dịch vụ"
+  }
+}

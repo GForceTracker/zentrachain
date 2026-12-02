@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "it",
+  "name": "it",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "Le criptovalute sono volatili. Potresti perdere parte o tutto il valore investito.",
+    "Are market prices the same as my account performance?": "I prezzi di mercato corrispondono ai risultati del mio conto?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "No. I prezzi di mercato sono dati di riferimento di terze parti. Il saldo del tuo conto viene calcolato solo dalle voci del registro registrate per il tuo conto.",
+    "How are deposits confirmed?": "Come vengono confermati i depositi?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "Ogni conto dispone di indirizzi di deposito univoci. Usa sempre l’indirizzo visualizzato nel tuo conto per l’asset e la rete selezionati. I trasferimenti in entrata vengono tracciati sulla blockchain e accreditati dopo le conferme di rete richieste.",
+    "How do withdrawals work?": "Come funzionano i prelievi?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "Invia importo, rete e indirizzo di destinazione. Ogni richiesta viene controllata e, dopo il pagamento, viene registrato l’hash della transazione blockchain affinché tu possa verificare il trasferimento su qualsiasi explorer. I tempi dipendono dalle condizioni della rete.",
+    "How are profits generated?": "Come vengono generati i profitti?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain utilizza sistemi di trading automatizzati che monitorano i mercati 24 ore su 24 per individuare opportunità. Le percentuali mostrate nei piani sono obiettivi basati su tale attività, non risultati garantiti. Ogni operazione comporta rischi, inclusa la possibile perdita di capitale.",
+    "Does the platform guarantee returns?": "La piattaforma garantisce rendimenti?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "No. Il trading di criptovalute è ad alto rischio. I profitti non sono garantiti e i risultati storici non prevedono quelli futuri.",
+    "Is exchange trading automated?": "Il trading sugli exchange è automatizzato?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "Attualmente nessuna API di exchange è collegata a questo portale. Il grafico di mercato è informativo e non esegue operazioni.",
+    "How do I contact support?": "Come posso contattare l’assistenza?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "Usa i contatti di assistenza forniti tramite i canali di comunicazione aziendali verificati. Non fidarti di indirizzi di wallet o messaggi non richiesti che dichiarano di essere il supporto.",
+    "Privacy · Terms · Risk Disclosure": "Privacy · Termini · Informativa sui rischi",
+    "ZentraChain. All rights reserved.": "ZentraChain. Tutti i diritti riservati.",
+    "Service information": "Informazioni sul servizio"
+  }
+}

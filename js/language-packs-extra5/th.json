@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "th",
+  "name": "th",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "สินทรัพย์คริปโทมีความผันผวน คุณอาจสูญเสียมูลค่าที่ลงทุนไปบางส่วนหรือทั้งหมด",
+    "Are market prices the same as my account performance?": "ราคาตลาดเหมือนกับผลการดำเนินงานบัญชีของฉันหรือไม่",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "ไม่ใช่ ราคาตลาดเป็นข้อมูลอ้างอิงจากบุคคลที่สาม ยอดบัญชีของคุณคำนวณจากรายการบัญชีที่บันทึกไว้ในบัญชีของคุณเท่านั้น",
+    "How are deposits confirmed?": "เงินฝากได้รับการยืนยันอย่างไร",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "แต่ละบัญชีมีที่อยู่ฝากเงินเฉพาะของตนเอง ใช้ที่อยู่ที่แสดงในบัญชีสำหรับสินทรัพย์และเครือข่ายที่เลือกเสมอ การโอนเงินเข้าจะถูกติดตามบนบล็อกเชนและเพิ่มยอดหลังจากได้รับการยืนยันเครือข่ายตามที่กำหนด",
+    "How do withdrawals work?": "การถอนเงินทำงานอย่างไร",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "ส่งจำนวนเงิน เครือข่าย และที่อยู่ปลายทาง แต่ละคำขอจะถูกตรวจสอบ และบันทึกแฮชธุรกรรมบล็อกเชนหลังการชำระเงิน เพื่อให้คุณตรวจสอบได้ด้วยตนเองในตัวสำรวจใดก็ได้ ระยะเวลาการจ่ายขึ้นอยู่กับสภาพเครือข่าย",
+    "How are profits generated?": "กำไรเกิดขึ้นได้อย่างไร",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain ใช้ระบบซื้อขายอัตโนมัติที่ติดตามตลาดตลอดเวลาเพื่อค้นหาโอกาส เปอร์เซ็นต์ที่แสดงในแผนเป็นเป้าหมายตามกิจกรรมดังกล่าว ไม่ใช่ผลลัพธ์ที่รับประกัน การซื้อขายทุกประเภทมีความเสี่ยง รวมถึงความเป็นไปได้ที่จะสูญเสียเงินทุน",
+    "Does the platform guarantee returns?": "แพลตฟอร์มรับประกันผลตอบแทนหรือไม่",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "ไม่ใช่ การซื้อขายคริปโทเคอร์เรนซีมีความเสี่ยงสูง ไม่มีการรับประกันกำไร และผลลัพธ์ในอดีตไม่สามารถทำนายผลลัพธ์ในอนาคตได้",
+    "Is exchange trading automated?": "การซื้อขายผ่านตลาดแลกเปลี่ยนเป็นแบบอัตโนมัติหรือไม่",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "ขณะนี้ยังไม่มี API ของตลาดแลกเปลี่ยนเชื่อมต่อกับพอร์ทัลนี้ แผนภูมิตลาดมีไว้เพื่อให้ข้อมูลและไม่ได้ดำเนินการซื้อขาย",
+    "How do I contact support?": "ฉันจะติดต่อฝ่ายสนับสนุนได้อย่างไร",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "ใช้ช่องทางติดต่อฝ่ายสนับสนุนที่บริษัทให้ไว้ผ่านช่องทางการสื่อสารที่ผ่านการยืนยัน อย่าเชื่อถือที่อยู่กระเป๋าเงินหรือข้อความที่ไม่ได้ร้องขอซึ่งอ้างว่าเป็นฝ่ายสนับสนุน",
+    "Privacy · Terms · Risk Disclosure": "ความเป็นส่วนตัว · ข้อกำหนด · การเปิดเผยความเสี่ยง",
+    "ZentraChain. All rights reserved.": "ZentraChain สงวนลิขสิทธิ์",
+    "Service information": "ข้อมูลบริการ"
+  }
+}

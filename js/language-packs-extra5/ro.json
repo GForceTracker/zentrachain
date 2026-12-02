@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "ro",
+  "name": "ro",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "Activele cripto sunt volatile. Puteți pierde o parte sau toată valoarea investită.",
+    "Are market prices the same as my account performance?": "Prețurile pieței sunt identice cu performanța contului meu?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "Nu. Prețurile pieței sunt date de referință ale terților. Soldul contului este calculat numai pe baza înregistrărilor din registrul contului.",
+    "How are deposits confirmed?": "Cum sunt confirmate depunerile?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "Fiecare cont are adrese de depunere unice. Folosiți întotdeauna adresa afișată în cont pentru activul și rețeaua selectate. Transferurile primite sunt urmărite pe blockchain și creditate după confirmările de rețea necesare.",
+    "How do withdrawals work?": "Cum funcționează retragerile?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "Trimiteți suma, rețeaua și adresa de destinație. Fiecare solicitare este verificată, iar după plată este înregistrat hash-ul tranzacției blockchain, astfel încât să puteți verifica transferul în orice explorator. Timpul plății depinde de condițiile rețelei.",
+    "How are profits generated?": "Cum sunt generate profiturile?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain utilizează sisteme automate de tranzacționare care monitorizează piețele non-stop pentru oportunități. Procentele afișate în planuri sunt obiective bazate pe această activitate, nu rezultate garantate. Orice tranzacționare implică riscuri, inclusiv posibilitatea pierderii capitalului.",
+    "Does the platform guarantee returns?": "Platforma garantează randamente?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "Nu. Tranzacționarea criptomonedelor are risc ridicat. Nu există profituri garantate, iar rezultatele istorice nu prevăd rezultatele viitoare.",
+    "Is exchange trading automated?": "Tranzacționarea pe exchange este automatizată?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "În prezent, nu este conectat niciun API de exchange la acest portal. Graficul pieței este informativ și nu execută tranzacții.",
+    "How do I contact support?": "Cum contactez asistența?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "Folosiți contactul de asistență furnizat prin canalul de comunicare verificat al companiei. Nu aveți încredere în adrese de portofel nesolicitate sau în mesaje care pretind că sunt de la asistență.",
+    "Privacy · Terms · Risk Disclosure": "Confidențialitate · Termeni · Declarație privind riscurile",
+    "ZentraChain. All rights reserved.": "ZentraChain. Toate drepturile rezervate.",
+    "Service information": "Informații despre serviciu"
+  }
+}

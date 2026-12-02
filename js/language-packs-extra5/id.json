@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "id",
+  "name": "id",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "Aset kripto bersifat volatil. Anda dapat kehilangan sebagian atau seluruh nilai yang Anda investasikan.",
+    "Are market prices the same as my account performance?": "Apakah harga pasar sama dengan kinerja akun saya?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "Tidak. Harga pasar adalah data referensi pihak ketiga. Saldo akun Anda dihitung hanya dari entri buku besar yang tercatat pada akun Anda.",
+    "How are deposits confirmed?": "Bagaimana deposit dikonfirmasi?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "Setiap akun memiliki alamat deposit unik. Selalu gunakan alamat yang ditampilkan di akun untuk aset dan jaringan yang dipilih. Transfer masuk dilacak di blockchain dan dikreditkan setelah konfirmasi jaringan yang diperlukan.",
+    "How do withdrawals work?": "Bagaimana penarikan bekerja?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "Kirim jumlah, jaringan, dan alamat tujuan. Setiap permintaan diperiksa, lalu hash transaksi blockchain dicatat setelah pembayaran agar Anda dapat memverifikasi transfer melalui penjelajah mana pun. Waktu pembayaran bergantung pada kondisi jaringan.",
+    "How are profits generated?": "Bagaimana keuntungan dihasilkan?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain menjalankan sistem perdagangan otomatis yang memantau pasar sepanjang waktu untuk mencari peluang. Persentase pada paket adalah target berdasarkan aktivitas tersebut, bukan hasil yang dijamin. Semua perdagangan mengandung risiko, termasuk kemungkinan kehilangan modal.",
+    "Does the platform guarantee returns?": "Apakah platform menjamin imbal hasil?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "Tidak. Perdagangan mata uang kripto berisiko tinggi. Tidak ada keuntungan yang dijamin dan hasil historis tidak memprediksi hasil di masa depan.",
+    "Is exchange trading automated?": "Apakah perdagangan bursa dilakukan secara otomatis?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "Saat ini tidak ada API bursa yang terhubung ke portal ini. Grafik pasar hanya bersifat informatif dan tidak mengeksekusi perdagangan.",
+    "How do I contact support?": "Bagaimana cara menghubungi dukungan?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "Gunakan kontak dukungan yang disediakan melalui saluran komunikasi perusahaan yang terverifikasi. Jangan percaya alamat dompet atau pesan tak diminta yang mengaku sebagai dukungan.",
+    "Privacy · Terms · Risk Disclosure": "Privasi · Ketentuan · Pengungkapan risiko",
+    "ZentraChain. All rights reserved.": "ZentraChain. Hak cipta dilindungi.",
+    "Service information": "Informasi layanan"
+  }
+}

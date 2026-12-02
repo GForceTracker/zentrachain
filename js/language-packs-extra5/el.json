@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "el",
+  "name": "el",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "Τα κρυπτονομίσματα είναι ευμετάβλητα. Μπορεί να χάσετε μέρος ή όλη την αξία που επενδύσατε.",
+    "Are market prices the same as my account performance?": "Είναι οι τιμές αγοράς ίδιες με την απόδοση του λογαριασμού μου;",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "Όχι. Οι τιμές αγοράς είναι δεδομένα αναφοράς τρίτων. Το υπόλοιπο του λογαριασμού σας υπολογίζεται μόνο από τις εγγραφές καθολικού που έχουν καταχωρηθεί στον λογαριασμό σας.",
+    "How are deposits confirmed?": "Πώς επιβεβαιώνονται οι καταθέσεις;",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "Κάθε λογαριασμός έχει τις δικές του μοναδικές διευθύνσεις κατάθεσης. Χρησιμοποιείτε πάντα τη διεύθυνση που εμφανίζεται στον λογαριασμό σας για το επιλεγμένο περιουσιακό στοιχείο και δίκτυο. Οι εισερχόμενες μεταφορές παρακολουθούνται στο blockchain και πιστώνονται μετά τις απαιτούμενες επιβεβαιώσεις δικτύου.",
+    "How do withdrawals work?": "Πώς λειτουργούν οι αναλήψεις;",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "Υποβάλετε το ποσό, το δίκτυο και τη διεύθυνση προορισμού. Κάθε αίτημα ελέγχεται και, μετά την πληρωμή, καταγράφεται το hash της συναλλαγής blockchain ώστε να μπορείτε να επαληθεύσετε τη μεταφορά σε οποιονδήποτε explorer. Ο χρόνος πληρωμής εξαρτάται από τις συνθήκες του δικτύου.",
+    "How are profits generated?": "Πώς δημιουργούνται τα κέρδη;",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "Η ZentraChain χρησιμοποιεί αυτοματοποιημένα συστήματα συναλλαγών που παρακολουθούν τις αγορές όλο το εικοσιτετράωρο για ευκαιρίες. Τα ποσοστά στα προγράμματα είναι στόχοι βάσει αυτής της δραστηριότητας και όχι εγγυημένα αποτελέσματα. Κάθε συναλλαγή ενέχει κινδύνους, συμπεριλαμβανομένης της πιθανής απώλειας κεφαλαίου.",
+    "Does the platform guarantee returns?": "Εγγυάται η πλατφόρμα αποδόσεις;",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "Όχι. Η διαπραγμάτευση κρυπτονομισμάτων είναι υψηλού κινδύνου. Δεν υπάρχουν εγγυημένα κέρδη και τα ιστορικά αποτελέσματα δεν προβλέπουν τα μελλοντικά.",
+    "Is exchange trading automated?": "Είναι αυτοματοποιημένες οι συναλλαγές ανταλλακτηρίου;",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "Δεν υπάρχει προς το παρόν API ανταλλακτηρίου συνδεδεμένο σε αυτήν την πύλη. Το γράφημα αγοράς είναι ενημερωτικό και δεν εκτελεί συναλλαγές.",
+    "How do I contact support?": "Πώς μπορώ να επικοινωνήσω με την υποστήριξη;",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "Χρησιμοποιήστε τα στοιχεία υποστήριξης που παρέχονται από τα επαληθευμένα κανάλια επικοινωνίας της εταιρείας. Μην εμπιστεύεστε ανεπιθύμητες διευθύνσεις πορτοφολιών ή μηνύματα που προσποιούνται ότι είναι υποστήριξη.",
+    "Privacy · Terms · Risk Disclosure": "Απόρρητο · Όροι · Γνωστοποίηση κινδύνων",
+    "ZentraChain. All rights reserved.": "ZentraChain. Με την επιφύλαξη παντός δικαιώματος.",
+    "Service information": "Πληροφορίες υπηρεσίας"
+  }
+}

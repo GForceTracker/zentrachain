@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "cs",
+  "name": "cs",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "Kryptoaktiva jsou volatilní. Můžete ztratit část nebo celou hodnotu investovaných prostředků.",
+    "Are market prices the same as my account performance?": "Jsou tržní ceny stejné jako výkonnost mého účtu?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "Ne. Tržní ceny jsou referenční data třetích stran. Zůstatek účtu se vypočítává pouze z účetních položek zaznamenaných pro váš účet.",
+    "How are deposits confirmed?": "Jak se potvrzují vklady?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "Každý účet má vlastní jedinečné adresy pro vklad. Vždy používejte adresu zobrazenou ve vašem účtu pro vybrané aktivum a síť. Příchozí převody se sledují na blockchainu a připisují se po požadovaných potvrzeních sítě.",
+    "How do withdrawals work?": "Jak fungují výběry?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "Odešlete částku, síť a cílovou adresu. Každý požadavek se zkontroluje a po platbě se zaznamená hash blockchainové transakce, abyste mohli převod ověřit v libovolném průzkumníku. Doba platby závisí na podmínkách sítě.",
+    "How are profits generated?": "Jak se vytvářejí zisky?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain používá automatizované obchodní systémy, které nepřetržitě sledují trhy a hledají příležitosti. Procenta uvedená v plánech jsou cíle založené na této činnosti, nikoli zaručené výsledky. Každé obchodování zahrnuje riziko včetně možné ztráty kapitálu.",
+    "Does the platform guarantee returns?": "Zaručuje platforma výnosy?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "Ne. Obchodování s kryptoměnami je vysoce rizikové. Zisk není zaručen a historické výsledky nepředpovídají budoucí výsledky.",
+    "Is exchange trading automated?": "Je obchodování na burze automatizované?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "K tomuto portálu není v současné době připojeno žádné API burzy. Tržní graf je informativní a neprovádí obchody.",
+    "How do I contact support?": "Jak kontaktuji podporu?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "Použijte kontakty podpory poskytnuté prostřednictvím ověřených komunikačních kanálů společnosti. Nevěřte nevyžádaným adresám peněženek ani zprávám, které se vydávají za podporu.",
+    "Privacy · Terms · Risk Disclosure": "Soukromí · Podmínky · Upozornění na rizika",
+    "ZentraChain. All rights reserved.": "ZentraChain. Všechna práva vyhrazena.",
+    "Service information": "Informace o službě"
+  }
+}

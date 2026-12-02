@@ -4,7 +4,7 @@
 
   const STORAGE_KEY = "zc-language-choice";
   const CACHE_KEY = "zc-language-translation-cache-offline-v1";
-  const PACK_VERSION = "offline-pack-v5";
+  const PACK_VERSION = "offline-pack-v6";
   let activePack = {lang:"en",translations:{}};
   const languages = [
     ["en","English","🇬🇧"],["zh","Chinese (Simplified)","🇨🇳"],["hi","Hindi","🇮🇳"],["es","Spanish","🇪🇸"],["ar","Arabic","🇸🇦"],
@@ -177,7 +177,8 @@
       {folder:"language-packs-extra",label:"landing-page"},
       {folder:"language-packs-extra2",label:"account"},
       {folder:"language-packs-extra3",label:"admin"},
-      {folder:"language-packs-extra4",label:"community"}
+      {folder:"language-packs-extra4",label:"community"},
+      {folder:"language-packs-extra5",label:"faq"}
     ];
     const loadedPacks = await Promise.all(layers.map(async layer => {
       let response;

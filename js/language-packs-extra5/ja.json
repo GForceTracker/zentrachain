@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "ja",
+  "name": "ja",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "暗号資産の価格は変動します。投資した金額の一部または全部を失う可能性があります。",
+    "Are market prices the same as my account performance?": "市場価格は自分の口座実績と同じですか？",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "いいえ。市場価格は第三者の参考データです。口座残高は、口座に記録された台帳項目だけに基づいて計算されます。",
+    "How are deposits confirmed?": "入金はどのように確認されますか？",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "各アカウントには固有の入金アドレスがあります。選択した資産とネットワークについて、必ずアカウントに表示されるアドレスを使用してください。入金はブロックチェーンで追跡され、必要なネットワーク承認後に反映されます。",
+    "How do withdrawals work?": "出金はどのように行われますか？",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "金額、ネットワーク、送金先アドレスを送信してください。各リクエストを確認し、支払い後にブロックチェーン取引ハッシュを記録するため、任意のエクスプローラーで送金を確認できます。支払い時間はネットワーク状況によって異なります。",
+    "How are profits generated?": "利益はどのように発生しますか？",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChainは自動取引システムを使用し、機会を探して市場を24時間監視します。プランに表示される割合はその活動に基づく目標であり、保証された結果ではありません。すべての取引にはリスクがあり、元本を失う可能性もあります。",
+    "Does the platform guarantee returns?": "プラットフォームは収益を保証しますか？",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "いいえ。暗号資産取引には高いリスクがあります。利益は保証されず、過去の結果は将来の結果を予測しません。",
+    "Is exchange trading automated?": "取引所での取引は自動化されていますか？",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "現在、このポータルには取引所APIは接続されていません。市場チャートは情報提供のみを目的としており、取引を実行しません。",
+    "How do I contact support?": "サポートにはどう連絡すればよいですか？",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "会社の確認済み連絡チャネルから提供されたサポート連絡先を使用してください。突然送られてくるウォレットアドレスやサポートを名乗るメッセージを信用しないでください。",
+    "Privacy · Terms · Risk Disclosure": "プライバシー · 利用規約 · リスク開示",
+    "ZentraChain. All rights reserved.": "ZentraChain。全著作権所有。",
+    "Service information": "サービス情報"
+  }
+}

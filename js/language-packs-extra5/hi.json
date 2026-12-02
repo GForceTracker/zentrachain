@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "hi",
+  "name": "hi",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "क्रिप्टो एसेट की कीमतों में उतार-चढ़ाव होता है। आप अपनी लगाई गई राशि का कुछ या पूरा मूल्य खो सकते हैं।",
+    "Are market prices the same as my account performance?": "क्या बाज़ार कीमतें मेरे खाते के प्रदर्शन जैसी हैं?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "नहीं। बाज़ार कीमतें तीसरे पक्ष का संदर्भ डेटा हैं। आपका खाता बैलेंस केवल आपके खाते में दर्ज लेजर प्रविष्टियों से गणना किया जाता है।",
+    "How are deposits confirmed?": "जमा की पुष्टि कैसे होती है?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "हर खाते का अपना अलग जमा पता होता है। चुनी गई एसेट और नेटवर्क के लिए अपने खाते में दिखाया गया पता ही इस्तेमाल करें। आने वाले ट्रांसफ़र ब्लॉकचेन पर ट्रैक होते हैं और आवश्यक नेटवर्क पुष्टियों के बाद जमा होते हैं।",
+    "How do withdrawals work?": "निकासी कैसे काम करती है?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "राशि, नेटवर्क और प्राप्तकर्ता पता भेजें। हर अनुरोध की जाँच होती है, फिर भुगतान के साथ उसका ब्लॉकचेन ट्रांज़ैक्शन हैश दर्ज किया जाता है ताकि आप किसी भी एक्सप्लोरर पर स्वयं सत्यापित कर सकें। भुगतान का समय नेटवर्क पर निर्भर करता है।",
+    "How are profits generated?": "लाभ कैसे उत्पन्न होता है?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain के स्वचालित ट्रेडिंग सिस्टम अवसरों के लिए चौबीसों घंटे बाज़ार की निगरानी करते हैं। योजनाओं पर दिखाए गए प्रतिशत इस गतिविधि के लक्ष्य हैं, गारंटीकृत परिणाम नहीं। सभी ट्रेडिंग में जोखिम है और पूँजी का नुकसान भी हो सकता है।",
+    "Does the platform guarantee returns?": "क्या प्लेटफ़ॉर्म रिटर्न की गारंटी देता है?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "नहीं। क्रिप्टोकरेंसी ट्रेडिंग उच्च जोखिम वाली है। लाभ की कोई गारंटी नहीं है और पुराने परिणाम भविष्य का अनुमान नहीं देते।",
+    "Is exchange trading automated?": "क्या एक्सचेंज ट्रेडिंग स्वचालित है?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "इस पोर्टल से अभी कोई एक्सचेंज API जुड़ा नहीं है। बाज़ार का चार्ट केवल जानकारी देता है और ट्रेड निष्पादित नहीं करता।",
+    "How do I contact support?": "मैं सहायता से कैसे संपर्क करूँ?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "अपनी सत्यापित कंपनी संचार सेवा से मिले सहायता संपर्क का उपयोग करें। अनजान वॉलेट पते या सहायता होने का दावा करने वाले संदेशों पर भरोसा न करें।",
+    "Privacy · Terms · Risk Disclosure": "गोपनीयता · शर्तें · जोखिम प्रकटीकरण",
+    "ZentraChain. All rights reserved.": "ZentraChain। सर्वाधिकार सुरक्षित।",
+    "Service information": "सेवा संबंधी जानकारी"
+  }
+}
