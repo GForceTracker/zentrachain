@@ -8855,6 +8855,7 @@ window.zcLeaveCommunityChat=async function(){
 };
 window.zcCommunityPendingOpen=false;
 window.zcCommunityAfterAuth=async function(){if(window.zcCommunityPendingOpen){window.zcCommunityPendingOpen=false;await window.zcOpenCommunityChat()}};
+applyCommunityGroupEnabled(false);
 refreshCommunityGroupFlag();
 setInterval(refreshCommunityGroupFlag,30000);
 })();
