@@ -1267,6 +1267,44 @@ html body .modal-head .brand{white-space:nowrap!important;min-width:0!important}
  }
 }
 </style>
+<style id="zc-forgot-password-link-style">
+#auth-modal #auth-form #auth-forgot:not(.hidden){
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:flex-end!important;
+ justify-self:end!important;
+ align-self:end!important;
+ width:auto!important;
+ min-width:0!important;
+ max-width:100%!important;
+ min-height:32px!important;
+ margin:-7px 0 -5px auto!important;
+ padding:6px 0!important;
+ border:0!important;
+ border-radius:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
+ color:var(--mint)!important;
+ font-size:13px!important;
+ font-weight:750!important;
+ line-height:1.4!important;
+ text-align:right!important;
+ text-decoration:none!important;
+ white-space:nowrap!important;
+ cursor:pointer;
+ transition:color .16s ease,opacity .16s ease;
+}
+#auth-modal #auth-form #auth-forgot:not(.hidden):hover{
+ color:var(--green)!important;
+ text-decoration:underline!important;
+ text-underline-offset:3px;
+}
+#auth-modal #auth-form #auth-forgot:focus-visible{
+ outline:2px solid var(--mint);
+ outline-offset:3px;
+ border-radius:4px;
+}
+</style>
 <style id="zc-otp-six-digit-style">
 .zc-otp-email-heading{margin:0 0 16px;padding:13px 15px;border:1px solid rgba(128,140,155,.28);border-radius:13px;background:rgba(128,140,155,.07);text-align:center;overflow-wrap:anywhere}
 .zc-otp-email-caption{display:block;margin-bottom:5px;font-size:10px;font-weight:800;letter-spacing:.12em;opacity:.68}
@@ -1676,12 +1714,12 @@ html body .modal-head .brand{white-space:nowrap!important;min-width:0!important}
 </footer>
 </div>
 <div id="application" class="hidden"><div class="app"><div id="drawer-scrim" class="drawer-scrim" onclick="closeDrawer()"></div><aside class="side" id="app-drawer"><button type="button" class="zc-drawer-close" aria-label="Close navigation" onclick="closeDrawer()">×</button><div class="brand"><div class="logo zc-brand-mark"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true" focusable="false"><defs><linearGradient id="zcLogoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--mint)"/><stop offset=".48" style="stop-color:var(--green)"/><stop offset="1" style="stop-color:var(--green)"/></linearGradient></defs><path d="M20 2.8 35.2 11.4v17.2L20 37.2 4.8 28.6V11.4L20 2.8Z" fill="none" stroke="url(#zcLogoGrad)" stroke-width="2.2"/><path d="M12 13.1h16L15.4 26.9H28" fill="none" stroke="url(#zcLogoGrad)" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.1" cy="13.1" r="2.1" style="fill:var(--mint)"/><circle cx="12" cy="26.9" r="2.1" style="fill:var(--green)"/></svg></div>ZENTRACHAIN</div><nav class="side-nav" id="side-nav"><button type="button" data-page="public-home" onclick="zcGoLanding()" aria-label="Public Home"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="house"></i></span>Home</button><button class="active" data-page="overview" onclick="navigate('overview')" aria-label="Dashboard"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="layout-dashboard"></i></span>Dashboard</button><button type="button" data-page="tap-earn" id="zc-tap-earn-nav" class="hidden" onclick="zcOpenTapEarnPage()" aria-label="Tap To Earn"><span>⚡</span>Tap To Earn</button><button data-page="deposits" onclick="navigate('deposits')"><span>↓</span>Deposits</button><button data-page="withdrawals" onclick="navigate('withdrawals')"><span>↑</span>Withdraw</button><button id="plans-nav" data-page="plans" onclick="navigate('plans')"><span>◈</span>Trading Plans</button><button data-page="calculator" onclick="navigate('calculator')"><span>∑</span>Calculator</button><button data-page="markets" onclick="navigate('markets')"><span>⌁</span>Markets</button><button data-page="investments" onclick="navigate('investments')"><span>◎</span>Active Plan</button><button data-page="activity" onclick="navigate('activity')"><span>▤</span>Transaction History</button><button type="button" data-page="referrals" id="zc-referrals-nav" onclick="zcOpenReferrals()" aria-label="Referrals"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="users"></i></span>Referrals</button><button type="button" id="zc-community-nav" class="zc-community-nav-link hidden" onclick="zcOpenCommunityChat()" aria-label="Open group chat"><span class="zc-community-nav-icon" aria-hidden="true"><i data-lucide="messages-square"></i></span><span>Group Chat</span><i class="zc-community-nav-pulse" aria-hidden="true"></i></button><button data-page="admin" id="admin-nav" class="hidden" onclick="navigate('admin')"><span>⚙</span>Admin</button><button type="button" data-page="support" onclick="zcOpenSupportPage()" aria-label="Customer support"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="headset"></i></span>Customer Support</button></nav><div class="side-foot">Secure account portal<br><span class="green">●</span> Session protected by Supabase</div></aside><div class="main"><header class="appbar"><div class="appbar-left"><button class="btn menu-trigger" aria-label="Open navigation" onclick="toggleDrawer()">☰</button><div><b id="hello">Welcome</b><div class="muted" style="font-size:11px" id="email-label"></div></div></div><div class="appbar-actions"><button type="button" class="btn alert-trigger zc-bell-trigger" aria-label="Notifications" title="Notifications" onclick="openAlerts()" aria-haspopup="dialog" aria-controls="transaction-modal"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="alert-count" class="alert-count hidden">0</span></button><span id="role-label" class="admin-tag hidden">ADMIN</span><div class="zc-user-menu-wrap" id="zc-user-menu"><button type="button" class="zc-user-menu-trigger" id="zc-user-menu-trigger" aria-label="Profile menu" aria-haspopup="true" aria-expanded="false" onclick="zcToggleUserMenu()"><span class="zc-avatar-circle" aria-hidden="true"><svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.2"></circle><path d="M4.7 20c.3-3.5 3.1-6.1 7.3-6.1s7 2.6 7.3 6.1"></path></svg></span><span class="zc-user-menu-chevron" aria-hidden="true"></span></button><div class="zc-user-menu-panel hidden" id="zc-user-menu-panel" role="menu"><div class="zc-user-menu-identity"><b id="zc-user-menu-name">Account</b><small id="zc-user-menu-email"></small></div><button type="button" class="zc-user-menu-logout" role="menuitem" style="color:var(--mint)" onclick="zcCloseUserMenu();navigate('profile')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.66.29 1.1.87 1.51 1H21a2 2 0 1 1 0 4h-.09c-.64.13-1.22.55-1.51 1Z"/></svg><span>Settings</span></button><button type="button" class="zc-user-menu-logout" role="menuitem" onclick="zcCloseUserMenu();signOut()"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4.8A1.8 1.8 0 0 0 3 4.8v10.4A1.8 1.8 0 0 0 4.8 17H8"/><path d="M11 6.5 14.5 10 11 13.5M6.5 10h8"/></svg><span>Logout</span></button></div></div></div></header><main class="content" id="app-content"></main></div></div></div>
-<div id="auth-modal" class="modal-bg hidden"><div class="modal"><div class="modal-head"><div class="brand"><div class="logo zc-brand-mark"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true" focusable="false"><defs><linearGradient id="zcLogoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--mint)"/><stop offset=".48" style="stop-color:var(--green)"/><stop offset="1" style="stop-color:var(--green)"/></linearGradient></defs><path d="M20 2.8 35.2 11.4v17.2L20 37.2 4.8 28.6V11.4L20 2.8Z" fill="none" stroke="url(#zcLogoGrad)" stroke-width="2.2"/><path d="M12 13.1h16L15.4 26.9H28" fill="none" stroke="url(#zcLogoGrad)" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.1" cy="13.1" r="2.1" style="fill:var(--mint)"/><circle cx="12" cy="26.9" r="2.1" style="fill:var(--green)"/></svg></div><span id="auth-title">Welcome back</span></div><button class="x" onclick="hideAuth()">×</button></div><div id="auth-message" class="notice hidden" style="margin-bottom:14px"></div><form class="form" id="auth-form" autocomplete="on" method="post" onsubmit="submitAuth(event)"><div class="field hidden" id="name-field"><label for="auth-name">Full name</label><input id="auth-name" name="name" type="text" autocomplete="name" autocapitalize="words" placeholder="Your full name"></div><div class="field" id="auth-email-field"><label for="auth-email">Email address</label><input id="auth-email" name="username" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" required placeholder="you@example.com"></div><div class="field" id="auth-password-field"><label for="auth-password">Password</label><div class="zc-pass-wrap"><input id="auth-password" name="password" type="password" minlength="8" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="At least 8 characters"><button type="button" class="zc-pass-eye" onclick="zcTogglePassword()" aria-label="Show password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div class="field hidden" id="auth-otp-field">
+<div id="auth-modal" class="modal-bg hidden"><div class="modal"><div class="modal-head"><div class="brand"><div class="logo zc-brand-mark"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true" focusable="false"><defs><linearGradient id="zcLogoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--mint)"/><stop offset=".48" style="stop-color:var(--green)"/><stop offset="1" style="stop-color:var(--green)"/></linearGradient></defs><path d="M20 2.8 35.2 11.4v17.2L20 37.2 4.8 28.6V11.4L20 2.8Z" fill="none" stroke="url(#zcLogoGrad)" stroke-width="2.2"/><path d="M12 13.1h16L15.4 26.9H28" fill="none" stroke="url(#zcLogoGrad)" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.1" cy="13.1" r="2.1" style="fill:var(--mint)"/><circle cx="12" cy="26.9" r="2.1" style="fill:var(--green)"/></svg></div><span id="auth-title">Welcome back</span></div><button class="x" onclick="hideAuth()">×</button></div><div id="auth-message" class="notice hidden" style="margin-bottom:14px"></div><form class="form" id="auth-form" autocomplete="on" method="post" onsubmit="submitAuth(event)"><div class="field hidden" id="name-field"><label for="auth-name">Full name</label><input id="auth-name" name="name" type="text" autocomplete="name" autocapitalize="words" placeholder="Your full name"></div><div class="field" id="auth-email-field"><label for="auth-email">Email address</label><input id="auth-email" name="username" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" required placeholder="you@example.com"></div><div class="field" id="auth-password-field"><label id="auth-password-label" for="auth-password">Password</label><div class="zc-pass-wrap"><input id="auth-password" name="password" type="password" minlength="8" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="At least 8 characters"><button type="button" class="zc-pass-eye" onclick="zcTogglePassword()" aria-label="Show password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><button class="zc-auth-forgot-link hidden" type="button" id="auth-forgot" onclick="startForgotPassword()">Forgot password?</button><div class="field hidden" id="auth-confirm-password-field"><label for="auth-confirm-password">Confirm new password</label><input id="auth-confirm-password" name="new-password-confirm" type="password" minlength="8" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Enter your new password"></div><div class="field hidden" id="auth-otp-field">
   <div class="zc-otp-email-heading" aria-live="polite">
-    <span class="zc-otp-email-caption">VERIFICATION CODE SENT TO</span>
+    <span class="zc-otp-email-caption" id="auth-otp-caption">VERIFICATION CODE SENT TO</span>
     <strong class="zc-otp-email-address" id="auth-otp-email-label"></strong>
   </div>
-  <label class="zc-otp-label">Enter your 6-digit verification code</label>
+  <label class="zc-otp-label" id="auth-otp-instruction">Enter your 6-digit verification code</label>
   <div class="zc-otp-boxes" id="auth-otp-boxes" role="group" aria-label="Six-digit email verification code">
     <input class="zc-otp-box" data-otp-index="0" type="text" inputmode="numeric" autocomplete="one-time-code" autocorrect="off" spellcheck="false" maxlength="6" aria-label="Verification digit 1" oninput="zcOtpInput(this)" onkeydown="zcOtpKeydown(this,event)" onpaste="zcOtpPaste(event,this)" onfocus="this.select()">
     <input class="zc-otp-box" data-otp-index="1" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" aria-label="Verification digit 2" oninput="zcOtpInput(this)" onkeydown="zcOtpKeydown(this,event)" onpaste="zcOtpPaste(event,this)" onfocus="this.select()">
@@ -1691,7 +1729,7 @@ html body .modal-head .brand{white-space:nowrap!important;min-width:0!important}
     <input class="zc-otp-box" data-otp-index="5" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="6" aria-label="Verification digit 6" oninput="zcOtpInput(this)" onkeydown="zcOtpKeydown(this,event)" onpaste="zcOtpPaste(event,this)" onfocus="this.select()">
   </div>
   <input id="auth-otp" name="otp" type="hidden" autocomplete="off">
-  <small class="muted" style="display:block;margin-top:9px;text-align:center">Enter the six-digit code from your inbox. You can paste the full code into any box.</small>
+  <small class="muted" style="display:block;margin-top:9px;text-align:center">Enter the six-digit code from your email. You can paste the full code into any box. If you do not see the email, check your spam or junk folder.</small>
 </div><div class="field" id="zc-captcha-field">
   <div id="zc-tickbox" class="zc-tickbox" role="checkbox" aria-checked="false" tabindex="0" onclick="zcTickStart()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();zcTickStart()}">
     <span class="zc-tick-box-ui"><span class="zc-tick-mark" id="zc-tick-mark"></span></span>
@@ -1699,7 +1737,7 @@ html body .modal-head .brand{white-space:nowrap!important;min-width:0!important}
     <span class="zc-tick-state" id="zc-tick-state"></span>
   </div>
 
-</div><button class="btn primary" id="auth-submit" type="submit">Log in</button><button class="btn ghost hidden" type="button" id="auth-resend" onclick="resendVerification()" style="margin-top:10px">Resend code</button>
+</div><button class="btn primary" id="auth-submit" type="submit">Log in</button><button class="btn ghost hidden" type="button" id="auth-resend" onclick="resendVerification()" style="margin-top:10px">Resend code</button><button class="btn ghost hidden" type="button" id="auth-back" onclick="cancelPasswordReset()" style="width:100%">Back to login</button>
 <button class="btn ghost" type="button" onclick="toggleAuthMode()" id="auth-switch">Create an account</button></form></div></div> 
 <div id="zc-captcha-modal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="zc-captcha-title" onclick="if(event.target===this)zcCloseCaptchaModal()">
   <div class="modal zc-captcha-modal-card">
@@ -1732,7 +1770,7 @@ html body .modal-head .brand{white-space:nowrap!important;min-width:0!important}
 const SUPABASE_URL=(window.ZC_ENV&&window.ZC_ENV.SUPABASE_URL)||'https://ltowdrhwebaitbrrupks.supabase.co';
 const SUPABASE_KEY=(window.ZC_ENV&&window.ZC_ENV.SUPABASE_KEY)||'sb_publishable_mLgEtnFl6FnOzbykh6tWPw_14T_c8nS';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:'implicit',detectSessionInUrl:true}});
-let currentUser=null, profile=null, authMode='login', authOtpPending=false, authOtpEmail='', page='overview', ledger=[], deposits=[], withdrawals=[], reports=[], profiles=[], referrals=[], investments=[], adminDeposits=[], adminWithdrawals=[], adminLedger=[], adminWithdrawalAlerts=[];
+let currentUser=null, profile=null, authMode='login', authOtpPending=false, authOtpEmail='', authOtpPurpose='', authRecoveryVerified=false, page='overview', ledger=[], deposits=[], withdrawals=[], reports=[], profiles=[], referrals=[], investments=[], adminDeposits=[], adminWithdrawals=[], adminLedger=[], adminWithdrawalAlerts=[];
 const $=id=>document.getElementById(id);
 const fmt=n=>new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n||0));
 const date=s=>s?new Date(s).toLocaleString():'—';
@@ -1770,12 +1808,27 @@ function showAuth(mode){
  authMode=mode;
  authOtpPending=false;
  authOtpEmail='';
+ authOtpPurpose='';
+ authRecoveryVerified=false;
  $('auth-modal').classList.remove('hidden');
  $('auth-form').classList.remove('hidden');
  $('auth-message').classList.add('hidden');
  renderAuthMode();
 }
 function hideAuth(){
+ // A recovery OTP creates a short-lived authenticated session. If the user closes
+ // the reset form before setting a new password, do not leave that session active.
+ if(authMode==='forgot'&&authRecoveryVerified){
+  authRecoveryVerified=false;
+  try{
+   const closingSession=db.auth.signOut();
+   if(closingSession&&typeof closingSession.catch==='function'){
+    closingSession.catch(error=>console.warn('Could not close the abandoned password recovery session:',error));
+   }
+  }catch(error){
+   console.warn('Could not close the abandoned password recovery session:',error);
+  }
+ }
  const modal=$('auth-modal');
  const active=document.activeElement;
  if(modal&&active&&modal.contains(active)&&typeof active.blur==='function'){
@@ -1839,43 +1892,104 @@ function zcOtpClear(){
 function renderAuthMode(){
  const isOtp=authOtpPending;
  const isSignup=authMode==='signup'&&!isOtp;
- $('auth-title').textContent=isOtp?'Verify your email':(isSignup?'Create your account':'Welcome back');
- $('auth-submit').textContent=isOtp?'Verify code':(isSignup?'Create account':'Log in');
+ const isRecovery=authMode==='forgot';
+ const isRecoveryVerified=isRecovery&&authRecoveryVerified;
+ const isRecoveryOtp=isOtp&&authOtpPurpose==='recovery';
+ const isRecoveryStart=isRecovery&&!isOtp&&!isRecoveryVerified;
+ $('auth-title').textContent=isOtp?(isRecoveryOtp?'Verify password reset':'Verify your email'):(isRecoveryVerified?'Create a new password':(isRecoveryStart?'Forgot password':(isSignup?'Create your account':'Welcome back')));
+ $('auth-submit').textContent=isOtp?'Verify code':(isRecoveryVerified?'Set new password':(isRecoveryStart?'Send reset code':(isSignup?'Create account':'Log in')));
  $('auth-switch').textContent=isSignup?'I already have an account':'Create an account';
  $('name-field').classList.toggle('hidden',!isSignup);
+ const showPassword=!isOtp&&(!isRecovery||isRecoveryVerified);
  const passwordField=$('auth-password-field');
- if(passwordField)passwordField.classList.toggle('hidden',isOtp);
+ if(passwordField)passwordField.classList.toggle('hidden',!showPassword);
  const password=$('auth-password');
  if(password){
-  password.required=!isOtp;
-  password.autocomplete=isSignup?'new-password':'current-password';
+  password.required=showPassword;
+  password.autocomplete=(isSignup||isRecoveryVerified)?'new-password':'current-password';
+  password.placeholder=(isSignup||isRecoveryVerified)?'At least 8 characters':'Enter your password';
  }
+ const passwordLabel=$('auth-password-label');
+ if(passwordLabel)passwordLabel.textContent=isRecoveryVerified?'New password':'Password';
+ const confirmField=$('auth-confirm-password-field');
+ if(confirmField)confirmField.classList.toggle('hidden',!isRecoveryVerified);
+ const confirmPassword=$('auth-confirm-password');
+ if(confirmPassword)confirmPassword.required=isRecoveryVerified;
  const otpField=$('auth-otp-field');
  if(otpField)otpField.classList.toggle('hidden',!isOtp);
  const otp=$('auth-otp');
  if(otp)otp.required=false;
  const emailField=$('auth-email-field');
- if(emailField)emailField.classList.toggle('hidden',isOtp);
- const emailHeading=$('auth-otp-email-label');
- if(emailHeading)emailHeading.textContent=isOtp?authOtpEmail:'';
- const cf=$('zc-captcha-field');if(cf)cf.classList.toggle('hidden',!isSignup);
+ if(emailField)emailField.classList.toggle('hidden',isOtp||isRecoveryVerified);
  const email=$('auth-email');
  if(email){
-  email.name='username';
-  email.autocomplete='username';
-  email.readOnly=false;
-  if(isOtp&&authOtpEmail)email.value=authOtpEmail;
+  email.name=isRecovery?'email':'username';
+  email.autocomplete=isRecovery?'email':'username';
+  email.readOnly=isOtp||isRecoveryVerified;
+  email.required=!isOtp&&!isRecoveryVerified;
+  if((isOtp||isRecoveryVerified)&&authOtpEmail)email.value=authOtpEmail;
  }
- const switchButton=$('auth-switch');if(switchButton)switchButton.classList.toggle('hidden',isOtp);
- const resend=$('auth-resend');if(resend)resend.classList.toggle('hidden',!isOtp);
- const form=$('auth-form');if(form){form.autocomplete='on';form.method='post';}
+ const emailHeading=$('auth-otp-email-label');
+ if(emailHeading)emailHeading.textContent=isOtp?authOtpEmail:'';
+ const otpCaption=$('auth-otp-caption');
+ if(otpCaption)otpCaption.textContent=isRecoveryOtp?'PASSWORD RESET CODE SENT TO':'VERIFICATION CODE SENT TO';
+ const otpInstruction=$('auth-otp-instruction');
+ if(otpInstruction)otpInstruction.textContent=isRecoveryOtp?'Enter your 6-digit password reset code':'Enter your 6-digit verification code';
+ const otpBoxes=$('auth-otp-boxes');
+ if(otpBoxes)otpBoxes.setAttribute('aria-label',isRecoveryOtp?'Six-digit password reset code':'Six-digit email verification code');
+ const cf=$('zc-captcha-field');
+ if(cf)cf.classList.toggle('hidden',!isSignup);
+ const switchButton=$('auth-switch');
+ if(switchButton)switchButton.classList.toggle('hidden',isOtp||isRecovery||isRecoveryVerified);
+ const resend=$('auth-resend');
+ if(resend)resend.classList.toggle('hidden',!isOtp);
+ const forgot=$('auth-forgot');
+ if(forgot)forgot.classList.toggle('hidden',authMode!=='login'||isOtp);
+ const back=$('auth-back');
+ if(back)back.classList.toggle('hidden',!isRecovery);
+ const form=$('auth-form');
+ if(form){form.autocomplete='on';form.method='post';}
  if(isOtp)zcOtpClear();
  zcTickReset();
 }
 function toggleAuthMode(){
  authOtpPending=false;
  authOtpEmail='';
+ authOtpPurpose='';
+ authRecoveryVerified=false;
  authMode=authMode==='login'?'signup':'login';
+ $('auth-message').classList.add('hidden');
+ renderAuthMode();
+}
+function startForgotPassword(){
+ const email=String($('auth-email')?.value||'').trim().toLowerCase();
+ if($('auth-password'))$('auth-password').value='';
+ if($('auth-confirm-password'))$('auth-confirm-password').value='';
+ authMode='forgot';
+ authOtpPending=false;
+ authOtpEmail='';
+ authOtpPurpose='';
+ authRecoveryVerified=false;
+ $('auth-message').classList.add('hidden');
+ renderAuthMode();
+ if(email)$('auth-email').value=email;
+ $('auth-email')?.focus();
+}
+async function cancelPasswordReset(){
+ const hadRecoverySession=authMode==='forgot'&&authRecoveryVerified;
+ const email=String(authOtpEmail||$('auth-email')?.value||'').trim().toLowerCase();
+ if(hadRecoverySession){
+  try{await db.auth.signOut()}catch(error){console.warn('Could not close the password recovery session:',error)}
+ }
+ authMode='login';
+ authOtpPending=false;
+ authOtpEmail='';
+ authOtpPurpose='';
+ authRecoveryVerified=false;
+ if($('auth-email'))$('auth-email').value=email;
+ if($('auth-password'))$('auth-password').value='';
+ if($('auth-confirm-password'))$('auth-confirm-password').value='';
+ zcOtpClear();
  $('auth-message').classList.add('hidden');
  renderAuthMode();
 }
@@ -1897,24 +2011,68 @@ async function zcSavePasswordCredential(email,password){
 }
 async function submitAuth(e){
  e.preventDefault();
- const email=String(authOtpPending?authOtpEmail:($('auth-email')?.value||'')).trim().toLowerCase();
- const password=$('auth-password').value;
+ const email=String((authOtpPending||authRecoveryVerified)?authOtpEmail:($('auth-email')?.value||'')).trim().toLowerCase();
+ const password=String($('auth-password')?.value||'');
  if(!email)return authMsg('Enter your email address.',true);
  const submit=$('auth-submit');
- if(submit){submit.disabled=true;submit.textContent=authOtpPending?'Verifying…':(authMode==='signup'?'Creating account…':'Signing in…')}
+ if(submit){
+  const busyText=authOtpPending?'Verifying…':(authMode==='forgot'?(authRecoveryVerified?'Updating password…':'Sending reset code…'):(authMode==='signup'?'Creating account…':'Signing in…'));
+  submit.disabled=true;
+  submit.textContent=busyText;
+ }
  try{
-  let r;
   if(authOtpPending){
    const token=String($('auth-otp')?.value||'').trim();
-   if(!/^\d{6}$/.test(token))return authMsg('Enter the 6-digit code sent to your email.',true);
-   const verified=await db.auth.verifyOtp({email,token,type:'email'});
+   if(!/^[0-9]{6}$/.test(token))return authMsg('Enter the 6-digit code sent to your email.',true);
+   const otpType=authOtpPurpose==='recovery'?'recovery':'email';
+   const verified=await db.auth.verifyOtp({email,token,type:otpType});
    if(verified.error)return authMsg(verified.error.message,true);
+   if(otpType==='recovery'){
+    authOtpPending=false;
+    authRecoveryVerified=true;
+    zcOtpClear();
+    renderAuthMode();
+    authMsg('Your email has been verified. Enter and confirm your new password below.',false);
+    $('auth-password')?.focus();
+    return;
+   }
    await zcSavePasswordCredential(email,password);
    authOtpPending=false;
    authOtpEmail='';
+   authOtpPurpose='';
    zcOtpClear();
    renderAuthMode();
    hideAuth();
+   await loadSession();
+   if(window.zcCommunityAfterAuth)await window.zcCommunityAfterAuth();
+   return;
+  }
+  if(authMode==='forgot'&&!authRecoveryVerified){
+   const {error}=await db.auth.resetPasswordForEmail(email);
+   if(error)return authMsg(error.message,true);
+   authOtpPending=true;
+   authOtpEmail=email;
+   authOtpPurpose='recovery';
+   renderAuthMode();
+   authMsg('If an account exists for '+email+', a 6-digit password reset code has been sent. Check your inbox and spam or junk folder, then enter the code below.',false);
+   const otpBoxes=zcOtpBoxes();
+   if(otpBoxes[0])otpBoxes[0].focus();
+   return;
+  }
+  if(authMode==='forgot'&&authRecoveryVerified){
+   const confirmation=String($('auth-confirm-password')?.value||'');
+   if(password.length<8)return authMsg('Your new password must be at least 8 characters.',true);
+   if(password!==confirmation)return authMsg('Your new password and confirmation do not match.',true);
+   const {error}=await db.auth.updateUser({password});
+   if(error)return authMsg(error.message,true);
+   await zcSavePasswordCredential(email,password);
+   authOtpPending=false;
+   authOtpEmail='';
+   authOtpPurpose='';
+   authRecoveryVerified=false;
+   zcOtpClear();
+   hideAuth();
+   toast('Your password has been reset successfully.');
    await loadSession();
    if(window.zcCommunityAfterAuth)await window.zcCommunityAfterAuth();
    return;
@@ -1941,6 +2099,8 @@ async function submitAuth(e){
      authMode='login';
      authOtpPending=false;
      authOtpEmail='';
+     authOtpPurpose='';
+     authRecoveryVerified=false;
      renderAuthMode();
      authMsg('Your account was created successfully. Please log in with the same email and password.',false);
      return;
@@ -1956,12 +2116,14 @@ async function submitAuth(e){
    }
    authOtpPending=true;
    authOtpEmail=email;
+   authOtpPurpose='signup';
    renderAuthMode();
-   authMsg('We sent a one-time verification code to '+email+'. Check your inbox and enter the 6-digit code below to activate your account.',false);
-   const otpBoxes=zcOtpBoxes();if(otpBoxes[0])otpBoxes[0].focus();
+   authMsg('We sent a one-time verification code to '+email+'. Check your inbox and spam or junk folder, then enter the 6-digit code below to activate your account.',false);
+   const otpBoxes=zcOtpBoxes();
+   if(otpBoxes[0])otpBoxes[0].focus();
    return;
   }else{
-   r=await db.auth.signInWithPassword({email,password});
+   const r=await db.auth.signInWithPassword({email,password});
    if(r.error)return authMsg(r.error.message,true);
   }
   await zcSavePasswordCredential(email,password);
@@ -1974,7 +2136,7 @@ async function submitAuth(e){
  }finally{
   if(submit){
    submit.disabled=false;
-   submit.textContent=authOtpPending?'Verify code':(authMode==='signup'?'Create account':'Log in');
+   submit.textContent=authOtpPending?'Verify code':(authMode==='forgot'?(authRecoveryVerified?'Set new password':'Send reset code'):(authMode==='signup'?'Create account':'Log in'));
   }
  }
 }
@@ -2118,13 +2280,18 @@ function authMsg(s,bad){
 async function resendVerification(){
  if(!authOtpPending)return;
  const email=String(authOtpEmail||$('auth-email')?.value||'').trim().toLowerCase();
- if(!email)return authMsg('Email address is missing. Please restart sign-up.',true);
+ if(!email)return authMsg('Email address is missing. Please restart the process.',true);
+ const isRecovery=authOtpPurpose==='recovery';
  const button=$('auth-resend');
  if(button){button.disabled=true;button.textContent='Sending…'}
  try{
-  const {error}=await db.auth.resend({type:'signup',email});
-  if(error)throw error;
-  authMsg('A new verification code has been sent to '+email+'.',false);
+  const result=isRecovery
+   ? await db.auth.resetPasswordForEmail(email)
+   : await db.auth.resend({type:'signup',email});
+  if(result.error)throw result.error;
+  authMsg(isRecovery
+   ? 'A new password reset code has been requested for '+email+'. Check your inbox and spam or junk folder.'
+   : 'A new verification code has been sent to '+email+'. Check your inbox and spam or junk folder.',false);
  }catch(error){
   authMsg(error?.message||'Could not resend the code. Please try again.',true);
  }finally{
