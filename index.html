@@ -1799,6 +1799,19 @@ function showAuth(mode){
  renderAuthMode();
 }
 function hideAuth(){
+ // A recovery OTP creates a short-lived authenticated session. If the user closes
+ // the reset form before setting a new password, do not leave that session active.
+ if(authMode==='forgot'&&authRecoveryVerified){
+  authRecoveryVerified=false;
+  try{
+   const closingSession=db.auth.signOut();
+   if(closingSession&&typeof closingSession.catch==='function'){
+    closingSession.catch(error=>console.warn('Could not close the abandoned password recovery session:',error));
+   }
+  }catch(error){
+   console.warn('Could not close the abandoned password recovery session:',error);
+  }
+ }
  const modal=$('auth-modal');
  const active=document.activeElement;
  if(modal&&active&&modal.contains(active)&&typeof active.blur==='function'){
