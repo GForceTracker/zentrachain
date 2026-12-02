@@ -146,25 +146,117 @@
     });
     lastAttrs.clear();
   }
+  async function invokeTranslationCache(body) {
+    let client = null;
+    try { if (typeof db !== "undefined" && db && db.functions) client = db; } catch (_) {}
+    if (!client) throw new Error("The shared translation cache is not ready. Please refresh and try again.");
+    const {data,error} = await client.functions.invoke("zc-translate",{body});
+    if (error) throw error;
+    if (!data || data.error) throw new Error(data && data.error || "The shared translation cache returned an invalid response.");
+    return data;
+  }
+  function splitGoogleText(value,maxBytes) {
+    const chunks = [];
+    const encoder = new TextEncoder();
+    let remaining = String(value || "");
+    while (encoder.encode(remaining).length > maxBytes) {
+      const characters = Array.from(remaining);
+      let bytes = 0, count = 0;
+      for (const character of characters) {
+        const size = encoder.encode(character).length;
+        if (count && bytes + size > maxBytes) break;
+        bytes += size; count++;
+      }
+      let part = characters.slice(0,count).join("");
+      const lastSpace = part.lastIndexOf(" ");
+      if (lastSpace > part.length * 0.45) part = part.slice(0,lastSpace);
+      if (!part) throw new Error("A text block is too large to translate safely.");
+      chunks.push(part);
+      remaining = remaining.slice(part.length).replace(/^\\s+/,"");
+    }
+    if (remaining) chunks.push(remaining);
+    return chunks;
+  }
+  async function translateWithGoogleInBrowser(target,text,source) {
+    const chunks = splitGoogleText(text,430);
+    const translated = [];
+    for (const piece of chunks) {
+      const params = new URLSearchParams({
+        client:"gtx",
+        sl:source || "auto",
+        tl:target,
+        dt:"t",
+        q:piece
+      });
+      let response;
+      try {
+        response = await fetch("https://translate.googleapis.com/translate_a/single?" + params.toString(),{
+          method:"GET",
+          headers:{Accept:"application/json"},
+          credentials:"omit",
+          cache:"no-store",
+          signal:AbortSignal.timeout(9000)
+        });
+      } catch (error) {
+        throw new Error("Google Translate could not be reached. Check your connection and try again.");
+      }
+      if (response.status === 429) {
+        throw new Error("Google is temporarily limiting translation requests. Please wait a moment and retry.");
+      }
+      if (!response.ok) throw new Error("Google Translate returned HTTP " + response.status + ".");
+      const payload = await response.json();
+      const parts = Array.isArray(payload) && Array.isArray(payload[0]) ? payload[0] : [];
+      const value = parts.map(part => Array.isArray(part) ? String(part[0] || "") : "").join("").trim();
+      if (!value) throw new Error("Google Translate returned an empty result.");
+      translated.push(value);
+    }
+    return translated.join(" ");
+  }
   async function requestSharedTranslation(texts,sourceLang,targetLang) {
     const allowed = new Set(languages.map(item => item[0]));
     if (!allowed.has(targetLang)) throw new Error("Unsupported translation language.");
     if (!Array.isArray(texts) || !texts.length || texts.length > 12) throw new Error("Invalid translation batch.");
-    let client = null;
-    try { if (typeof db !== "undefined" && db && db.functions) client = db; } catch (_) {}
-    if (!client) throw new Error("The shared translation service is not ready. Please refresh and try again.");
-    const normalizedSource = sourceLang === "autodetect" || !sourceLang ? "auto" : String(sourceLang).toLowerCase();
-    const {data,error} = await client.functions.invoke("zc-translate",{
-      body:{sourceLang:normalizedSource,targetLang,texts}
-    });
-    if (error) throw error;
-    if (!data || !Array.isArray(data.translations) || data.translations.length !== texts.length) {
-      throw new Error("The Google translation service returned an incomplete result.");
+    const source = sourceLang === "autodetect" || !sourceLang ? "auto" : String(sourceLang).toLowerCase();
+    const lookup = await invokeTranslationCache({mode:"lookup",sourceLang:source,targetLang,texts});
+    if (!Array.isArray(lookup.translations) || lookup.translations.length !== texts.length) {
+      throw new Error("The shared translation cache returned an incomplete result.");
+    }
+    const translations = lookup.translations.map((value,index) => value == null ? String(texts[index]) : String(value));
+    const failedIndexes = new Set();
+    const entriesToSave = [];
+    const missing = Array.isArray(lookup.missingIndexes) ? lookup.missingIndexes : [];
+    // Translate cache misses one at a time from the visitor's browser. This avoids
+    // the server IP throttling that was causing repeated HTTP 429 responses.
+    for (const rawIndex of missing) {
+      const index = Number(rawIndex);
+      if (!Number.isInteger(index) || index < 0 || index >= texts.length) continue;
+      try {
+        const value = await translateWithGoogleInBrowser(targetLang,String(texts[index]),source);
+        translations[index] = value;
+        entriesToSave.push({
+          sourceLang:source,
+          targetLang,
+          sourceText:String(texts[index]).trim(),
+          translatedText:value
+        });
+      } catch (error) {
+        failedIndexes.add(index);
+        console.warn("ZentraChain browser Google translation failed:",error && error.message || error);
+      }
+    }
+    // Save successful new translations for all other visitors. A cache-save failure
+    // must not discard a translation already returned successfully to this visitor.
+    for (let offset=0; offset<entriesToSave.length; offset+=12) {
+      try {
+        await invokeTranslationCache({mode:"save",entries:entriesToSave.slice(offset,offset+12)});
+      } catch (error) {
+        console.warn("ZentraChain shared translation cache save failed:",error && error.message || error);
+      }
     }
     return {
-      translations:data.translations.map((value,index) => String(value == null ? texts[index] : value)),
-      failedIndexes:new Set(Array.isArray(data.failedIndexes) ? data.failedIndexes.map(Number) : []),
-      cacheHits:Number(data.cacheHits || 0)
+      translations,
+      failedIndexes,
+      cacheHits:Number(lookup.cacheHits || 0)
     };
   }
   window.zcTranslateBatch = requestSharedTranslation;
@@ -197,24 +289,23 @@
         total += item.text.length;
         cursor++;
       }
-      let translations = null;
       try {
         const response = await requestSharedTranslation(batch.map(item => item.text),"auto",target);
-        translations = response.translations;
         response.failedIndexes.forEach(index => {
           if (batch[index]) failedIndexes.add(batch[index].index);
         });
+        batch.forEach((item,index) => {
+          result[item.index] = response.translations[index];
+          if (!response.failedIndexes.has(index)) cache[item.key] = response.translations[index];
+        });
+        saveCache();
       } catch (error) {
         console.warn("ZentraChain shared Google translation unavailable:",error);
-        translations = batch.map(item => item.text);
-        batch.forEach(item => failedIndexes.add(item.index));
+        batch.forEach(item => {
+          result[item.index] = item.text;
+          failedIndexes.add(item.index);
+        });
       }
-      if (token !== generation) throw new Error("Translation changed.");
-      batch.forEach((item,index) => {
-        result[item.index] = translations[index];
-        if (!failedIndexes.has(item.index)) cache[item.key] = translations[index];
-      });
-      saveCache();
     }
     return {translations:result,failedIndexes};
   }
