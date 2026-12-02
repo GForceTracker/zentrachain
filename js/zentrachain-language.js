@@ -289,8 +289,21 @@
     style.textContent = `
       .zc-language-trigger{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:61px;height:34px;padding:0 9px;border:1px solid var(--line,#34475a);border-radius:11px;background:var(--panel2,#182532);color:var(--text,#f5f7fa);font-size:11px;font-weight:850;letter-spacing:.35px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
       .zc-language-trigger span:first-child{font-size:15px;line-height:1}.zc-language-trigger:focus-visible{outline:2px solid var(--green,#2ed59a);outline-offset:2px}
-      .zc-visitor-language-trigger{align-self:flex-start;margin-top:1px}
+      .zc-worldmap .section-head{position:relative}
       .zc-worldmap .section-head>div:first-child{min-width:0;flex:1}
+      .zc-visitor-language-trigger{
+        position:absolute;top:-48px;right:0;z-index:5;
+        display:inline-flex!important;flex-flow:row nowrap!important;align-items:center;justify-content:center;
+        width:auto;min-width:80px;height:42px;max-height:42px;padding:0 11px;margin:0!important;
+        border:1px solid color-mix(in srgb,var(--green,#2ed59a) 72%,var(--line,#34475a))!important;
+        border-radius:12px;
+        background:linear-gradient(145deg,color-mix(in srgb,var(--green,#2ed59a) 24%,var(--panel2,#182532)),color-mix(in srgb,var(--green,#2ed59a) 8%,var(--panel,#111b26)))!important;
+        color:var(--text,#f5f7fa)!important;
+        box-shadow:0 5px 18px color-mix(in srgb,var(--green,#2ed59a) 18%,transparent),inset 0 1px 0 rgba(255,255,255,.09);
+      }
+      .zc-visitor-language-trigger>span{display:inline-flex!important;align-items:center;flex:0 0 auto;white-space:nowrap}
+      .zc-visitor-language-trigger>span:first-child{font-size:17px;line-height:1}
+      .zc-visitor-language-trigger:focus-visible{outline:2px solid var(--green,#2ed59a);outline-offset:3px}
       .zc-user-menu-panel .zc-language-menu-item{color:var(--text,#f5f7fa);margin-top:5px}
       .zc-language-menu-item>small{margin-left:auto;font-size:10px;color:var(--muted,#9aabbc);font-weight:800}
       .zc-language-menu-item>small+small{margin-left:0;font-size:15px}
