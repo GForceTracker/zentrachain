@@ -192,12 +192,12 @@
       {folder:"language-packs-extra3",label:"admin"},
       {folder:"language-packs-extra4",label:"community"},
       {folder:"language-packs-extra5",label:"faq"},
-      {folder:"language-packs-extra6",label:"core-pages"}
+      {folder:"language-packs-extra6",label:"core-pages",file:"all.json",multi:true}
     ];
     const loadedPacks = await Promise.all(layers.map(async layer => {
       let response;
       try {
-        response = await fetch("/js/" + layer.folder + "/" + encodeURIComponent(target) + ".json", {
+        response = await fetch("/js/" + layer.folder + "/" + (layer.file || (encodeURIComponent(target) + ".json")), {
           method:"GET",
           credentials:"same-origin",
           cache:"force-cache",
@@ -210,6 +210,13 @@
       let pack;
       try { pack = await response.json(); }
       catch (_) { throw new Error("The " + layer.label + " " + target + " language pack is not valid JSON."); }
+      if (layer.multi) {
+        const selected = pack && pack.version === 1 && pack.languages && pack.languages[target];
+        if (!selected || typeof selected !== "object") {
+          throw new Error("The " + layer.label + " " + target + " language pack is invalid. Please refresh and try again.");
+        }
+        pack = {language:target,version:1,translations:selected};
+      }
       if (!pack || pack.language !== target || pack.version !== 1 || !pack.translations || typeof pack.translations !== "object") {
         throw new Error("The " + layer.label + " " + target + " language pack is invalid. Please refresh and try again.");
       }
@@ -241,22 +248,9 @@
       const original = String(value == null ? "" : value);
       const trimmed = original.trim();
       const exact = Object.prototype.hasOwnProperty.call(dictionary,trimmed) ? dictionary[trimmed] : null;
-      let translated = typeof exact === "string" && exact
+      const translated = typeof exact === "string" && exact
         ? exact
         : normalizedDictionary.get(normalizeSourceText(trimmed));
-      let matchedKey = "";
-      if (!translated) {
-        const normalized = normalizeSourceText(trimmed);
-        const candidates = Array.from(normalizedDictionary.keys()).sort((a,b)=>b.length-a.length);
-        for (const candidate of candidates) {
-          if (candidate.length < 14) continue;
-          if (normalized.startsWith(candidate) && /^[\s:·,;.!?—-]/u.test(normalized.slice(candidate.length))) {
-            translated = normalizedDictionary.get(candidate) + trimmed.slice(candidate.length);
-            matchedKey = candidate;
-            break;
-          }
-        }
-      }
       if (typeof translated === "string" && translated) {
         const leading = (original.match(/^\s*/) || [""])[0];
         const trailing = (original.match(/\s*$/) || [""])[0];
@@ -265,7 +259,7 @@
         if (original.trim() === original.trim().toLocaleUpperCase("en") && /[A-Z]/.test(original)) {
           try { finalText = finalText.toLocaleUpperCase(targetLang); } catch (_) {}
         }
-        translations[index] = leading + (matchedKey ? "" : iconPrefix) + finalText + trailing;
+        translations[index] = leading + iconPrefix + finalText + trailing;
       } else {
         translations[index] = original;
         failedIndexes.add(index);
