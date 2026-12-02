@@ -220,9 +220,11 @@ function applyTelegramAdminSingleIdPatch(html) {
     ]
   ];
   for (const [needle, replacement] of replacements) {
-    if (!result.includes(needle)) {
-      throw new Error('Telegram single-ID site patch could not find an expected source fragment.');
-    }
+    // This is a compatibility patch for older Telegram settings markup.
+    // The live page may already contain the newer single-ID markup, in which
+    // case the legacy source fragment is intentionally absent. Never fail the
+    // entire homepage response because an optional legacy fragment is absent.
+    if (!result.includes(needle)) continue;
     result = result.replace(needle, replacement);
   }
   return result;
