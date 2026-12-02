@@ -3,8 +3,8 @@
   window.__zcLanguagePickerV1 = true;
 
   const STORAGE_KEY = "zc-language-choice";
-  const CACHE_KEY = "zc-language-translation-cache-offline-v7";
-  const PACK_VERSION = "offline-pack-v11";
+  const CACHE_KEY = "zc-language-translation-cache-offline-v8";
+  const PACK_VERSION = "offline-pack-v12";
   let activePack = {lang:"en",translations:{}};
   const languages = [
     ["en","English","🇬🇧"],["zh","Chinese (Simplified)","🇨🇳"],["hi","Hindi","🇮🇳"],["es","Spanish","🇪🇸"],["ar","Arabic","🇸🇦"],
@@ -238,24 +238,45 @@
     await loadLanguagePack(targetLang);
     const dictionary = activePack.translations || {};
     const normalizedDictionary = new Map();
+    const prefixCandidates = [];
     Object.entries(dictionary).forEach(([source,translated]) => {
       const key = normalizeSourceText(source);
       if (key && !normalizedDictionary.has(key)) normalizedDictionary.set(key,translated);
+      // Only long, complete English phrases are eligible for a dynamic suffix.
+      // This prevents generic words such as "Plan" or "Account" matching unrelated text.
+      if (key.length >= 22 && key.length === source.length && typeof translated === "string" && translated) {
+        prefixCandidates.push({source,key,translated});
+      }
     });
+    prefixCandidates.sort((a,b)=>b.key.length-a.key.length);
     const translations = [];
     const failedIndexes = new Set();
     texts.forEach((value,index) => {
       const original = String(value == null ? "" : value);
       const trimmed = original.trim();
       const exact = Object.prototype.hasOwnProperty.call(dictionary,trimmed) ? dictionary[trimmed] : null;
-      const translated = typeof exact === "string" && exact
+      let translated = typeof exact === "string" && exact
         ? exact
         : normalizedDictionary.get(normalizeSourceText(trimmed));
+      let appendedText = "";
+      if (!translated) {
+        const icon = (trimmed.match(/^[^\p{L}\p{N}]*/u) || [""])[0];
+        const content = trimmed.slice(icon.length);
+        const normalizedContent = normalizeSourceText(content);
+        for (const candidate of prefixCandidates) {
+          if (!normalizedContent.startsWith(candidate.key) || content.length <= candidate.source.length) continue;
+          const remainder = content.slice(candidate.source.length);
+          if (!/^[\s:·,;.!?—-]/u.test(remainder)) continue;
+          translated = candidate.translated;
+          appendedText = remainder;
+          break;
+        }
+      }
       if (typeof translated === "string" && translated) {
         const leading = (original.match(/^\s*/) || [""])[0];
         const trailing = (original.match(/\s*$/) || [""])[0];
         const iconPrefix = (original.match(/^[^\p{L}\p{N}]*/u) || [""])[0];
-        let finalText = translated;
+        let finalText = translated + appendedText;
         if (original.trim() === original.trim().toLocaleUpperCase("en") && /[A-Z]/.test(original)) {
           try { finalText = finalText.toLocaleUpperCase(targetLang); } catch (_) {}
         }
