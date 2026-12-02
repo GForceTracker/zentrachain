@@ -1877,7 +1877,7 @@ function renderAuthMode(){
  if(password){
   password.required=showPassword;
   password.autocomplete=(isSignup||isRecoveryVerified)?'new-password':'current-password';
-  password.placeholder=isRecoveryVerified?'At least 8 characters':'Enter your password';
+  password.placeholder=(isSignup||isRecoveryVerified)?'At least 8 characters':'Enter your password';
  }
  const passwordLabel=$('auth-password-label');
  if(passwordLabel)passwordLabel.textContent=isRecoveryVerified?'New password':'Password';
@@ -1933,6 +1933,8 @@ function toggleAuthMode(){
 }
 function startForgotPassword(){
  const email=String($('auth-email')?.value||'').trim().toLowerCase();
+ if($('auth-password'))$('auth-password').value='';
+ if($('auth-confirm-password'))$('auth-confirm-password').value='';
  authMode='forgot';
  authOtpPending=false;
  authOtpEmail='';
