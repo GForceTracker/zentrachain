@@ -169,64 +169,46 @@
         }
       }
     } catch (_) {}
-    const response = await fetch("/js/language-packs/" + encodeURIComponent(target) + ".json", {
-      method:"GET",
-      credentials:"same-origin",
-      cache:"force-cache",
-      headers:{Accept:"application/json"}
-    });
-    if (!response.ok) throw new Error("The saved " + target + " language pack could not be loaded (HTTP " + response.status + ").");
-    const pack = await response.json();
-    if (!pack || pack.language !== target || pack.version !== 1 || !pack.translations || typeof pack.translations !== "object") {
-      throw new Error("The saved language pack is invalid. Please refresh and try again.");
-    }
-    const extraResponse = await fetch("/js/language-packs-extra/" + encodeURIComponent(target) + ".json", {
-      method:"GET",
-      credentials:"same-origin",
-      cache:"force-cache",
-      headers:{Accept:"application/json"}
-    });
-    if (!extraResponse.ok) throw new Error("The expanded " + target + " language pack could not be loaded (HTTP " + extraResponse.status + ").");
-    const extraPack = await extraResponse.json();
-    if (!extraPack || extraPack.language !== target || extraPack.version !== 1 || !extraPack.translations || typeof extraPack.translations !== "object") {
-      throw new Error("The expanded language pack is invalid. Please refresh and try again.");
-    }
-    const extraResponse2 = await fetch("/js/language-packs-extra2/" + encodeURIComponent(target) + ".json", {
-      method:"GET",
-      credentials:"same-origin",
-      cache:"force-cache",
-      headers:{Accept:"application/json"}
-    });
-    if (!extraResponse2.ok) throw new Error("The account " + target + " language pack could not be loaded (HTTP " + extraResponse2.status + ").");
-    const extraPack2 = await extraResponse2.json();
-    if (!extraPack2 || extraPack2.language !== target || extraPack2.version !== 1 || !extraPack2.translations || typeof extraPack2.translations !== "object") {
-      throw new Error("The account language pack is invalid. Please refresh and try again.");
-    }
-    const extraResponse3 = await fetch("/js/language-packs-extra3/" + encodeURIComponent(target) + ".json", {
-      method:"GET",
-      credentials:"same-origin",
-      cache:"force-cache",
-      headers:{Accept:"application/json"}
-    });
-    if (!extraResponse3.ok) throw new Error("The admin " + target + " language pack could not be loaded (HTTP " + extraResponse3.status + ").");
-    const extraPack3 = await extraResponse3.json();
-    if (!extraPack3 || extraPack3.language !== target || extraPack3.version !== 1 || !extraPack3.translations || typeof extraPack3.translations !== "object") {
-      throw new Error("The admin language pack is invalid. Please refresh and try again.");
-    }
-    const extraResponse4 = await fetch("/js/language-packs-extra4/" + encodeURIComponent(target) + ".json", {
-      method:"GET",
-      credentials:"same-origin",
-      cache:"force-cache",
-      headers:{Accept:"application/json"}
-    });
-    if (!extraResponse4.ok) throw new Error("The community " + target + " language pack could not be loaded (HTTP " + extraResponse4.status + ").");
-    const extraPack4 = await extraResponse4.json();
-    if (!extraPack4 || extraPack4.language !== target || extraPack4.version !== 1 || !extraPack4.translations || typeof extraPack4.translations !== "object") {
-      throw new Error("The community language pack is invalid. Please refresh and try again.");
-    }
-    const mergedTranslations = Object.assign({},pack.translations,extraPack.translations,extraPack2.translations,extraPack3.translations,extraPack4.translations);
+
+    // Fetch all small static packs together so the first language switch does
+    // not wait through five sequential network round trips.
+    const layers = [
+      {folder:"language-packs",label:"base"},
+      {folder:"language-packs-extra",label:"landing-page"},
+      {folder:"language-packs-extra2",label:"account"},
+      {folder:"language-packs-extra3",label:"admin"},
+      {folder:"language-packs-extra4",label:"community"}
+    ];
+    const loadedPacks = await Promise.all(layers.map(async layer => {
+      let response;
+      try {
+        response = await fetch("/js/" + layer.folder + "/" + encodeURIComponent(target) + ".json", {
+          method:"GET",
+          credentials:"same-origin",
+          cache:"force-cache",
+          headers:{Accept:"application/json"}
+        });
+      } catch (_) {
+        throw new Error("The " + layer.label + " " + target + " language pack could not be reached. Check your connection and try again.");
+      }
+      if (!response.ok) throw new Error("The " + layer.label + " " + target + " language pack could not be loaded (HTTP " + response.status + ").");
+      let pack;
+      try { pack = await response.json(); }
+      catch (_) { throw new Error("The " + layer.label + " " + target + " language pack is not valid JSON."); }
+      if (!pack || pack.language !== target || pack.version !== 1 || !pack.translations || typeof pack.translations !== "object") {
+        throw new Error("The " + layer.label + " " + target + " language pack is invalid. Please refresh and try again.");
+      }
+      return pack;
+    }));
+
+    const mergedTranslations = Object.assign({},...loadedPacks.map(pack => pack.translations));
+    const pack = {
+      version:1,
+      language:target,
+      name:loadedPacks[0].name || target,
+      translations:mergedTranslations
+    };
     activePack = {lang:target,translations:mergedTranslations};
-    pack.translations = mergedTranslations;
     try { localStorage.setItem(storageKey,JSON.stringify(pack)); } catch (_) {}
     return activePack;
   }
