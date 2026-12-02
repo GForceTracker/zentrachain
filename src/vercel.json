@@ -1,1 +1,14 @@
-{"rewrites":[{"source":"/","destination":"/api/site"}]}
+{
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/site"
+    }
+  ],
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/site.js": {
+      "includeFiles": "site.html"
+    }
+  }
+}
