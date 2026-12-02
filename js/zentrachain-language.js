@@ -3,8 +3,8 @@
   window.__zcLanguagePickerV1 = true;
 
   const STORAGE_KEY = "zc-language-choice";
-  const CACHE_KEY = "zc-language-translation-cache-offline-v2";
-  const PACK_VERSION = "offline-pack-v6";
+  const CACHE_KEY = "zc-language-translation-cache-offline-v3";
+  const PACK_VERSION = "offline-pack-v7";
   let activePack = {lang:"en",translations:{}};
   const languages = [
     ["en","English","🇬🇧"],["zh","Chinese (Simplified)","🇨🇳"],["hi","Hindi","🇮🇳"],["es","Spanish","🇪🇸"],["ar","Arabic","🇸🇦"],
@@ -80,6 +80,7 @@
       .replace(/[\u201C\u201D]/g,'"')
       .replace(/[\u2010-\u2015]/g,"-")
       .replace(/\u00a0/g," ")
+      .replace(/^[^\p{L}\p{N}]+/u,"")
       .replace(/\s+/g," ")
       .trim()
       .toLocaleLowerCase("en");
@@ -108,7 +109,8 @@
     if (!text || text.length > 700 || !/[A-Za-z]/.test(text)) return false;
     if (/^(https?:\/\/|www\.)/i.test(text) || /[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/.test(text)) return false;
     if (/^(0x)?[a-f0-9]{30,}$/i.test(text.replace(/\s/g, ""))) return false;
-    if (/^[A-Z0-9$.,%+\-\s:/_]+$/.test(text) && text.length < 18) return false;
+    const compactCode = text.replace(/\s+/g,"");
+    if (/^[A-Z0-9]{2,10}\/[A-Z0-9]{2,10}$/.test(compactCode)) return false;
     if (text.length < 2) return false;
     return true;
   }
@@ -189,7 +191,8 @@
       {folder:"language-packs-extra2",label:"account"},
       {folder:"language-packs-extra3",label:"admin"},
       {folder:"language-packs-extra4",label:"community"},
-      {folder:"language-packs-extra5",label:"faq"}
+      {folder:"language-packs-extra5",label:"faq"},
+      {folder:"language-packs-extra6",label:"core-pages"}
     ];
     const loadedPacks = await Promise.all(layers.map(async layer => {
       let response;
@@ -238,13 +241,31 @@
       const original = String(value == null ? "" : value);
       const trimmed = original.trim();
       const exact = Object.prototype.hasOwnProperty.call(dictionary,trimmed) ? dictionary[trimmed] : null;
-      const translated = typeof exact === "string" && exact
+      let translated = typeof exact === "string" && exact
         ? exact
         : normalizedDictionary.get(normalizeSourceText(trimmed));
+      let matchedKey = "";
+      if (!translated) {
+        const normalized = normalizeSourceText(trimmed);
+        const candidates = Array.from(normalizedDictionary.keys()).sort((a,b)=>b.length-a.length);
+        for (const candidate of candidates) {
+          if (candidate.length < 14) continue;
+          if (normalized.startsWith(candidate) && /^[\s:·,;.!?—-]/u.test(normalized.slice(candidate.length))) {
+            translated = normalizedDictionary.get(candidate) + trimmed.slice(candidate.length);
+            matchedKey = candidate;
+            break;
+          }
+        }
+      }
       if (typeof translated === "string" && translated) {
         const leading = (original.match(/^\s*/) || [""])[0];
         const trailing = (original.match(/\s*$/) || [""])[0];
-        translations[index] = leading + translated + trailing;
+        const iconPrefix = (original.match(/^[^\p{L}\p{N}]*/u) || [""])[0];
+        let finalText = translated;
+        if (original.trim() === original.trim().toLocaleUpperCase("en") && /[A-Z]/.test(original)) {
+          try { finalText = finalText.toLocaleUpperCase(targetLang); } catch (_) {}
+        }
+        translations[index] = leading + (matchedKey ? "" : iconPrefix) + finalText + trailing;
       } else {
         translations[index] = original;
         failedIndexes.add(index);
