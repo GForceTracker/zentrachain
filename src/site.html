@@ -5423,7 +5423,7 @@ window.gfSavePlan=async function(event){
   if(!nav)return;
   $('admin-nav')?.remove();$('admin-plans-nav')?.remove();
   
-  const submenu=menuItems.map(x=>'<button type="button" data-zc-admin-section="'+x[0]+'" onclick="zcOpenAdminSection(\\''+x[0]+'\\')">'+x[1]+' '+x[2]+'</button>').join('');
+  const submenu=menuItems.map(x=>'<button type="button" data-zc-admin-section="'+x[0]+'" onclick="zcOpenAdminSection(\''+x[0]+'\')">'+x[1]+' '+x[2]+'</button>').join('');
   let group=$('zc-admin-access-group');
   if(!group){
    group=document.createElement('div');group.className='zc-admin-group hidden';group.id='zc-admin-access-group';
