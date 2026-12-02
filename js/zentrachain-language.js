@@ -68,6 +68,10 @@
     if (document.documentElement.lang !== language) {
       document.documentElement.lang = language;
     }
+    const direction = ["ar","ur","fa","he"].includes(language) ? "rtl" : "ltr";
+    if (document.documentElement.dir !== direction) {
+      document.documentElement.dir = direction;
+    }
   }
   function cacheId(lang, text) {
     let hash = 2166136261;
