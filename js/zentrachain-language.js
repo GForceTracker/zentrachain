@@ -434,6 +434,7 @@
   }
   function init() {
     chosen = readChoice();
+    ensureModal();
     setControls();
     addControls();
     startObserver();
