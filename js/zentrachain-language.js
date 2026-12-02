@@ -4,7 +4,7 @@
 
   const STORAGE_KEY = "zc-language-choice";
   const CACHE_KEY = "zc-language-translation-cache-offline-v1";
-  const PACK_VERSION = "offline-pack-v3";
+  const PACK_VERSION = "offline-pack-v4";
   let activePack = {lang:"en",translations:{}};
   const languages = [
     ["en","English","🇬🇧"],["zh","Chinese (Simplified)","🇨🇳"],["hi","Hindi","🇮🇳"],["es","Spanish","🇪🇸"],["ar","Arabic","🇸🇦"],
@@ -202,7 +202,18 @@
     if (!extraPack2 || extraPack2.language !== target || extraPack2.version !== 1 || !extraPack2.translations || typeof extraPack2.translations !== "object") {
       throw new Error("The account language pack is invalid. Please refresh and try again.");
     }
-    const mergedTranslations = Object.assign({},pack.translations,extraPack.translations,extraPack2.translations);
+    const extraResponse3 = await fetch("/js/language-packs-extra3/" + encodeURIComponent(target) + ".json", {
+      method:"GET",
+      credentials:"same-origin",
+      cache:"force-cache",
+      headers:{Accept:"application/json"}
+    });
+    if (!extraResponse3.ok) throw new Error("The admin " + target + " language pack could not be loaded (HTTP " + extraResponse3.status + ").");
+    const extraPack3 = await extraResponse3.json();
+    if (!extraPack3 || extraPack3.language !== target || extraPack3.version !== 1 || !extraPack3.translations || typeof extraPack3.translations !== "object") {
+      throw new Error("The admin language pack is invalid. Please refresh and try again.");
+    }
+    const mergedTranslations = Object.assign({},pack.translations,extraPack.translations,extraPack2.translations,extraPack3.translations);
     activePack = {lang:target,translations:mergedTranslations};
     pack.translations = mergedTranslations;
     try { localStorage.setItem(storageKey,JSON.stringify(pack)); } catch (_) {}
