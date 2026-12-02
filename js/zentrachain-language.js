@@ -41,6 +41,14 @@
   }
   function getLanguage() { return chosen === "auto" ? browserLanguage() : chosen; }
   function selectedInfo() { return languageMap.get(getLanguage()) || languageMap.get("en"); }
+  // Avoid emitting DOM mutations when the displayed language controls
+  // already have the requested text. startObserver() watches the whole body
+  // and calls addControls() after DOM changes; unconditional textContent
+  // assignments here would otherwise retrigger that observer indefinitely.
+  function setTextIfChanged(element, value) {
+    if (element && element.textContent !== value) element.textContent = value;
+  }
+
   function setControls() {
     const info = selectedInfo();
     const code = info[0].toUpperCase();
@@ -49,11 +57,14 @@
     const visitorCode = document.getElementById("zc-language-visitor-code");
     const menuFlag = document.getElementById("zc-language-menu-flag");
     const menuCode = document.getElementById("zc-language-menu-current");
-    if (visitorFlag) visitorFlag.textContent = flag;
-    if (visitorCode) visitorCode.textContent = code;
-    if (menuFlag) menuFlag.textContent = flag;
-    if (menuCode) menuCode.textContent = code;
-    document.documentElement.lang = getLanguage();
+    setTextIfChanged(visitorFlag, flag);
+    setTextIfChanged(visitorCode, code);
+    setTextIfChanged(menuFlag, flag);
+    setTextIfChanged(menuCode, code);
+    const language = getLanguage();
+    if (document.documentElement.lang !== language) {
+      document.documentElement.lang = language;
+    }
   }
   function cacheId(lang, text) {
     let hash = 2166136261;
