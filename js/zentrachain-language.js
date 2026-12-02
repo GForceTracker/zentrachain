@@ -3,7 +3,7 @@
   window.__zcLanguagePickerV1 = true;
 
   const STORAGE_KEY = "zc-language-choice";
-  const CACHE_KEY = "zc-language-translation-cache-offline-v1";
+  const CACHE_KEY = "zc-language-translation-cache-offline-v2";
   const PACK_VERSION = "offline-pack-v6";
   let activePack = {lang:"en",translations:{}};
   const languages = [
@@ -72,6 +72,17 @@
     if (document.documentElement.dir !== direction) {
       document.documentElement.dir = direction;
     }
+  }
+  function normalizeSourceText(value) {
+    return String(value == null ? "" : value)
+      .normalize("NFKC")
+      .replace(/[\u2018\u2019\u201B]/g,"'")
+      .replace(/[\u201C\u201D]/g,'"')
+      .replace(/[\u2010-\u2015]/g,"-")
+      .replace(/\u00a0/g," ")
+      .replace(/\s+/g," ")
+      .trim()
+      .toLocaleLowerCase("en");
   }
   function cacheId(lang, text) {
     let hash = 2166136261;
@@ -216,15 +227,24 @@
   async function requestSharedTranslation(texts,sourceLang,targetLang) {
     await loadLanguagePack(targetLang);
     const dictionary = activePack.translations || {};
+    const normalizedDictionary = new Map();
+    Object.entries(dictionary).forEach(([source,translated]) => {
+      const key = normalizeSourceText(source);
+      if (key && !normalizedDictionary.has(key)) normalizedDictionary.set(key,translated);
+    });
     const translations = [];
     const failedIndexes = new Set();
     texts.forEach((value,index) => {
       const original = String(value == null ? "" : value);
       const trimmed = original.trim();
-      if (Object.prototype.hasOwnProperty.call(dictionary,trimmed) && typeof dictionary[trimmed] === "string" && dictionary[trimmed]) {
+      const exact = Object.prototype.hasOwnProperty.call(dictionary,trimmed) ? dictionary[trimmed] : null;
+      const translated = typeof exact === "string" && exact
+        ? exact
+        : normalizedDictionary.get(normalizeSourceText(trimmed));
+      if (typeof translated === "string" && translated) {
         const leading = (original.match(/^\s*/) || [""])[0];
         const trailing = (original.match(/\s*$/) || [""])[0];
-        translations[index] = leading + dictionary[trimmed] + trailing;
+        translations[index] = leading + translated + trailing;
       } else {
         translations[index] = original;
         failedIndexes.add(index);
@@ -359,6 +379,22 @@
   function showStatus(message) {
     const status = document.getElementById("zc-language-status");
     if (status) status.textContent = message;
+  }
+  function showAppliedNotice(message) {
+    let notice = document.getElementById("zc-language-applied-notice");
+    if (!notice) {
+      notice = document.createElement("div");
+      notice.id = "zc-language-applied-notice";
+      notice.setAttribute("role","status");
+      notice.setAttribute("aria-live","polite");
+      notice.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top, 0px) + 14px);left:50%;transform:translateX(-50%);z-index:2147483000;width:max-content;max-width:calc(100vw - 28px);box-sizing:border-box;padding:12px 16px;border:1px solid var(--line,#34475a);border-radius:14px;background:var(--panel2,#182532);color:var(--text,#f5f7fa);font-size:12px;font-weight:700;line-height:1.45;text-align:center;box-shadow:0 12px 34px rgba(0,0,0,.32);";
+      document.body.appendChild(notice);
+    }
+    notice.textContent = message;
+    if (notice._zcTimer) clearTimeout(notice._zcTimer);
+    notice._zcTimer = setTimeout(() => {
+      if (notice && notice.isConnected) notice.remove();
+    },4500);
   }
   function closePicker() {
     const modal = document.getElementById("zc-language-modal");
@@ -533,11 +569,11 @@
     showStatus(getLanguage() === "en" ? "Applying English…" : "Loading saved " + info[1] + " language pack…");
     const result = await applyTranslation();
     if (result && result.ok) {
-      if (result.failedCount > 0) {
-        showStatus(info[1] + " is active. " + result.failedCount + " text block(s) are not included in this offline pack yet.");
-        return;
-      }
       closePicker();
+      const notice = result.failedCount > 0
+        ? info[1] + " selected. Some page text remains in English because it is not included in the offline pack yet."
+        : info[1] + " selected.";
+      showAppliedNotice(notice);
       return;
     }
     chosen = previousChoice;
