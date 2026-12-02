@@ -295,7 +295,7 @@
       }
       .zc-worldmap .section-head>div:first-child>.eyebrow{max-width:calc(100% - 96px)}
       #zc-public-language-trigger.zc-visitor-language-trigger{
-        position:absolute!important;top:-12px!important;right:0!important;bottom:auto!important;left:auto!important;
+        position:absolute!important;top:-41px!important;right:0!important;bottom:auto!important;left:auto!important;
         z-index:6;transform:none!important;float:none!important;
         display:inline-flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
         align-items:center!important;justify-content:center!important;gap:6px!important;
