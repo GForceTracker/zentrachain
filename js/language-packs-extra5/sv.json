@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "sv",
+  "name": "sv",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "Kryptoassets är volatila. Du kan förlora en del av eller hela värdet du investerar.",
+    "Are market prices the same as my account performance?": "Är marknadspriser samma sak som mitt kontos resultat?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "Nej. Marknadspriser är referensdata från tredje part. Ditt kontosaldo beräknas endast utifrån huvudboksposter som registrerats för ditt konto.",
+    "How are deposits confirmed?": "Hur bekräftas insättningar?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "Varje konto har egna unika insättningsadresser. Använd alltid adressen som visas i ditt konto för den valda tillgången och nätverket. Inkommande överföringar spåras på blockkedjan och krediteras efter nödvändiga nätverksbekräftelser.",
+    "How do withdrawals work?": "Hur fungerar uttag?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "Skicka belopp, nätverk och destinationsadress. Varje begäran kontrolleras och efter betalningen registreras blockkedjetransaktionens hash så att du kan verifiera överföringen i valfri explorer. Utbetalningstiden beror på nätverksförhållandena.",
+    "How are profits generated?": "Hur genereras vinster?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain använder automatiserade handelssystem som övervakar marknaderna dygnet runt efter möjligheter. Procentsatserna i planerna är mål baserade på denna aktivitet, inte garanterade resultat. All handel innebär risk, inklusive risken att förlora kapital.",
+    "Does the platform guarantee returns?": "Garanterar plattformen avkastning?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "Nej. Kryptohandel innebär hög risk. Ingen vinst garanteras och historiska resultat förutsäger inte framtida resultat.",
+    "Is exchange trading automated?": "Är börshandel automatiserad?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "Ingen börs-API är för närvarande ansluten till den här portalen. Marknadsdiagrammet är informativt och utför inga affärer.",
+    "How do I contact support?": "Hur kontaktar jag supporten?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "Använd supportkontakten som tillhandahålls via företagets verifierade kommunikationskanaler. Lita inte på oombedda plånboksadresser eller meddelanden som utger sig för att vara support.",
+    "Privacy · Terms · Risk Disclosure": "Integritet · Villkor · Riskinformation",
+    "ZentraChain. All rights reserved.": "ZentraChain. Alla rättigheter förbehållna.",
+    "Service information": "Serviceinformation"
+  }
+}

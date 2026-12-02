@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "bn",
+  "name": "bn",
+  "translations": {
+    "Community invitation": "কমিউনিটি আমন্ত্রণ",
+    "Dismiss invitation": "আমন্ত্রণ বাতিল করুন",
+    "Join group chat": "গ্রুপ চ্যাটে যোগ দিন",
+    "No messages yet. Start the conversation.": "এখনও কোনো বার্তা নেই। কথোপকথন শুরু করুন।",
+    "Write a message…": "একটি বার্তা লিখুন…",
+    "Messages are automatically translated into your selected language.": "বার্তাগুলো স্বয়ংক্রিয়ভাবে আপনার নির্বাচিত ভাষায় অনুবাদ হয়।",
+    "Automatically translated to": "স্বয়ংক্রিয়ভাবে অনুবাদ হয়েছে:",
+    "Translation unavailable. Original message shown.": "অনুবাদ পাওয়া যায়নি। মূল বার্তা দেখানো হয়েছে।",
+    "Original message": "মূল বার্তা",
+    "Replying to": "উত্তর দিচ্ছেন",
+    "Message moderation": "বার্তা নিয়ন্ত্রণ",
+    "Blocked words or phrases": "অবরুদ্ধ শব্দ বা বাক্যাংশ",
+    "Block all links": "সব লিংক ব্লক করুন",
+    "Manage members": "সদস্য পরিচালনা করুন",
+    "Loading members…": "সদস্য লোড হচ্ছে…",
+    "Could not load members:": "সদস্য লোড করা যায়নি:",
+    "Leave group": "গ্রুপ ছেড়ে দিন",
+    "Mute": "নীরব করুন",
+    "Restore": "পুনরুদ্ধার করুন",
+    "Wipe chat": "চ্যাট মুছে ফেলুন",
+    "Save message rules": "বার্তার নিয়ম সংরক্ষণ করুন",
+    "Open support options": "সহায়তার বিকল্প খুলুন",
+    "Telegram support": "Telegram সহায়তা",
+    "WhatsApp support": "WhatsApp সহায়তা",
+    "Website chat": "ওয়েবসাইট চ্যাট"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "ro",
+  "name": "ro",
+  "translations": {
+    "Community invitation": "Invitație în comunitate",
+    "Dismiss invitation": "Respinge invitația",
+    "Join group chat": "Alătură-te chatului de grup",
+    "No messages yet. Start the conversation.": "Nu există încă mesaje. Începe conversația.",
+    "Write a message…": "Scrie un mesaj…",
+    "Messages are automatically translated into your selected language.": "Mesajele sunt traduse automat în limba selectată.",
+    "Automatically translated to": "Tradus automat în",
+    "Translation unavailable. Original message shown.": "Traducerea nu este disponibilă. Este afișat mesajul original.",
+    "Original message": "Mesaj original",
+    "Replying to": "Răspuns la",
+    "Message moderation": "Moderarea mesajelor",
+    "Blocked words or phrases": "Cuvinte sau expresii blocate",
+    "Block all links": "Blochează toate linkurile",
+    "Manage members": "Gestionează membrii",
+    "Loading members…": "Se încarcă membrii…",
+    "Could not load members:": "Nu s-au putut încărca membrii:",
+    "Leave group": "Părăsește grupul",
+    "Mute": "Dezactivează sunetul",
+    "Restore": "Restabilește",
+    "Wipe chat": "Șterge conversația",
+    "Save message rules": "Salvează regulile mesajelor",
+    "Open support options": "Deschide opțiunile de asistență",
+    "Telegram support": "Asistență Telegram",
+    "WhatsApp support": "Asistență WhatsApp",
+    "Website chat": "Chat pe site"
+  }
+}

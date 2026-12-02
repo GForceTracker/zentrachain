@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "ta",
+  "name": "ta",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "கிரிப்டோ சொத்துகள் மதிப்பில் ஏற்ற இறக்கம் கொண்டவை. நீங்கள் முதலீடு செய்த மதிப்பின் ஒரு பகுதியையோ முழுவதையோ இழக்கலாம்.",
+    "Are market prices the same as my account performance?": "சந்தை விலைகள் எனது கணக்கு செயல்திறனுக்கு சமமா?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "இல்லை. சந்தை விலைகள் மூன்றாம் தரப்பு குறிப்பு தரவுகள். உங்கள் கணக்கு இருப்பு உங்கள் கணக்கில் பதிவுசெய்யப்பட்ட லெட்ஜர் பதிவுகளின் அடிப்படையில் மட்டுமே கணக்கிடப்படுகிறது.",
+    "How are deposits confirmed?": "வைப்புகள் எவ்வாறு உறுதிப்படுத்தப்படுகின்றன?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "ஒவ்வொரு கணக்கிற்கும் தனிப்பட்ட வைப்பு முகவரிகள் உள்ளன. தேர்ந்தெடுத்த சொத்து மற்றும் நெட்வொர்க்கிற்காக உங்கள் கணக்கில் காட்டப்படும் முகவரியையே எப்போதும் பயன்படுத்தவும். உள்வரும் பரிமாற்றங்கள் பிளாக்செயினில் கண்காணிக்கப்பட்டு தேவையான நெட்வொர்க் உறுதிப்படுத்தல்களுக்குப் பிறகு வரவு வைக்கப்படும்.",
+    "How do withdrawals work?": "பணம் எடுப்பது எவ்வாறு செயல்படுகிறது?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "தொகை, நெட்வொர்க் மற்றும் இலக்கு முகவரியை அனுப்புங்கள். ஒவ்வொரு கோரிக்கையும் சரிபார்க்கப்படும்; பணம் செலுத்திய பிறகு பிளாக்செயின் பரிவர்த்தனை ஹாஷ் பதிவுசெய்யப்படும், இதனால் எந்த எக்ஸ்ப்ளோரரிலும் பரிமாற்றத்தைச் சரிபார்க்கலாம். பணம் செலுத்தும் நேரம் நெட்வொர்க் நிலையைப் பொறுத்தது.",
+    "How are profits generated?": "லாபம் எவ்வாறு உருவாக்கப்படுகிறது?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain தானியங்கி வர்த்தக அமைப்புகளைப் பயன்படுத்தி வாய்ப்புகளுக்காக சந்தைகளைச் சுழற்சி நேரம் கண்காணிக்கிறது. திட்டங்களில் காட்டப்படும் சதவீதங்கள் அந்தச் செயல்பாட்டின் இலக்குகள் மட்டுமே; உத்தரவாதமான முடிவுகள் அல்ல. மூலதன இழப்பு சாத்தியம் உட்பட எல்லா வர்த்தகத்திலும் அபாயம் உள்ளது.",
+    "Does the platform guarantee returns?": "தளம் வருமானத்தை உறுதி செய்கிறதா?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "இல்லை. கிரிப்டோகரன்சி வர்த்தகம் அதிக அபாயம் கொண்டது. லாபம் உறுதி செய்யப்படாது; கடந்தகால முடிவுகள் எதிர்கால முடிவுகளை கணிக்காது.",
+    "Is exchange trading automated?": "பரிமாற்ற வர்த்தகம் தானியங்கியாக உள்ளதா?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "இந்த தளத்துடன் தற்போது எந்தப் பரிமாற்ற API-யும் இணைக்கப்படவில்லை. சந்தை விளக்கப்படம் தகவலுக்காக மட்டுமே; வர்த்தகத்தைச் செயல்படுத்தாது.",
+    "How do I contact support?": "ஆதரவை எவ்வாறு தொடர்புகொள்வது?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "நிறுவனத்தின் சரிபார்க்கப்பட்ட தொடர்பு வழிகள் மூலம் வழங்கப்பட்ட ஆதரவு தொடர்பைப் பயன்படுத்துங்கள். கோரப்படாத வாலட் முகவரிகள் அல்லது ஆதரவு எனக் கூறும் செய்திகளை நம்ப வேண்டாம்.",
+    "Privacy · Terms · Risk Disclosure": "தனியுரிமை · விதிமுறைகள் · அபாய வெளிப்பாடு",
+    "ZentraChain. All rights reserved.": "ZentraChain. அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.",
+    "Service information": "சேவைத் தகவல்"
+  }
+}

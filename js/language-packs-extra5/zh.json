@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "zh",
+  "name": "zh",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "加密资产价格波动较大。您可能会损失投入资金的部分或全部价值。",
+    "Are market prices the same as my account performance?": "市场价格是否等同于我的账户表现？",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "不是。市场价格是第三方参考数据。您的账户余额仅根据记录在您账户中的账本条目计算。",
+    "How are deposits confirmed?": "如何确认充值？",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "每个账户都有专属充值地址。请始终使用账户中为所选资产和网络显示的地址。转入资金会在区块链上跟踪，并在达到所需网络确认数后入账。",
+    "How do withdrawals work?": "如何提现吗？",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "提交金额、网络和收款地址。每项请求都会经过检查，付款后会记录区块链交易哈希，您可以在任何区块浏览器上自行验证。到账时间取决于网络状况。",
+    "How are profits generated?": "利润如何产生？",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain 使用自动化交易系统全天候监控市场机会。计划中显示的百分比是基于该活动的目标，并非保证收益。所有交易都有风险，包括可能损失本金。",
+    "Does the platform guarantee returns?": "平台是否保证收益？",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "不是。加密货币交易风险很高。收益不受保证，历史结果也不能预测未来表现。",
+    "Is exchange trading automated?": "交易是否通过交易所自动执行？",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "目前此门户尚未连接交易所 API。市场图表仅供参考，不会执行交易。",
+    "How do I contact support?": "如何联系客户支持？",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "请使用通过已验证公司沟通渠道提供的支持联系方式。不要相信主动发送钱包地址或冒充客服的消息。",
+    "Privacy · Terms · Risk Disclosure": "隐私 · 条款 · 风险披露",
+    "ZentraChain. All rights reserved.": "ZentraChain。保留所有权利。",
+    "Service information": "服务信息"
+  }
+}

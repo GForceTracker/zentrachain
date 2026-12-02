@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "fr",
+  "name": "fr",
+  "translations": {
+    "Community invitation": "Invitation à la communauté",
+    "Dismiss invitation": "Ignorer l’invitation",
+    "Join group chat": "Rejoindre le groupe de discussion",
+    "No messages yet. Start the conversation.": "Aucun message pour le moment. Lancez la conversation.",
+    "Write a message…": "Écrire un message…",
+    "Messages are automatically translated into your selected language.": "Les messages sont automatiquement traduits dans la langue que vous avez choisie.",
+    "Automatically translated to": "Traduit automatiquement en",
+    "Translation unavailable. Original message shown.": "Traduction indisponible. Le message original est affiché.",
+    "Original message": "Message original",
+    "Replying to": "En réponse à",
+    "Message moderation": "Modération des messages",
+    "Blocked words or phrases": "Mots ou expressions bloqués",
+    "Block all links": "Bloquer tous les liens",
+    "Manage members": "Gérer les membres",
+    "Loading members…": "Chargement des membres…",
+    "Could not load members:": "Impossible de charger les membres :",
+    "Leave group": "Quitter le groupe",
+    "Mute": "Mettre en sourdine",
+    "Restore": "Restaurer",
+    "Wipe chat": "Effacer la discussion",
+    "Save message rules": "Enregistrer les règles de message",
+    "Open support options": "Ouvrir les options d’assistance",
+    "Telegram support": "Assistance Telegram",
+    "WhatsApp support": "Assistance WhatsApp",
+    "Website chat": "Chat du site web"
+  }
+}

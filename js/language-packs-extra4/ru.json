@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "ru",
+  "name": "ru",
+  "translations": {
+    "Community invitation": "Приглашение в сообщество",
+    "Dismiss invitation": "Отклонить приглашение",
+    "Join group chat": "Вступить в групповой чат",
+    "No messages yet. Start the conversation.": "Сообщений пока нет. Начните разговор.",
+    "Write a message…": "Напишите сообщение…",
+    "Messages are automatically translated into your selected language.": "Сообщения автоматически переводятся на выбранный вами язык.",
+    "Automatically translated to": "Автоматически переведено на",
+    "Translation unavailable. Original message shown.": "Перевод недоступен. Показано исходное сообщение.",
+    "Original message": "Исходное сообщение",
+    "Replying to": "Ответ на",
+    "Message moderation": "Модерация сообщений",
+    "Blocked words or phrases": "Запрещённые слова или фразы",
+    "Block all links": "Блокировать все ссылки",
+    "Manage members": "Управление участниками",
+    "Loading members…": "Загрузка участников…",
+    "Could not load members:": "Не удалось загрузить участников:",
+    "Leave group": "Покинуть группу",
+    "Mute": "Отключить звук",
+    "Restore": "Восстановить",
+    "Wipe chat": "Очистить чат",
+    "Save message rules": "Сохранить правила сообщений",
+    "Open support options": "Открыть варианты поддержки",
+    "Telegram support": "Поддержка Telegram",
+    "WhatsApp support": "Поддержка WhatsApp",
+    "Website chat": "Чат на сайте"
+  }
+}

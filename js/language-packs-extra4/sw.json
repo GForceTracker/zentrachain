@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "sw",
+  "name": "sw",
+  "translations": {
+    "Community invitation": "Mwaliko wa jumuiya",
+    "Dismiss invitation": "Ondoa mwaliko",
+    "Join group chat": "Jiunge na gumzo la kikundi",
+    "No messages yet. Start the conversation.": "Bado hakuna ujumbe. Anza mazungumzo.",
+    "Write a message…": "Andika ujumbe…",
+    "Messages are automatically translated into your selected language.": "Ujumbe hutafsiriwa kiotomatiki katika lugha uliyochagua.",
+    "Automatically translated to": "Imetafsiriwa kiotomatiki kwa",
+    "Translation unavailable. Original message shown.": "Tafsiri haipatikani. Ujumbe wa asili umeonyeshwa.",
+    "Original message": "Ujumbe wa asili",
+    "Replying to": "Kujibu",
+    "Message moderation": "Udhibiti wa ujumbe",
+    "Blocked words or phrases": "Maneno au misemo iliyozuiwa",
+    "Block all links": "Zuia viungo vyote",
+    "Manage members": "Dhibiti wanachama",
+    "Loading members…": "Inapakia wanachama…",
+    "Could not load members:": "Haikuweza kupakia wanachama:",
+    "Leave group": "Ondoka kwenye kikundi",
+    "Mute": "Nyamazisha",
+    "Restore": "Rejesha",
+    "Wipe chat": "Futa gumzo",
+    "Save message rules": "Hifadhi sheria za ujumbe",
+    "Open support options": "Fungua chaguo za usaidizi",
+    "Telegram support": "Usaidizi wa Telegram",
+    "WhatsApp support": "Usaidizi wa WhatsApp",
+    "Website chat": "Gumzo la tovuti"
+  }
+}

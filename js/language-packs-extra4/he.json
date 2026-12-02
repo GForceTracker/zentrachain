@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "he",
+  "name": "he",
+  "translations": {
+    "Community invitation": "הזמנה לקהילה",
+    "Dismiss invitation": "דחה הזמנה",
+    "Join group chat": "הצטרף לצ'אט הקבוצתי",
+    "No messages yet. Start the conversation.": "עדיין אין הודעות. התחל את השיחה.",
+    "Write a message…": "כתוב הודעה…",
+    "Messages are automatically translated into your selected language.": "ההודעות מתורגמות אוטומטית לשפה שבחרת.",
+    "Automatically translated to": "תורגם אוטומטית ל",
+    "Translation unavailable. Original message shown.": "התרגום אינו זמין. ההודעה המקורית מוצגת.",
+    "Original message": "הודעה מקורית",
+    "Replying to": "מענה ל",
+    "Message moderation": "ניהול הודעות",
+    "Blocked words or phrases": "מילים או ביטויים חסומים",
+    "Block all links": "חסום את כל הקישורים",
+    "Manage members": "ניהול חברים",
+    "Loading members…": "טוען חברים…",
+    "Could not load members:": "לא ניתן לטעון את החברים:",
+    "Leave group": "עזוב את הקבוצה",
+    "Mute": "השתק",
+    "Restore": "שחזר",
+    "Wipe chat": "נקה צ'אט",
+    "Save message rules": "שמור כללי הודעות",
+    "Open support options": "פתח אפשרויות תמיכה",
+    "Telegram support": "תמיכה של Telegram",
+    "WhatsApp support": "תמיכה של WhatsApp",
+    "Website chat": "צ'אט באתר"
+  }
+}

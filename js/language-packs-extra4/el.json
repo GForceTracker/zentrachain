@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "el",
+  "name": "el",
+  "translations": {
+    "Community invitation": "Πρόσκληση κοινότητας",
+    "Dismiss invitation": "Απόρριψη πρόσκλησης",
+    "Join group chat": "Συμμετοχή στην ομαδική συνομιλία",
+    "No messages yet. Start the conversation.": "Δεν υπάρχουν ακόμη μηνύματα. Ξεκινήστε τη συνομιλία.",
+    "Write a message…": "Γράψτε ένα μήνυμα…",
+    "Messages are automatically translated into your selected language.": "Τα μηνύματα μεταφράζονται αυτόματα στη γλώσσα που επιλέξατε.",
+    "Automatically translated to": "Αυτόματη μετάφραση σε",
+    "Translation unavailable. Original message shown.": "Η μετάφραση δεν είναι διαθέσιμη. Εμφανίζεται το αρχικό μήνυμα.",
+    "Original message": "Αρχικό μήνυμα",
+    "Replying to": "Απάντηση σε",
+    "Message moderation": "Εποπτεία μηνυμάτων",
+    "Blocked words or phrases": "Αποκλεισμένες λέξεις ή φράσεις",
+    "Block all links": "Αποκλεισμός όλων των συνδέσμων",
+    "Manage members": "Διαχείριση μελών",
+    "Loading members…": "Φόρτωση μελών…",
+    "Could not load members:": "Δεν ήταν δυνατή η φόρτωση των μελών:",
+    "Leave group": "Αποχώρηση από την ομάδα",
+    "Mute": "Σίγαση",
+    "Restore": "Επαναφορά",
+    "Wipe chat": "Εκκαθάριση συνομιλίας",
+    "Save message rules": "Αποθήκευση κανόνων μηνυμάτων",
+    "Open support options": "Άνοιγμα επιλογών υποστήριξης",
+    "Telegram support": "Υποστήριξη Telegram",
+    "WhatsApp support": "Υποστήριξη WhatsApp",
+    "Website chat": "Συνομιλία ιστοτόπου"
+  }
+}

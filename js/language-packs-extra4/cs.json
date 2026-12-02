@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "cs",
+  "name": "cs",
+  "translations": {
+    "Community invitation": "Pozvánka do komunity",
+    "Dismiss invitation": "Zrušit pozvánku",
+    "Join group chat": "Připojit se ke skupinovému chatu",
+    "No messages yet. Start the conversation.": "Zatím žádné zprávy. Začněte konverzaci.",
+    "Write a message…": "Napište zprávu…",
+    "Messages are automatically translated into your selected language.": "Zprávy se automaticky překládají do vámi zvoleného jazyka.",
+    "Automatically translated to": "Automaticky přeloženo do",
+    "Translation unavailable. Original message shown.": "Překlad není k dispozici. Zobrazuje se původní zpráva.",
+    "Original message": "Původní zpráva",
+    "Replying to": "Odpověď na",
+    "Message moderation": "Moderování zpráv",
+    "Blocked words or phrases": "Blokovaná slova nebo fráze",
+    "Block all links": "Blokovat všechny odkazy",
+    "Manage members": "Spravovat členy",
+    "Loading members…": "Načítání členů…",
+    "Could not load members:": "Členy se nepodařilo načíst:",
+    "Leave group": "Opustit skupinu",
+    "Mute": "Ztlumit",
+    "Restore": "Obnovit",
+    "Wipe chat": "Vymazat chat",
+    "Save message rules": "Uložit pravidla zpráv",
+    "Open support options": "Otevřít možnosti podpory",
+    "Telegram support": "Podpora Telegram",
+    "WhatsApp support": "Podpora WhatsApp",
+    "Website chat": "Chat na webu"
+  }
+}

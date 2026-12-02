@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "vi",
+  "name": "vi",
+  "translations": {
+    "Community invitation": "Lời mời cộng đồng",
+    "Dismiss invitation": "Bỏ qua lời mời",
+    "Join group chat": "Tham gia trò chuyện nhóm",
+    "No messages yet. Start the conversation.": "Chưa có tin nhắn. Hãy bắt đầu cuộc trò chuyện.",
+    "Write a message…": "Viết tin nhắn…",
+    "Messages are automatically translated into your selected language.": "Tin nhắn được tự động dịch sang ngôn ngữ bạn đã chọn.",
+    "Automatically translated to": "Tự động dịch sang",
+    "Translation unavailable. Original message shown.": "Không thể dịch. Tin nhắn gốc được hiển thị.",
+    "Original message": "Tin nhắn gốc",
+    "Replying to": "Đang trả lời",
+    "Message moderation": "Kiểm duyệt tin nhắn",
+    "Blocked words or phrases": "Từ hoặc cụm từ bị chặn",
+    "Block all links": "Chặn tất cả liên kết",
+    "Manage members": "Quản lý thành viên",
+    "Loading members…": "Đang tải thành viên…",
+    "Could not load members:": "Không thể tải thành viên:",
+    "Leave group": "Rời khỏi nhóm",
+    "Mute": "Tắt tiếng",
+    "Restore": "Khôi phục",
+    "Wipe chat": "Xóa cuộc trò chuyện",
+    "Save message rules": "Lưu quy tắc tin nhắn",
+    "Open support options": "Mở tùy chọn hỗ trợ",
+    "Telegram support": "Hỗ trợ Telegram",
+    "WhatsApp support": "Hỗ trợ WhatsApp",
+    "Website chat": "Trò chuyện trên website"
+  }
+}

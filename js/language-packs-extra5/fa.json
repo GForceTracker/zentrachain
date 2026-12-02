@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "fa",
+  "name": "fa",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "دارایی‌های رمزارزی نوسان دارند. ممکن است بخشی یا تمام ارزش سرمایه‌گذاری‌شده خود را از دست بدهید.",
+    "Are market prices the same as my account performance?": "آیا قیمت‌های بازار با عملکرد حساب من یکسان هستند؟",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "خیر. قیمت‌های بازار داده‌های مرجع اشخاص ثالث هستند. موجودی حساب شما فقط بر اساس ورودی‌های دفتر کل ثبت‌شده در حساب محاسبه می‌شود.",
+    "How are deposits confirmed?": "واریزها چگونه تأیید می‌شوند؟",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "هر حساب آدرس‌های واریز منحصربه‌فرد خود را دارد. همیشه از آدرس نمایش‌داده‌شده در حساب خود برای دارایی و شبکه انتخاب‌شده استفاده کنید. انتقال‌های ورودی در بلاکچین ردیابی می‌شوند و پس از تأییدهای لازم شبکه به حساب افزوده می‌شوند.",
+    "How do withdrawals work?": "برداشت‌ها چگونه انجام می‌شوند؟",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "مبلغ، شبکه و آدرس مقصد را ارسال کنید. هر درخواست بررسی می‌شود و پس از پرداخت، هش تراکنش بلاکچین ثبت می‌شود تا بتوانید انتقال را در هر مرورگری بررسی کنید. زمان پرداخت به شرایط شبکه بستگی دارد.",
+    "How are profits generated?": "سود چگونه ایجاد می‌شود؟",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain از سیستم‌های معاملاتی خودکار استفاده می‌کند که شبانه‌روزی بازارها را برای یافتن فرصت‌ها زیر نظر دارند. درصدهای نمایش‌داده‌شده در طرح‌ها هدف‌هایی بر اساس این فعالیت هستند، نه نتایج تضمین‌شده. همه معاملات ریسک دارند، از جمله احتمال از دست دادن سرمایه.",
+    "Does the platform guarantee returns?": "آیا پلتفرم بازده را تضمین می‌کند؟",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "خیر. معامله ارزهای دیجیتال پرریسک است. هیچ سودی تضمین‌شده نیست و نتایج گذشته آینده را پیش‌بینی نمی‌کنند.",
+    "Is exchange trading automated?": "آیا معاملات صرافی خودکار هستند؟",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "در حال حاضر هیچ API صرافی به این درگاه متصل نیست. نمودار بازار صرفاً اطلاع‌رسانی است و معامله‌ای اجرا نمی‌کند.",
+    "How do I contact support?": "چگونه با پشتیبانی تماس بگیرم؟",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "از اطلاعات تماس پشتیبانی که از کانال ارتباطی تأییدشده شرکت ارائه شده استفاده کنید. به آدرس کیف پول یا پیام ناخواسته‌ای که ادعای پشتیبانی دارد اعتماد نکنید.",
+    "Privacy · Terms · Risk Disclosure": "حریم خصوصی · شرایط · افشای ریسک",
+    "ZentraChain. All rights reserved.": "ZentraChain. تمامی حقوق محفوظ است.",
+    "Service information": "اطلاعات خدمات"
+  }
+}

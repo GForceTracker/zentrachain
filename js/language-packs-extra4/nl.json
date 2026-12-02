@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "nl",
+  "name": "nl",
+  "translations": {
+    "Community invitation": "Community-uitnodiging",
+    "Dismiss invitation": "Uitnodiging sluiten",
+    "Join group chat": "Deelnemen aan groepschat",
+    "No messages yet. Start the conversation.": "Er zijn nog geen berichten. Begin het gesprek.",
+    "Write a message…": "Schrijf een bericht…",
+    "Messages are automatically translated into your selected language.": "Berichten worden automatisch vertaald naar de door jou geselecteerde taal.",
+    "Automatically translated to": "Automatisch vertaald naar",
+    "Translation unavailable. Original message shown.": "Vertaling niet beschikbaar. Het oorspronkelijke bericht wordt weergegeven.",
+    "Original message": "Oorspronkelijk bericht",
+    "Replying to": "Antwoord op",
+    "Message moderation": "Berichtmoderatie",
+    "Blocked words or phrases": "Geblokkeerde woorden of zinnen",
+    "Block all links": "Alle links blokkeren",
+    "Manage members": "Leden beheren",
+    "Loading members…": "Leden laden…",
+    "Could not load members:": "Leden konden niet worden geladen:",
+    "Leave group": "Groep verlaten",
+    "Mute": "Dempen",
+    "Restore": "Herstellen",
+    "Wipe chat": "Chat wissen",
+    "Save message rules": "Berichtregels opslaan",
+    "Open support options": "Supportopties openen",
+    "Telegram support": "Telegram-support",
+    "WhatsApp support": "WhatsApp-support",
+    "Website chat": "Websitechat"
+  }
+}

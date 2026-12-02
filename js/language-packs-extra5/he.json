@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "he",
+  "name": "he",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "נכסי קריפטו תנודתיים. ייתכן שתאבד חלק מערך ההשקעה או את כולו.",
+    "Are market prices the same as my account performance?": "האם מחירי השוק זהים לביצועי החשבון שלי?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "לא. מחירי השוק הם נתוני ייחוס של צד שלישי. יתרת החשבון שלך מחושבת רק על סמך רשומות ספר החשבונות שנרשמו לחשבונך.",
+    "How are deposits confirmed?": "כיצד מאשרים הפקדות?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "לכל חשבון יש כתובות הפקדה ייחודיות משלו. השתמש תמיד בכתובת המוצגת בחשבונך עבור הנכס והרשת שנבחרו. העברות נכנסות נעקבות בבלוקצ'יין ונזקפות לאחר אישורי הרשת הנדרשים.",
+    "How do withdrawals work?": "כיצד פועלות משיכות?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "שלח את הסכום, הרשת וכתובת היעד. כל בקשה נבדקת, ולאחר התשלום נרשם גיבוב עסקת הבלוקצ'יין כדי שתוכל לאמת את ההעברה בכל סייר. זמן התשלום תלוי בתנאי הרשת.",
+    "How are profits generated?": "כיצד נוצרים רווחים?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain משתמשת במערכות מסחר אוטומטיות שעוקבות אחר השווקים מסביב לשעון כדי למצוא הזדמנויות. האחוזים המוצגים בתוכניות הם יעדים המבוססים על פעילות זו, ולא תוצאות מובטחות. כל מסחר כרוך בסיכון, כולל אפשרות לאובדן הון.",
+    "Does the platform guarantee returns?": "האם הפלטפורמה מבטיחה תשואות?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "לא. מסחר במטבעות קריפטוגרפיים כרוך בסיכון גבוה. אין רווחים מובטחים, ותוצאות העבר אינן מנבאות תוצאות עתידיות.",
+    "Is exchange trading automated?": "האם המסחר בבורסה אוטומטי?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "אין כרגע ממשק API של בורסה המחובר לפורטל הזה. תרשים השוק הוא למידע בלבד ואינו מבצע עסקאות.",
+    "How do I contact support?": "איך יוצרים קשר עם התמיכה?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "השתמש בפרטי התמיכה שסופקו דרך ערוצי התקשורת המאומתים של החברה. אל תסמוך על כתובות ארנק או הודעות לא רצויות המתחזות לתמיכה.",
+    "Privacy · Terms · Risk Disclosure": "פרטיות · תנאים · גילוי סיכונים",
+    "ZentraChain. All rights reserved.": "ZentraChain. כל הזכויות שמורות.",
+    "Service information": "מידע על השירות"
+  }
+}

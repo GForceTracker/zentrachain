@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "ru",
+  "name": "ru",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "Криптоактивы волатильны. Вы можете потерять часть или всю стоимость вложенных средств.",
+    "Are market prices the same as my account performance?": "Совпадают ли рыночные цены с результатами моего аккаунта?",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "Нет. Рыночные цены — это справочные данные третьих сторон. Баланс аккаунта рассчитывается только по записям в реестре вашего аккаунта.",
+    "How are deposits confirmed?": "Как подтверждаются депозиты?",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "У каждого аккаунта есть собственные адреса для депозитов. Всегда используйте адрес, показанный в аккаунте для выбранного актива и сети. Входящие переводы отслеживаются в блокчейне и зачисляются после необходимого количества сетевых подтверждений.",
+    "How do withdrawals work?": "Как работают выводы средств?",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "Укажите сумму, сеть и адрес получателя. Каждый запрос проверяется, а после оплаты записывается хэш блокчейн-транзакции, чтобы вы могли самостоятельно проверить перевод в любом обозревателе. Срок выплаты зависит от состояния сети.",
+    "How are profits generated?": "Как формируется прибыль?",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "ZentraChain использует автоматизированные торговые системы, которые круглосуточно отслеживают рынки в поисках возможностей. Проценты в планах — это цели, основанные на такой деятельности, а не гарантированные результаты. Любая торговля связана с риском, включая возможную потерю капитала.",
+    "Does the platform guarantee returns?": "Гарантирует ли платформа доходность?",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "Нет. Торговля криптовалютой сопряжена с высоким риском. Прибыль не гарантируется, а прошлые результаты не предсказывают будущие.",
+    "Is exchange trading automated?": "Автоматизирована ли торговля на бирже?",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "В настоящее время к этому порталу не подключён API биржи. Рыночный график носит информационный характер и не выполняет сделки.",
+    "How do I contact support?": "Как связаться со службой поддержки?",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "Используйте контакты поддержки, предоставленные через проверенные каналы связи компании. Не доверяйте незапрошенным адресам кошельков или сообщениям, выдающим себя за поддержку.",
+    "Privacy · Terms · Risk Disclosure": "Конфиденциальность · Условия · Раскрытие рисков",
+    "ZentraChain. All rights reserved.": "ZentraChain. Все права защищены.",
+    "Service information": "Информация о сервисе"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "th",
+  "name": "th",
+  "translations": {
+    "Community invitation": "คำเชิญเข้าร่วมชุมชน",
+    "Dismiss invitation": "ปิดคำเชิญ",
+    "Join group chat": "เข้าร่วมแชทกลุ่ม",
+    "No messages yet. Start the conversation.": "ยังไม่มีข้อความ เริ่มการสนทนาได้เลย",
+    "Write a message…": "เขียนข้อความ…",
+    "Messages are automatically translated into your selected language.": "ข้อความจะถูกแปลเป็นภาษาที่คุณเลือกโดยอัตโนมัติ",
+    "Automatically translated to": "แปลอัตโนมัติเป็น",
+    "Translation unavailable. Original message shown.": "ไม่สามารถแปลได้ กำลังแสดงข้อความต้นฉบับ",
+    "Original message": "ข้อความต้นฉบับ",
+    "Replying to": "กำลังตอบกลับ",
+    "Message moderation": "การกลั่นกรองข้อความ",
+    "Blocked words or phrases": "คำหรือวลีที่ถูกบล็อก",
+    "Block all links": "บล็อกลิงก์ทั้งหมด",
+    "Manage members": "จัดการสมาชิก",
+    "Loading members…": "กำลังโหลดสมาชิก…",
+    "Could not load members:": "ไม่สามารถโหลดสมาชิกได้:",
+    "Leave group": "ออกจากกลุ่ม",
+    "Mute": "ปิดเสียง",
+    "Restore": "กู้คืน",
+    "Wipe chat": "ล้างแชท",
+    "Save message rules": "บันทึกกฎข้อความ",
+    "Open support options": "เปิดตัวเลือกการสนับสนุน",
+    "Telegram support": "ฝ่ายสนับสนุน Telegram",
+    "WhatsApp support": "ฝ่ายสนับสนุน WhatsApp",
+    "Website chat": "แชทบนเว็บไซต์"
+  }
+}

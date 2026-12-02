@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "language": "ar",
+  "name": "ar",
+  "translations": {
+    "Cryptoassets are volatile. You may lose some or all of the value you commit.": "الأصول المشفرة متقلبة. قد تخسر بعض أو كل قيمة المبلغ الذي تستثمره.",
+    "Are market prices the same as my account performance?": "هل أسعار السوق هي نفسها أداء حسابي؟",
+    "No. Market prices are third-party reference data. Your Account Balance is calculated only from ledger entries recorded for your account.": "لا. أسعار السوق بيانات مرجعية من جهات خارجية. يُحتسب رصيد حسابك فقط من قيود دفتر الحسابات المسجلة لحسابك.",
+    "How are deposits confirmed?": "كيف يتم تأكيد الإيداعات؟",
+    "Every account has its own unique deposit addresses — always use the address shown in your account for the selected asset and network. Incoming transfers are tracked on the blockchain and credited after the required network confirmations.": "لكل حساب عناوين إيداع خاصة به. استخدم دائمًا العنوان الظاهر في حسابك للأصل والشبكة المحددين. تُتبع التحويلات الواردة على البلوكتشين وتُضاف بعد اكتمال تأكيدات الشبكة المطلوبة.",
+    "How do withdrawals work?": "كيف تعمل عمليات السحب؟",
+    "Submit the amount, network and destination address. Each request is checked, then paid with its blockchain transaction hash recorded, so you can verify the transfer yourself on any explorer. Payout timing depends on network conditions.": "أرسل المبلغ والشبكة وعنوان الوجهة. تتم مراجعة كل طلب، ثم يُسجل تجزئة معاملة البلوكتشين بعد الدفع حتى تتمكن من التحقق بنفسك عبر أي مستكشف. يعتمد وقت الدفع على ظروف الشبكة.",
+    "How are profits generated?": "كيف تتحقق الأرباح؟",
+    "ZentraChain runs automated trading systems that monitor the markets around the clock for opportunities. The percentages shown on plans are targets based on that activity — not guaranteed outcomes. All trading carries risk, including possible loss of capital.": "تستخدم ZentraChain أنظمة تداول آلية تراقب الأسواق على مدار الساعة بحثًا عن الفرص. النسب المعروضة في الخطط أهداف مبنية على هذا النشاط وليست نتائج مضمونة. تنطوي جميع عمليات التداول على مخاطر، بما في ذلك احتمال خسارة رأس المال.",
+    "Does the platform guarantee returns?": "هل تضمن المنصة العوائد؟",
+    "No. Cryptocurrency trading is high risk. There are no guaranteed profits, and historical results do not predict future results.": "لا. تداول العملات المشفرة عالي المخاطر. لا توجد أرباح مضمونة، والنتائج السابقة لا تتنبأ بالنتائج المستقبلية.",
+    "Is exchange trading automated?": "هل يتم التداول عبر المنصة تلقائيًا؟",
+    "No exchange API is currently connected to this portal. The market chart is informational and does not execute trades.": "لا توجد حاليًا واجهة API لمنصة تداول متصلة بهذه البوابة. الرسم البياني للسوق معلوماتي ولا ينفذ الصفقات.",
+    "How do I contact support?": "كيف أتواصل مع الدعم؟",
+    "Use the support contact supplied through your verified company communication channel. Do not trust unsolicited wallet addresses or messages claiming to be support.": "استخدم جهة اتصال الدعم المقدمة عبر قناة الاتصال الرسمية الموثقة للشركة. لا تثق بعناوين المحافظ أو الرسائل غير المطلوبة التي تدّعي أنها من الدعم.",
+    "Privacy · Terms · Risk Disclosure": "الخصوصية · الشروط · الإفصاح عن المخاطر",
+    "ZentraChain. All rights reserved.": "ZentraChain. جميع الحقوق محفوظة.",
+    "Service information": "معلومات الخدمة"
+  }
+}
