@@ -3,8 +3,8 @@
   window.__zcLanguagePickerV1 = true;
 
   const STORAGE_KEY = "zc-language-choice";
-  const CACHE_KEY = "zc-language-translation-cache-offline-v2";
-  const PACK_VERSION = "offline-pack-v6";
+  const CACHE_KEY = "zc-language-translation-cache-offline-v8";
+  const PACK_VERSION = "offline-pack-v12";
   let activePack = {lang:"en",translations:{}};
   const languages = [
     ["en","English","🇬🇧"],["zh","Chinese (Simplified)","🇨🇳"],["hi","Hindi","🇮🇳"],["es","Spanish","🇪🇸"],["ar","Arabic","🇸🇦"],
@@ -80,6 +80,7 @@
       .replace(/[\u201C\u201D]/g,'"')
       .replace(/[\u2010-\u2015]/g,"-")
       .replace(/\u00a0/g," ")
+      .replace(/^[^\p{L}\p{N}]+/u,"")
       .replace(/\s+/g," ")
       .trim()
       .toLocaleLowerCase("en");
@@ -108,7 +109,8 @@
     if (!text || text.length > 700 || !/[A-Za-z]/.test(text)) return false;
     if (/^(https?:\/\/|www\.)/i.test(text) || /[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/.test(text)) return false;
     if (/^(0x)?[a-f0-9]{30,}$/i.test(text.replace(/\s/g, ""))) return false;
-    if (/^[A-Z0-9$.,%+\-\s:/_]+$/.test(text) && text.length < 18) return false;
+    const compactCode = text.replace(/\s+/g,"");
+    if (/^[A-Z0-9]{2,10}\/[A-Z0-9]{2,10}$/.test(compactCode)) return false;
     if (text.length < 2) return false;
     return true;
   }
@@ -189,12 +191,13 @@
       {folder:"language-packs-extra2",label:"account"},
       {folder:"language-packs-extra3",label:"admin"},
       {folder:"language-packs-extra4",label:"community"},
-      {folder:"language-packs-extra5",label:"faq"}
+      {folder:"language-packs-extra5",label:"faq"},
+      {folder:"language-packs-extra6",label:"core-pages",file:"all.json",multi:true}
     ];
     const loadedPacks = await Promise.all(layers.map(async layer => {
       let response;
       try {
-        response = await fetch("/js/" + layer.folder + "/" + encodeURIComponent(target) + ".json", {
+        response = await fetch("/js/" + layer.folder + "/" + (layer.file || (encodeURIComponent(target) + ".json")), {
           method:"GET",
           credentials:"same-origin",
           cache:"force-cache",
@@ -207,6 +210,13 @@
       let pack;
       try { pack = await response.json(); }
       catch (_) { throw new Error("The " + layer.label + " " + target + " language pack is not valid JSON."); }
+      if (layer.multi) {
+        const selected = pack && pack.version === 1 && pack.languages && pack.languages[target];
+        if (!selected || typeof selected !== "object") {
+          throw new Error("The " + layer.label + " " + target + " language pack is invalid. Please refresh and try again.");
+        }
+        pack = {language:target,version:1,translations:selected};
+      }
       if (!pack || pack.language !== target || pack.version !== 1 || !pack.translations || typeof pack.translations !== "object") {
         throw new Error("The " + layer.label + " " + target + " language pack is invalid. Please refresh and try again.");
       }
@@ -228,23 +238,49 @@
     await loadLanguagePack(targetLang);
     const dictionary = activePack.translations || {};
     const normalizedDictionary = new Map();
+    const prefixCandidates = [];
     Object.entries(dictionary).forEach(([source,translated]) => {
       const key = normalizeSourceText(source);
       if (key && !normalizedDictionary.has(key)) normalizedDictionary.set(key,translated);
+      // Only long, complete English phrases are eligible for a dynamic suffix.
+      // This prevents generic words such as "Plan" or "Account" matching unrelated text.
+      if (key.length >= 22 && key.length === source.length && typeof translated === "string" && translated) {
+        prefixCandidates.push({source,key,translated});
+      }
     });
+    prefixCandidates.sort((a,b)=>b.key.length-a.key.length);
     const translations = [];
     const failedIndexes = new Set();
     texts.forEach((value,index) => {
       const original = String(value == null ? "" : value);
       const trimmed = original.trim();
       const exact = Object.prototype.hasOwnProperty.call(dictionary,trimmed) ? dictionary[trimmed] : null;
-      const translated = typeof exact === "string" && exact
+      let translated = typeof exact === "string" && exact
         ? exact
         : normalizedDictionary.get(normalizeSourceText(trimmed));
+      let appendedText = "";
+      if (!translated) {
+        const icon = (trimmed.match(/^[^\p{L}\p{N}]*/u) || [""])[0];
+        const content = trimmed.slice(icon.length);
+        const normalizedContent = normalizeSourceText(content);
+        for (const candidate of prefixCandidates) {
+          if (!normalizedContent.startsWith(candidate.key) || content.length <= candidate.source.length) continue;
+          const remainder = content.slice(candidate.source.length);
+          if (!/^[\s:·,;.!?—-]/u.test(remainder)) continue;
+          translated = candidate.translated;
+          appendedText = remainder;
+          break;
+        }
+      }
       if (typeof translated === "string" && translated) {
         const leading = (original.match(/^\s*/) || [""])[0];
         const trailing = (original.match(/\s*$/) || [""])[0];
-        translations[index] = leading + translated + trailing;
+        const iconPrefix = (original.match(/^[^\p{L}\p{N}]*/u) || [""])[0];
+        let finalText = translated + appendedText;
+        if (original.trim() === original.trim().toLocaleUpperCase("en") && /[A-Z]/.test(original)) {
+          try { finalText = finalText.toLocaleUpperCase(targetLang); } catch (_) {}
+        }
+        translations[index] = leading + iconPrefix + finalText + trailing;
       } else {
         translations[index] = original;
         failedIndexes.add(index);
