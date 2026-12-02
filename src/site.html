@@ -5397,6 +5397,7 @@ window.gfSavePlan=async function(event){
  const nav=document.getElementById('side-nav');
  const menuItems=[
   ['dashboard','▦','Dashboard','Admin overview and shortcuts'],
+  ['community-group','◉','Community Group','Switch the community group, invitations and message notifications on or off'],
   ['tap-earn','⚡','Tap To Earn Settings','Enable rewards, adjust limits and review withdrawals'],
   ['dashboard-studio','▧','Dashboard Studio','Preview and activate one of five customer dashboard designs'],
    ['investment-plans','◈','Investment Plans','Create, edit, brand and publish plans'],
@@ -5412,8 +5413,7 @@ window.gfSavePlan=async function(event){
    ['faq-manager','?','FAQ Manager','Edit help questions, answers and order'],
    ['referrals','◈','Referrals','Set rewards, see who invited whom'],
    ['treasury-wallet','◈','Treasury Wallet','Move funds to trading, credit profits'],
-   ['email-alerts','✉','Email Alerts','Send bonus and custom emails to members'],
-   ['community-group','◉','Community Group','Switch the community group, invitations and message notifications on or off']
+   ['email-alerts','✉','Email Alerts','Send bonus and custom emails to members']
   ];
  const safe=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const fmtUSD=v=>String.fromCharCode(36)+Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
