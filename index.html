@@ -5498,6 +5498,60 @@ window.gfSavePlan=async function(event){
   if(error)throw error;
   return Object.fromEntries((data||[]).map(x=>[x.setting_key,Number(x.numeric_value)]));
  }
+ let zcAdminCommunityGroupEnabled = true;
+ function renderCommunityGroupSetting(){
+  const status=$('zc-admin-community-group-status'),button=$('zc-admin-community-group-toggle');
+  if(status){
+   status.className='notice'+(zcAdminCommunityGroupEnabled?'':' warn');
+   status.textContent=zcAdminCommunityGroupEnabled
+    ?'COMMUNITY GROUP IS ON — Members can access the group, and group-message notifications are enabled.'
+    :'COMMUNITY GROUP IS OFF — The group entry, invitation popup and group-message notifications are hidden for everyone.';
+  }
+  if(button){
+   button.textContent=zcAdminCommunityGroupEnabled?'Turn off Community Group':'Turn on Community Group';
+   button.className=zcAdminCommunityGroupEnabled?'btn danger':'btn primary';
+   button.setAttribute('aria-pressed',String(zcAdminCommunityGroupEnabled));
+   button.disabled=false;
+  }
+ }
+ async function communityGroupSettingsPage(){
+  if(!admin())return toast('Administrator access required.',true);
+  const root=$('app-content');if(!root)return;
+  root.innerHTML=head('Community Group','Control the Community Group across the entire website. The setting is shared by all visitors and members.')+
+   '<section class="card panel zc-admin-settings-card"><div class="eyebrow">SITE-WIDE FEATURE CONTROL</div><h2 style="margin:5px 0 8px">Community Group</h2><p class="muted" style="margin:0 0 18px">When switched off, the Group Chat item is removed from navigation, the visitor invitation popup stops, and group-message alerts are suppressed. Your member records and messages are kept.</p><div id="zc-admin-community-group-status" class="notice">Loading saved setting…</div><div class="zc-admin-settings-actions" style="margin-top:18px"><button class="btn" type="button" onclick="zcOpenAdminSection(\'dashboard\')">Back</button><button class="btn danger" type="button" id="zc-admin-community-group-toggle" onclick="zcSaveCommunityGroupEnabled()" disabled>Loading…</button></div><p class="muted" style="font-size:12px;margin:12px 0 0">Changes apply immediately for users who are online and automatically sync for other users.</p></section>';
+  try{
+   const values=await loadSettings(['community_group_enabled']);
+   zcAdminCommunityGroupEnabled=(values.community_group_enabled??1)!==0;
+   renderCommunityGroupSetting();
+  }catch(error){
+   const status=$('zc-admin-community-group-status'),button=$('zc-admin-community-group-toggle');
+   if(status)status.textContent='Could not load the saved Community Group setting: '+(error?.message||'Please refresh and try again.');
+   if(button)button.disabled=true;
+  }
+ }
+ window.zcSaveCommunityGroupEnabled=async function(){
+  if(!admin())return toast('Administrator access required.',true);
+  const button=$('zc-admin-community-group-toggle'),status=$('zc-admin-community-group-status');
+  const next=!zcAdminCommunityGroupEnabled;
+  if(button){button.disabled=true;button.textContent='Saving…'}
+  try{
+   const {error}=await db.from('site_settings').upsert({
+    setting_key:'community_group_enabled',
+    numeric_value:next?1:0,
+    updated_at:new Date().toISOString(),
+    updated_by:currentUser.id
+   },{onConflict:'setting_key'});
+   if(error)throw error;
+   zcAdminCommunityGroupEnabled=next;
+   if(typeof window.zcSetCommunityGroupEnabled==='function')window.zcSetCommunityGroupEnabled(next);
+   renderCommunityGroupSetting();
+   toast(next?'Community Group is now ON.':'Community Group is now OFF for everyone.');
+  }catch(error){
+   if(status)status.textContent='Could not save the Community Group setting: '+(error?.message||'Please try again.');
+   if(button){button.disabled=false;button.textContent=zcAdminCommunityGroupEnabled?'Turn off Community Group':'Turn on Community Group'}
+   toast('Community Group setting was not changed: '+(error?.message||'Please try again.'),true);
+  }
+ };
  function limitsPage(kind){
   const deposit=kind==='deposit';
   const title=deposit?'Deposit Settings':'Withdrawal Settings';
@@ -6360,6 +6414,7 @@ window.zcWalletPickUser=function(uid){
    if(id==='referrals')return await referralsPage();
    if(id==='treasury-wallet')return await treasuryPage();
     if(id==='email-alerts')return await zcEmailPage();
+    if(id==='community-group')return await communityGroupSettingsPage();
     if(id==='tap-earn')return await window.zcOpenTapEarnAdminPage();
   }catch(e){console.error('Admin section failed:',e);const root=$('app-content');if(root)root.innerHTML=head('Could not load section','The section could not be loaded. Please retry.')+'<section class="card panel"><p class="muted">'+safe(e.message||'Unknown error')+'</p><button class="btn primary" onclick="zcOpenAdminSection(\''+id+'\')">Retry</button></section>';if(typeof toast==='function')toast('Could not load admin section: '+(e.message||'Please retry'),true)}
  };
