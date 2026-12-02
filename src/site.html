@@ -1675,7 +1675,7 @@ html body .modal-head .brand{white-space:nowrap!important;min-width:0!important}
   <div class="zc-footer-bottom"><span>© <span id="year"></span> ZentraChain. All rights reserved.</span><span class="zc-footer-legal">Privacy&nbsp; · &nbsp;Terms&nbsp; · &nbsp;Risk Disclosure</span></div>
 </footer>
 </div>
-<div id="application" class="hidden"><div class="app"><div id="drawer-scrim" class="drawer-scrim" onclick="closeDrawer()"></div><aside class="side" id="app-drawer"><button type="button" class="zc-drawer-close" aria-label="Close navigation" onclick="closeDrawer()">×</button><div class="brand"><div class="logo zc-brand-mark"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true" focusable="false"><defs><linearGradient id="zcLogoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--mint)"/><stop offset=".48" style="stop-color:var(--green)"/><stop offset="1" style="stop-color:var(--green)"/></linearGradient></defs><path d="M20 2.8 35.2 11.4v17.2L20 37.2 4.8 28.6V11.4L20 2.8Z" fill="none" stroke="url(#zcLogoGrad)" stroke-width="2.2"/><path d="M12 13.1h16L15.4 26.9H28" fill="none" stroke="url(#zcLogoGrad)" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.1" cy="13.1" r="2.1" style="fill:var(--mint)"/><circle cx="12" cy="26.9" r="2.1" style="fill:var(--green)"/></svg></div>ZENTRACHAIN</div><nav class="side-nav" id="side-nav"><button type="button" data-page="public-home" onclick="zcGoLanding()" aria-label="Public Home"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="house"></i></span>Home</button><button class="active" data-page="overview" onclick="navigate('overview')" aria-label="Dashboard"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="layout-dashboard"></i></span>Dashboard</button><button type="button" data-page="tap-earn" id="zc-tap-earn-nav" class="hidden" onclick="zcOpenTapEarnPage()" aria-label="Tap To Earn"><span>⚡</span>Tap To Earn</button><button data-page="deposits" onclick="navigate('deposits')"><span>↓</span>Deposits</button><button data-page="withdrawals" onclick="navigate('withdrawals')"><span>↑</span>Withdraw</button><button id="plans-nav" data-page="plans" onclick="navigate('plans')"><span>◈</span>Trading Plans</button><button data-page="calculator" onclick="navigate('calculator')"><span>∑</span>Calculator</button><button data-page="markets" onclick="navigate('markets')"><span>⌁</span>Markets</button><button data-page="investments" onclick="navigate('investments')"><span>◎</span>Active Plan</button><button data-page="activity" onclick="navigate('activity')"><span>▤</span>Transaction History</button><button type="button" data-page="referrals" id="zc-referrals-nav" onclick="zcOpenReferrals()" aria-label="Referrals"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="users"></i></span>Referrals</button><button type="button" id="zc-community-nav" class="zc-community-nav-link" onclick="zcOpenCommunityChat()" aria-label="Open group chat"><span class="zc-community-nav-icon" aria-hidden="true"><i data-lucide="messages-square"></i></span><span>Group Chat</span><i class="zc-community-nav-pulse" aria-hidden="true"></i></button><button data-page="admin" id="admin-nav" class="hidden" onclick="navigate('admin')"><span>⚙</span>Admin</button><button type="button" data-page="support" onclick="zcOpenSupportPage()" aria-label="Customer support"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="headset"></i></span>Customer Support</button></nav><div class="side-foot">Secure account portal<br><span class="green">●</span> Session protected by Supabase</div></aside><div class="main"><header class="appbar"><div class="appbar-left"><button class="btn menu-trigger" aria-label="Open navigation" onclick="toggleDrawer()">☰</button><div><b id="hello">Welcome</b><div class="muted" style="font-size:11px" id="email-label"></div></div></div><div class="appbar-actions"><button type="button" class="btn alert-trigger zc-bell-trigger" aria-label="Notifications" title="Notifications" onclick="openAlerts()" aria-haspopup="dialog" aria-controls="transaction-modal"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="alert-count" class="alert-count hidden">0</span></button><span id="role-label" class="admin-tag hidden">ADMIN</span><div class="zc-user-menu-wrap" id="zc-user-menu"><button type="button" class="zc-user-menu-trigger" id="zc-user-menu-trigger" aria-label="Profile menu" aria-haspopup="true" aria-expanded="false" onclick="zcToggleUserMenu()"><span class="zc-avatar-circle" aria-hidden="true"><svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.2"></circle><path d="M4.7 20c.3-3.5 3.1-6.1 7.3-6.1s7 2.6 7.3 6.1"></path></svg></span><span class="zc-user-menu-chevron" aria-hidden="true"></span></button><div class="zc-user-menu-panel hidden" id="zc-user-menu-panel" role="menu"><div class="zc-user-menu-identity"><b id="zc-user-menu-name">Account</b><small id="zc-user-menu-email"></small></div><button type="button" class="zc-user-menu-logout" role="menuitem" style="color:var(--mint)" onclick="zcCloseUserMenu();navigate('profile')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.66.29 1.1.87 1.51 1H21a2 2 0 1 1 0 4h-.09c-.64.13-1.22.55-1.51 1Z"/></svg><span>Settings</span></button><button type="button" class="zc-user-menu-logout" role="menuitem" onclick="zcCloseUserMenu();signOut()"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4.8A1.8 1.8 0 0 0 3 4.8v10.4A1.8 1.8 0 0 0 4.8 17H8"/><path d="M11 6.5 14.5 10 11 13.5M6.5 10h8"/></svg><span>Logout</span></button></div></div></div></header><main class="content" id="app-content"></main></div></div></div>
+<div id="application" class="hidden"><div class="app"><div id="drawer-scrim" class="drawer-scrim" onclick="closeDrawer()"></div><aside class="side" id="app-drawer"><button type="button" class="zc-drawer-close" aria-label="Close navigation" onclick="closeDrawer()">×</button><div class="brand"><div class="logo zc-brand-mark"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true" focusable="false"><defs><linearGradient id="zcLogoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--mint)"/><stop offset=".48" style="stop-color:var(--green)"/><stop offset="1" style="stop-color:var(--green)"/></linearGradient></defs><path d="M20 2.8 35.2 11.4v17.2L20 37.2 4.8 28.6V11.4L20 2.8Z" fill="none" stroke="url(#zcLogoGrad)" stroke-width="2.2"/><path d="M12 13.1h16L15.4 26.9H28" fill="none" stroke="url(#zcLogoGrad)" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.1" cy="13.1" r="2.1" style="fill:var(--mint)"/><circle cx="12" cy="26.9" r="2.1" style="fill:var(--green)"/></svg></div>ZENTRACHAIN</div><nav class="side-nav" id="side-nav"><button type="button" data-page="public-home" onclick="zcGoLanding()" aria-label="Public Home"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="house"></i></span>Home</button><button class="active" data-page="overview" onclick="navigate('overview')" aria-label="Dashboard"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="layout-dashboard"></i></span>Dashboard</button><button type="button" data-page="tap-earn" id="zc-tap-earn-nav" class="hidden" onclick="zcOpenTapEarnPage()" aria-label="Tap To Earn"><span>⚡</span>Tap To Earn</button><button data-page="deposits" onclick="navigate('deposits')"><span>↓</span>Deposits</button><button data-page="withdrawals" onclick="navigate('withdrawals')"><span>↑</span>Withdraw</button><button id="plans-nav" data-page="plans" onclick="navigate('plans')"><span>◈</span>Trading Plans</button><button data-page="calculator" onclick="navigate('calculator')"><span>∑</span>Calculator</button><button data-page="markets" onclick="navigate('markets')"><span>⌁</span>Markets</button><button data-page="investments" onclick="navigate('investments')"><span>◎</span>Active Plan</button><button data-page="activity" onclick="navigate('activity')"><span>▤</span>Transaction History</button><button type="button" data-page="referrals" id="zc-referrals-nav" onclick="zcOpenReferrals()" aria-label="Referrals"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="users"></i></span>Referrals</button><button type="button" id="zc-community-nav" class="zc-community-nav-link hidden" onclick="zcOpenCommunityChat()" aria-label="Open group chat"><span class="zc-community-nav-icon" aria-hidden="true"><i data-lucide="messages-square"></i></span><span>Group Chat</span><i class="zc-community-nav-pulse" aria-hidden="true"></i></button><button data-page="admin" id="admin-nav" class="hidden" onclick="navigate('admin')"><span>⚙</span>Admin</button><button type="button" data-page="support" onclick="zcOpenSupportPage()" aria-label="Customer support"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="headset"></i></span>Customer Support</button></nav><div class="side-foot">Secure account portal<br><span class="green">●</span> Session protected by Supabase</div></aside><div class="main"><header class="appbar"><div class="appbar-left"><button class="btn menu-trigger" aria-label="Open navigation" onclick="toggleDrawer()">☰</button><div><b id="hello">Welcome</b><div class="muted" style="font-size:11px" id="email-label"></div></div></div><div class="appbar-actions"><button type="button" class="btn alert-trigger zc-bell-trigger" aria-label="Notifications" title="Notifications" onclick="openAlerts()" aria-haspopup="dialog" aria-controls="transaction-modal"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="alert-count" class="alert-count hidden">0</span></button><span id="role-label" class="admin-tag hidden">ADMIN</span><div class="zc-user-menu-wrap" id="zc-user-menu"><button type="button" class="zc-user-menu-trigger" id="zc-user-menu-trigger" aria-label="Profile menu" aria-haspopup="true" aria-expanded="false" onclick="zcToggleUserMenu()"><span class="zc-avatar-circle" aria-hidden="true"><svg viewBox="0 0 24 24" role="presentation" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.2"></circle><path d="M4.7 20c.3-3.5 3.1-6.1 7.3-6.1s7 2.6 7.3 6.1"></path></svg></span><span class="zc-user-menu-chevron" aria-hidden="true"></span></button><div class="zc-user-menu-panel hidden" id="zc-user-menu-panel" role="menu"><div class="zc-user-menu-identity"><b id="zc-user-menu-name">Account</b><small id="zc-user-menu-email"></small></div><button type="button" class="zc-user-menu-logout" role="menuitem" style="color:var(--mint)" onclick="zcCloseUserMenu();navigate('profile')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.66.29 1.1.87 1.51 1H21a2 2 0 1 1 0 4h-.09c-.64.13-1.22.55-1.51 1Z"/></svg><span>Settings</span></button><button type="button" class="zc-user-menu-logout" role="menuitem" onclick="zcCloseUserMenu();signOut()"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4.8A1.8 1.8 0 0 0 3 4.8v10.4A1.8 1.8 0 0 0 4.8 17H8"/><path d="M11 6.5 14.5 10 11 13.5M6.5 10h8"/></svg><span>Logout</span></button></div></div></div></header><main class="content" id="app-content"></main></div></div></div>
 <div id="auth-modal" class="modal-bg hidden"><div class="modal"><div class="modal-head"><div class="brand"><div class="logo zc-brand-mark"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true" focusable="false"><defs><linearGradient id="zcLogoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--mint)"/><stop offset=".48" style="stop-color:var(--green)"/><stop offset="1" style="stop-color:var(--green)"/></linearGradient></defs><path d="M20 2.8 35.2 11.4v17.2L20 37.2 4.8 28.6V11.4L20 2.8Z" fill="none" stroke="url(#zcLogoGrad)" stroke-width="2.2"/><path d="M12 13.1h16L15.4 26.9H28" fill="none" stroke="url(#zcLogoGrad)" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.1" cy="13.1" r="2.1" style="fill:var(--mint)"/><circle cx="12" cy="26.9" r="2.1" style="fill:var(--green)"/></svg></div><span id="auth-title">Welcome back</span></div><button class="x" onclick="hideAuth()">×</button></div><div id="auth-message" class="notice hidden" style="margin-bottom:14px"></div><form class="form" id="auth-form" autocomplete="on" method="post" onsubmit="submitAuth(event)"><div class="field hidden" id="name-field"><label for="auth-name">Full name</label><input id="auth-name" name="name" type="text" autocomplete="name" autocapitalize="words" placeholder="Your full name"></div><div class="field" id="auth-email-field"><label for="auth-email">Email address</label><input id="auth-email" name="username" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" required placeholder="you@example.com"></div><div class="field" id="auth-password-field"><label for="auth-password">Password</label><div class="zc-pass-wrap"><input id="auth-password" name="password" type="password" minlength="8" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="At least 8 characters"><button type="button" class="zc-pass-eye" onclick="zcTogglePassword()" aria-label="Show password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div class="field hidden" id="auth-otp-field">
   <div class="zc-otp-email-heading" aria-live="polite">
     <span class="zc-otp-email-caption">VERIFICATION CODE SENT TO</span>
@@ -4014,6 +4014,7 @@ window.zcOpenSupportPage=function(){
    if(ch==='group'){if(typeof window.zcOpenCommunityChat==='function'){window.zcOpenCommunityChat();return}if(typeof toast==='function')toast('Group chat is unavailable right now.',true)}
   });
  });
+ if(typeof window.zcRefreshCommunityVisibility==='function')window.zcRefreshCommunityVisibility();
 };
 </script>
 <style id="zc-support-page-css">
@@ -5411,7 +5412,8 @@ window.gfSavePlan=async function(event){
    ['faq-manager','?','FAQ Manager','Edit help questions, answers and order'],
    ['referrals','◈','Referrals','Set rewards, see who invited whom'],
    ['treasury-wallet','◈','Treasury Wallet','Move funds to trading, credit profits'],
-   ['email-alerts','✉','Email Alerts','Send bonus and custom emails to members']
+   ['email-alerts','✉','Email Alerts','Send bonus and custom emails to members'],
+   ['community-group','◉','Community Group','Switch the community group, invitations and message notifications on or off']
   ];
  const safe=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const fmtUSD=v=>String.fromCharCode(36)+Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -5490,6 +5492,60 @@ window.gfSavePlan=async function(event){
   if(error)throw error;
   return Object.fromEntries((data||[]).map(x=>[x.setting_key,Number(x.numeric_value)]));
  }
+ let zcAdminCommunityGroupEnabled = true;
+ function renderCommunityGroupSetting(){
+  const status=$('zc-admin-community-group-status'),button=$('zc-admin-community-group-toggle');
+  if(status){
+   status.className='notice'+(zcAdminCommunityGroupEnabled?'':' warn');
+   status.textContent=zcAdminCommunityGroupEnabled
+    ?'COMMUNITY GROUP IS ON — Members can access the group, and group-message notifications are enabled.'
+    :'COMMUNITY GROUP IS OFF — The group entry, invitation popup and group-message notifications are hidden for everyone.';
+  }
+  if(button){
+   button.textContent=zcAdminCommunityGroupEnabled?'Turn off Community Group':'Turn on Community Group';
+   button.className=zcAdminCommunityGroupEnabled?'btn danger':'btn primary';
+   button.setAttribute('aria-pressed',String(zcAdminCommunityGroupEnabled));
+   button.disabled=false;
+  }
+ }
+ async function communityGroupSettingsPage(){
+  if(!admin())return toast('Administrator access required.',true);
+  const root=$('app-content');if(!root)return;
+  root.innerHTML=head('Community Group','Control the Community Group across the entire website. The setting is shared by all visitors and members.')+
+   '<section class="card panel zc-admin-settings-card"><div class="eyebrow">SITE-WIDE FEATURE CONTROL</div><h2 style="margin:5px 0 8px">Community Group</h2><p class="muted" style="margin:0 0 18px">When switched off, the Group Chat item is removed from navigation, the visitor invitation popup stops, and group-message alerts are suppressed. Your member records and messages are kept.</p><div id="zc-admin-community-group-status" class="notice">Loading saved setting…</div><div class="zc-admin-settings-actions" style="margin-top:18px"><button class="btn" type="button" onclick="zcOpenAdminSection(\'dashboard\')">Back</button><button class="btn danger" type="button" id="zc-admin-community-group-toggle" onclick="zcSaveCommunityGroupEnabled()" disabled>Loading…</button></div><p class="muted" style="font-size:12px;margin:12px 0 0">Changes apply immediately for users who are online and automatically sync for other users.</p></section>';
+  try{
+   const values=await loadSettings(['community_group_enabled']);
+   zcAdminCommunityGroupEnabled=(values.community_group_enabled??1)!==0;
+   renderCommunityGroupSetting();
+  }catch(error){
+   const status=$('zc-admin-community-group-status'),button=$('zc-admin-community-group-toggle');
+   if(status)status.textContent='Could not load the saved Community Group setting: '+(error?.message||'Please refresh and try again.');
+   if(button)button.disabled=true;
+  }
+ }
+ window.zcSaveCommunityGroupEnabled=async function(){
+  if(!admin())return toast('Administrator access required.',true);
+  const button=$('zc-admin-community-group-toggle'),status=$('zc-admin-community-group-status');
+  const next=!zcAdminCommunityGroupEnabled;
+  if(button){button.disabled=true;button.textContent='Saving…'}
+  try{
+   const {error}=await db.from('site_settings').upsert({
+    setting_key:'community_group_enabled',
+    numeric_value:next?1:0,
+    updated_at:new Date().toISOString(),
+    updated_by:currentUser.id
+   },{onConflict:'setting_key'});
+   if(error)throw error;
+   zcAdminCommunityGroupEnabled=next;
+   if(typeof window.zcSetCommunityGroupEnabled==='function')window.zcSetCommunityGroupEnabled(next);
+   renderCommunityGroupSetting();
+   toast(next?'Community Group is now ON.':'Community Group is now OFF for everyone.');
+  }catch(error){
+   if(status)status.textContent='Could not save the Community Group setting: '+(error?.message||'Please try again.');
+   if(button){button.disabled=false;button.textContent=zcAdminCommunityGroupEnabled?'Turn off Community Group':'Turn on Community Group'}
+   toast('Community Group setting was not changed: '+(error?.message||'Please try again.'),true);
+  }
+ };
  function limitsPage(kind){
   const deposit=kind==='deposit';
   const title=deposit?'Deposit Settings':'Withdrawal Settings';
@@ -6352,6 +6408,7 @@ window.zcWalletPickUser=function(uid){
    if(id==='referrals')return await referralsPage();
    if(id==='treasury-wallet')return await treasuryPage();
     if(id==='email-alerts')return await zcEmailPage();
+   if(id==='community-group')return await communityGroupSettingsPage();
     if(id==='tap-earn')return await window.zcOpenTapEarnAdminPage();
   }catch(e){console.error('Admin section failed:',e);const root=$('app-content');if(root)root.innerHTML=head('Could not load section','The section could not be loaded. Please retry.')+'<section class="card panel"><p class="muted">'+safe(e.message||'Unknown error')+'</p><button class="btn primary" onclick="zcOpenAdminSection(\''+id+'\')">Retry</button></section>';if(typeof toast==='function')toast('Could not load admin section: '+(e.message||'Please retry'),true)}
  };
@@ -7905,7 +7962,7 @@ body[data-zc-theme] #app-content #dash-cards>.gf-plan-compact-card.is-tap-select
 <script>
 (function(){
 const KEY='zc-community-invite-dismissed-v2',FIRST_DELAY=5000,REPEAT_DELAYS=[15000,45000,120000],MAX_DISMISSALS=4;
-let timer=null,chatChannel=null,memberChannel=null,memberRecord=null,replyRecord=null,photoFile=null,photoPreviewUrl=null,cache=[],communityReactions=[],photoUrls={};
+let timer=null,chatChannel=null,memberChannel=null,memberRecord=null,replyRecord=null,photoFile=null,photoPreviewUrl=null,cache=[],communityReactions=[],photoUrls={},communityGroupEnabled=false,communityFlagLoaded=false,communityFlagRequest=null;
 const el=id=>document.getElementById(id),modal=el('zc-community-modal'),invite=el('zc-community-invite'),room=el('zc-community-room'),gate=el('zc-community-gate'),messages=el('zc-community-messages'),admin=el('zc-community-admin');
  let txTimer=null,botTimer=null;
  let typingChannel=null,typingHumans={},typingBots={},typingTimer=null,lastTypingSent=0;
@@ -7989,10 +8046,59 @@ function unbindCommunityViewport(){
 function publicVisible(){const p=el('public');return p&&!p.classList.contains('hidden')}
 let dismissals=0;try{dismissals=Math.max(0,Math.min(MAX_DISMISSALS,Number(localStorage.getItem(KEY)||0)))}catch(e){}
 const communityNav=el('zc-community-nav');if(communityNav)communityNav.classList.remove('zc-community-joined');
-function schedule(ms){clearTimeout(timer);timer=null;if(dismissals>=MAX_DISMISSALS)return;timer=setTimeout(()=>{timer=null;if(!publicVisible()||document.visibilityState!=='visible'||!modal.classList.contains('hidden'))return schedule(5000);invite.classList.remove('hidden')},Math.max(1000,ms))}
-function resumeInvite(){if(dismissals<MAX_DISMISSALS&&invite.classList.contains('hidden')&&timer===null&&modal.classList.contains('hidden')&&publicVisible()&&document.visibilityState==='visible')schedule(5000)}
-window.zcDismissCommunityInvite=function(){invite.classList.add('hidden');dismissals=Math.min(MAX_DISMISSALS,dismissals+1);try{localStorage.setItem(KEY,String(dismissals))}catch(e){}if(dismissals<MAX_DISMISSALS)schedule(REPEAT_DELAYS[dismissals-1])};
-document.addEventListener('visibilitychange',resumeInvite);
+function applyCommunityGroupEnabled(enabled){
+ const previous=communityGroupEnabled;
+ communityGroupEnabled=enabled===true;
+ communityFlagLoaded=true;
+ window.__zcCommunityGroupEnabled=communityGroupEnabled;
+ if(communityNav)communityNav.classList.toggle('hidden',!communityGroupEnabled);
+ document.querySelectorAll('[data-zc-channel="group"],[data-support-channel="group"]').forEach(button=>{
+  const target=button.matches('[data-support-channel="group"]')?(button.closest('.zc-support-page-card')||button):button;
+  target.classList.toggle('hidden',!communityGroupEnabled);
+ });
+ if(!communityGroupEnabled){
+  clearTimeout(timer);timer=null;
+  if(invite)invite.classList.add('hidden');
+  if(modal&&!modal.classList.contains('hidden')){
+   if(typeof window.zcCloseCommunityChat==='function')window.zcCloseCommunityChat();
+   else modal.classList.add('hidden');
+  }else{
+   stopFeed();
+   stopCommunityLiveConnections(false);
+  }
+  const toastHost=el('zc-referral-toast-host');
+  const toastIcon=toastHost?.querySelector('.zc-referral-toast-icon');
+  if(toastIcon&&toastIcon.textContent==='💬')toastHost.replaceChildren();
+ }else if(!previous&&publicVisible()&&document.visibilityState==='visible'&&modal?.classList.contains('hidden')){
+  schedule(FIRST_DELAY);
+ }
+ if(previous!==communityGroupEnabled&&typeof window.refreshZcNotifications==='function'){
+  window.refreshZcNotifications(false);
+ }
+ return communityGroupEnabled;
+}
+window.__zcCommunityGroupEnabled=false;
+window.zcIsCommunityGroupEnabled=function(){return communityGroupEnabled};
+window.zcSetCommunityGroupEnabled=applyCommunityGroupEnabled;
+window.zcRefreshCommunityVisibility=function(){applyCommunityGroupEnabled(communityGroupEnabled)};
+async function refreshCommunityGroupFlag(){
+ if(communityFlagRequest)return communityFlagRequest;
+ communityFlagRequest=(async()=>{
+  try{
+   const result=await db.rpc('zc_is_community_group_enabled');
+   if(result.error)throw result.error;
+   applyCommunityGroupEnabled(result.data===true);
+  }catch(error){
+   if(!communityFlagLoaded)applyCommunityGroupEnabled(false);
+   console.warn('Community Group setting could not be refreshed:',error?.message||error);
+  }finally{communityFlagRequest=null}
+ })();
+ return communityFlagRequest;
+}
+function schedule(ms){clearTimeout(timer);timer=null;if(!communityGroupEnabled||dismissals>=MAX_DISMISSALS)return;timer=setTimeout(()=>{timer=null;if(!communityGroupEnabled||!publicVisible()||document.visibilityState!=='visible'||!modal.classList.contains('hidden'))return schedule(5000);invite.classList.remove('hidden')},Math.max(1000,ms))}
+function resumeInvite(){if(communityGroupEnabled&&dismissals<MAX_DISMISSALS&&invite.classList.contains('hidden')&&timer===null&&modal.classList.contains('hidden')&&publicVisible()&&document.visibilityState==='visible')schedule(5000)}
+window.zcDismissCommunityInvite=function(){invite.classList.add('hidden');dismissals=Math.min(MAX_DISMISSALS,dismissals+1);try{localStorage.setItem(KEY,String(dismissals))}catch(e){}if(communityGroupEnabled&&dismissals<MAX_DISMISSALS)schedule(REPEAT_DELAYS[dismissals-1])};
+document.addEventListener('visibilitychange',function(){resumeInvite();if(document.visibilityState==='visible')refreshCommunityGroupFlag()});
 const publicPage=el('public');if(publicPage&&'MutationObserver'in window)new MutationObserver(resumeInvite).observe(publicPage,{attributes:true,attributeFilter:['class']});
 function renderGate(title,copy,actions){
  room.classList.add('hidden');gate.classList.remove('hidden');gate.replaceChildren();
@@ -8073,6 +8179,7 @@ async function checkCommunityMembership(){
  }
 }
 window.zcOpenCommunityChat=async function(){
+ if(!communityGroupEnabled){invite?.classList.add('hidden');modal?.classList.add('hidden');return}
  clearTimeout(timer);timer=null;invite.classList.add('hidden');
  const supportPanel=document.getElementById('zc-admin-support-panel');
  if(supportPanel&&supportPanel.classList.contains('zc-visible'))document.getElementById('zc-as-close')?.click();
@@ -8748,7 +8855,9 @@ window.zcLeaveCommunityChat=async function(){
 };
 window.zcCommunityPendingOpen=false;
 window.zcCommunityAfterAuth=async function(){if(window.zcCommunityPendingOpen){window.zcCommunityPendingOpen=false;await window.zcOpenCommunityChat()}};
-schedule(FIRST_DELAY);
+applyCommunityGroupEnabled(false);
+refreshCommunityGroupFlag();
+setInterval(refreshCommunityGroupFlag,30000);
 })();
 </script>
 
@@ -9940,7 +10049,14 @@ body[data-zc-theme] #app-content input.zc-calc-range::-moz-range-thumb{
    el.classList.toggle("hidden",total===0);
    if(refreshDialog!==false)syncNotificationDialog();
   }
-  function announceFresh(fresh){
+  function communityNotificationsEnabled(){
+  return typeof window.zcIsCommunityGroupEnabled!=="function"||window.zcIsCommunityGroupEnabled()===true;
+ }
+ function filterCommunityNotifications(list){
+  return (list||[]).filter(function(item){return communityNotificationsEnabled()||item.notification_type!=="group_chat_message"});
+ }
+ function announceFresh(fresh){
+  fresh=filterCommunityNotifications(fresh);
   if(!fresh||!fresh.length)return;
   playSound();
   var priority={group_chat_message:4,referral_joined:3,referred_by:3,welcome:2};
@@ -9956,7 +10072,7 @@ body[data-zc-theme] #app-content input.zc-calc-range::-moz-range-thumb{
   try{
    var result=await db.from("user_notifications").select("id,notification_type,title,message,metadata,reference_id,created_at,read_at").eq("user_id",uid).order("created_at",{ascending:false}).limit(100);
    if(result.error)throw result.error;
-   var next=result.data||[],fresh=next.filter(function(n){return n.id&&!seen.has(String(n.id))});
+   var next=filterCommunityNotifications(result.data||[]),fresh=next.filter(function(n){return n.id&&!seen.has(String(n.id))});
    rows=next;rememberSeen(fresh.map(function(n){return n.id}));if(announce!==false)announceFresh(fresh);updateBadge();return rows;
   }catch(error){console.warn("ZentraChain notifications could not be refreshed:",error&&error.message||error);updateBadge();return rows}
  }
@@ -9966,6 +10082,7 @@ body[data-zc-theme] #app-content input.zc-calc-range::-moz-range-thumb{
   channel=db.channel("zc-user-notifications-"+uid)
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"user_notifications",filter:"user_id=eq."+uid},function(payload){
     var item=payload&&payload.new;if(!item||!item.id)return;
+    if(item.notification_type==="group_chat_message"&&!communityNotificationsEnabled())return;
     if(!rows.some(function(n){return n.id===item.id}))rows.unshift(item);
     rows.sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at)});
     var fresh=!seen.has(String(item.id));rememberSeen([item.id]);
@@ -9988,6 +10105,7 @@ var notificationDialogReady=false;
     combined.push({source:"legacy",id:String(n.id||""),kind:n.kind||"ledger",title:n.title||"Account activity recorded",message:n.detail||"",at:n.at});
    });
    rows.forEach(function(n){
+    if(!communityNotificationsEnabled()&&n&&n.notification_type==="group_chat_message")return;
     if(!n||!n.created_at)return;
     combined.push({source:"live",id:String(n.id||""),kind:n.notification_type||"",title:n.title||"Notification",message:n.message||"",at:n.created_at});
    });
