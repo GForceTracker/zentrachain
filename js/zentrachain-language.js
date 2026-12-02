@@ -3,8 +3,8 @@
   window.__zcLanguagePickerV1 = true;
 
   const STORAGE_KEY = "zc-language-choice";
-  const CACHE_KEY = "zc-language-translation-cache-offline-v3";
-  const PACK_VERSION = "offline-pack-v7";
+  const CACHE_KEY = "zc-language-translation-cache-offline-v4";
+  const PACK_VERSION = "offline-pack-v8";
   let activePack = {lang:"en",translations:{}};
   const languages = [
     ["en","English","🇬🇧"],["zh","Chinese (Simplified)","🇨🇳"],["hi","Hindi","🇮🇳"],["es","Spanish","🇪🇸"],["ar","Arabic","🇸🇦"],
