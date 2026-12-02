@@ -289,21 +289,34 @@
     style.textContent = `
       .zc-language-trigger{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:61px;height:34px;padding:0 9px;border:1px solid var(--line,#34475a);border-radius:11px;background:var(--panel2,#182532);color:var(--text,#f5f7fa);font-size:11px;font-weight:850;letter-spacing:.35px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
       .zc-language-trigger span:first-child{font-size:15px;line-height:1}.zc-language-trigger:focus-visible{outline:2px solid var(--green,#2ed59a);outline-offset:2px}
-      .zc-worldmap .section-head{position:relative}
-      .zc-worldmap .section-head>div:first-child{min-width:0;flex:1}
-      .zc-visitor-language-trigger{
-        position:absolute;top:-48px;right:0;z-index:5;
-        display:inline-flex!important;flex-flow:row nowrap!important;align-items:center;justify-content:center;
-        width:auto;min-width:80px;height:42px;max-height:42px;padding:0 11px;margin:0!important;
-        border:1px solid color-mix(in srgb,var(--green,#2ed59a) 72%,var(--line,#34475a))!important;
-        border-radius:12px;
-        background:linear-gradient(145deg,color-mix(in srgb,var(--green,#2ed59a) 24%,var(--panel2,#182532)),color-mix(in srgb,var(--green,#2ed59a) 8%,var(--panel,#111b26)))!important;
-        color:var(--text,#f5f7fa)!important;
-        box-shadow:0 5px 18px color-mix(in srgb,var(--green,#2ed59a) 18%,transparent),inset 0 1px 0 rgba(255,255,255,.09);
+      .zc-worldmap .section-head{position:relative!important;align-items:flex-start!important}
+      .zc-worldmap .section-head>div:first-child{
+        position:relative!important;display:block!important;min-width:0;flex:1 1 auto!important;width:100%!important;
       }
-      .zc-visitor-language-trigger>span{display:inline-flex!important;align-items:center;flex:0 0 auto;white-space:nowrap}
-      .zc-visitor-language-trigger>span:first-child{font-size:17px;line-height:1}
-      .zc-visitor-language-trigger:focus-visible{outline:2px solid var(--green,#2ed59a);outline-offset:3px}
+      .zc-worldmap .section-head>div:first-child>.eyebrow{max-width:calc(100% - 96px)}
+      #zc-public-language-trigger.zc-visitor-language-trigger{
+        position:absolute!important;top:0!important;right:0!important;bottom:auto!important;left:auto!important;
+        z-index:6;transform:none!important;float:none!important;
+        display:inline-flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+        align-items:center!important;justify-content:center!important;gap:6px!important;
+        box-sizing:border-box!important;width:86px!important;min-width:86px!important;max-width:86px!important;
+        height:42px!important;min-height:42px!important;max-height:42px!important;
+        margin:0!important;padding:0 9px!important;
+        border:1px solid var(--green,#2ed59a)!important;border-radius:12px!important;
+        background:linear-gradient(145deg,var(--panel2,#182532),var(--panel,#111b26))!important;
+        color:var(--text,#f5f7fa)!important;
+        box-shadow:0 5px 18px rgba(0,0,0,.24),0 0 0 1px color-mix(in srgb,var(--green,#2ed59a) 18%,transparent),inset 0 1px 0 rgba(255,255,255,.09)!important;
+        font-size:11px!important;font-weight:850!important;line-height:1!important;
+        letter-spacing:.25px!important;white-space:nowrap!important;
+        appearance:none!important;-webkit-appearance:none!important;
+      }
+      #zc-public-language-trigger.zc-visitor-language-trigger>span{
+        display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;
+        justify-content:center!important;white-space:nowrap!important;line-height:1!important;
+      }
+      #zc-public-language-trigger.zc-visitor-language-trigger>span:first-child{font-size:17px!important}
+      #zc-public-language-trigger.zc-visitor-language-trigger>span:last-child{display:inline-flex!important;font-size:12px!important}
+      #zc-public-language-trigger.zc-visitor-language-trigger:focus-visible{outline:2px solid var(--green,#2ed59a)!important;outline-offset:3px!important}
       .zc-user-menu-panel .zc-language-menu-item{color:var(--text,#f5f7fa);margin-top:5px}
       .zc-language-menu-item>small{margin-left:auto;font-size:10px;color:var(--muted,#9aabbc);font-weight:800}
       .zc-language-menu-item>small+small{margin-left:0;font-size:15px}
@@ -370,16 +383,20 @@
 
   function addControls() {
     const publicHead = document.querySelector("#network .section-head");
-    if (publicHead && !document.getElementById("zc-public-language-trigger")) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.id = "zc-public-language-trigger";
-      button.className = "zc-language-trigger zc-visitor-language-trigger";
-      button.setAttribute("aria-label","Choose language");
-      button.setAttribute("aria-haspopup","dialog");
-      button.innerHTML = '<span id="zc-language-visitor-flag">🌐</span><span id="zc-language-visitor-code">EN</span><span aria-hidden="true">⌄</span>';
-      button.addEventListener("click",openPicker);
-      publicHead.appendChild(button);
+    if (publicHead) {
+      const publicCopy = publicHead.querySelector(":scope > div:first-child") || publicHead;
+      let button = document.getElementById("zc-public-language-trigger");
+      if (!button) {
+        button = document.createElement("button");
+        button.type = "button";
+        button.id = "zc-public-language-trigger";
+        button.className = "zc-language-trigger zc-visitor-language-trigger";
+        button.setAttribute("aria-label","Choose language");
+        button.setAttribute("aria-haspopup","dialog");
+        button.innerHTML = '<span id="zc-language-visitor-flag">🌐</span><span id="zc-language-visitor-code">EN</span><span aria-hidden="true">⌄</span>';
+        button.addEventListener("click",openPicker);
+      }
+      if (button.parentElement !== publicCopy) publicCopy.appendChild(button);
     }
     const panel = document.getElementById("zc-user-menu-panel");
     const settings = panel && panel.querySelector('button[onclick*="navigate(\'profile\')"]');
@@ -417,6 +434,7 @@
   }
   function init() {
     chosen = readChoice();
+    ensureModal();
     setControls();
     addControls();
     startObserver();
