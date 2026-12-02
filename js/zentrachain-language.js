@@ -154,7 +154,7 @@
       q:text
     });
     let lastError = null;
-    for (let attempt=0; attempt<2; attempt++) {
+    for (let attempt=0; attempt<3; attempt++) {
       try {
         const response = await fetch("https://translate.googleapis.com/translate_a/single?" + params.toString(),{
           method:"GET",
@@ -170,7 +170,7 @@
         return value;
       } catch (error) {
         lastError = error;
-        if (attempt === 0) await new Promise(resolve => setTimeout(resolve,450));
+        if (attempt < 2) await new Promise(resolve => setTimeout(resolve,350 * (attempt + 1)));
       }
     }
     throw lastError || new Error("The fallback translation service is unavailable.");
@@ -178,6 +178,7 @@
 
   async function translateTexts(target,texts,token) {
     const result = new Array(texts.length);
+    const failedIndexes = new Set();
     const missing = [];
     texts.forEach((text,index) => {
       const key = cacheId(target,text);
@@ -188,9 +189,9 @@
       if (token !== generation) throw new Error("Translation changed.");
       const batch = [];
       let total = 0;
-      while (cursor < missing.length && batch.length < 5) {
+      while (cursor < missing.length && batch.length < 3) {
         const item = missing[cursor];
-        if (batch.length && total + item.text.length > 600) break;
+        if (batch.length && total + item.text.length > 450) break;
         batch.push(item);
         total += item.text.length;
         cursor++;
@@ -213,34 +214,45 @@
         translations = payload.translations.map(value => String(value || "").trim());
         if (translations.some(value => !value)) throw new Error("The primary translation service returned an empty result.");
       } catch (primaryError) {
-        console.warn("ZentraChain primary translation unavailable; using fallback:",primaryError);
-        translations = [];
-        for (let i=0; i<batch.length; i+=3) {
+        console.warn("ZentraChain primary translation unavailable; using per-text fallback:",primaryError);
+        translations = new Array(batch.length);
+        for (let i=0; i<batch.length; i++) {
           if (token !== generation) throw new Error("Translation changed.");
-          const group = batch.slice(i,i+3);
-          const values = await Promise.all(group.map(item => translateWithGoogle(target,item.text)));
-          translations.push(...values);
+          try {
+            translations[i] = await translateWithGoogle(target,batch[i].text);
+          } catch (fallbackError) {
+            failedIndexes.add(batch[i].index);
+            translations[i] = batch[i].text;
+            console.warn("ZentraChain could not translate one text block:",fallbackError);
+          }
+          if (i < batch.length - 1) await new Promise(resolve => setTimeout(resolve,120));
         }
       }
 
       if (token !== generation) throw new Error("Translation changed.");
       batch.forEach((item,i) => {
         result[item.index] = translations[i];
-        cache[item.key] = translations[i];
+        if (!failedIndexes.has(item.index)) cache[item.key] = translations[i];
       });
       saveCache();
     }
-    return result;
+    return {translations:result,failedIndexes};
   }
   async function applyTranslation() {
-    if (busy) { pending = true; return false; }
+    if (busy) {
+      await new Promise(resolve => {
+        const waitForCurrentRun = () => busy ? setTimeout(waitForCurrentRun,80) : resolve();
+        waitForCurrentRun();
+      });
+      return applyTranslation();
+    }
     const target = getLanguage();
     const token = generation;
     if (target === "en") {
       restoreAll();
       activeLanguage = "en";
       setControls();
-      return true;
+      return {ok:true,failedCount:0,error:""};
     }
     busy = true;
     try {
@@ -256,13 +268,18 @@
         indexMap.push(seen.get(item.source));
       });
       if (!unique.length) {
-        if (activeLanguage === target) return true;
+        if (activeLanguage === target) return {ok:true,failedCount:0,error:""};
         throw new Error("No page text was found to translate. Please try again.");
       }
       const translated = await translateTexts(target,unique,token);
-      if (token !== generation || target !== getLanguage()) return false;
+      if (token !== generation || target !== getLanguage()) {
+        return {ok:false,failedCount:0,error:"The language selection changed. Please select it again."};
+      }
+      let appliedCount = 0;
       items.forEach((item,index) => {
-        const value = translated[indexMap[index]];
+        const sourceIndex = indexMap[index];
+        if (translated.failedIndexes.has(sourceIndex)) return;
+        const value = translated.translations[sourceIndex];
         if (item.kind === "text") {
           item.node.nodeValue = value;
           lastText.set(item.node,value);
@@ -272,18 +289,21 @@
           if (!values) { values = {}; lastAttrs.set(item.element,values); }
           values[item.attr] = value;
         }
+        appliedCount++;
       });
+      const failedCount = translated.failedIndexes.size;
+      if (appliedCount === 0 && failedCount > 0) {
+        throw new Error("The translation provider could not translate any of the page text. Please try again.");
+      }
       activeLanguage = target;
       setControls();
       updateSelectedRows();
-      return true;
+      return {ok:true,failedCount,error:""};
     } catch (error) {
-      if (token === generation) {
-        const detail = error && error.message ? String(error.message) : "Please try again.";
-        showStatus("Translation failed. " + detail);
-      }
+      const detail = error && error.message ? String(error.message) : "Please try again.";
+      if (token === generation) showStatus("Translation failed. " + detail);
       console.warn("ZentraChain language translation:",error);
-      return false;
+      return {ok:false,failedCount:0,error:detail};
     } finally {
       busy = false;
       if (pending) { pending = false; scheduleTranslation(80); }
@@ -469,8 +489,12 @@
     updateSelectedRows();
     const info = selectedInfo();
     showStatus(getLanguage() === "en" ? "Applying English…" : "Translating to " + info[1] + "…");
-    const applied = await applyTranslation();
-    if (applied) {
+    const result = await applyTranslation();
+    if (result && result.ok) {
+      if (result.failedCount > 0) {
+        showStatus(info[1] + " applied, but " + result.failedCount + " text block(s) could not be translated. Select this language again to retry them.");
+        return;
+      }
       closePicker();
       return;
     }
@@ -480,7 +504,8 @@
     restoreAll();
     setControls();
     updateSelectedRows();
-    showStatus("The page was not changed. The translation service could not complete this request. Please try again.");
+    const reason = result && result.error ? result.error : "Please try again.";
+    showStatus("The page was not changed. " + reason);
   }
   window.zcOpenLanguagePicker = openPicker;
 
