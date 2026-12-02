@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "ar",
+  "name": "ar",
+  "translations": {
+    "Community invitation": "دعوة المجتمع",
+    "Dismiss invitation": "تجاهل الدعوة",
+    "Join group chat": "الانضمام إلى دردشة المجموعة",
+    "No messages yet. Start the conversation.": "لا توجد رسائل بعد. ابدأ المحادثة.",
+    "Write a message…": "اكتب رسالة…",
+    "Messages are automatically translated into your selected language.": "تتم ترجمة الرسائل تلقائيًا إلى اللغة التي اخترتها.",
+    "Automatically translated to": "تُرجمت تلقائيًا إلى",
+    "Translation unavailable. Original message shown.": "الترجمة غير متاحة. يتم عرض الرسالة الأصلية.",
+    "Original message": "الرسالة الأصلية",
+    "Replying to": "الرد على",
+    "Message moderation": "إشراف الرسائل",
+    "Blocked words or phrases": "الكلمات أو العبارات المحظورة",
+    "Block all links": "حظر جميع الروابط",
+    "Manage members": "إدارة الأعضاء",
+    "Loading members…": "جارٍ تحميل الأعضاء…",
+    "Could not load members:": "تعذر تحميل الأعضاء:",
+    "Leave group": "مغادرة المجموعة",
+    "Mute": "كتم",
+    "Restore": "استعادة",
+    "Wipe chat": "مسح الدردشة",
+    "Save message rules": "حفظ قواعد الرسائل",
+    "Open support options": "فتح خيارات الدعم",
+    "Telegram support": "دعم Telegram",
+    "WhatsApp support": "دعم WhatsApp",
+    "Website chat": "دردشة الموقع"
+  }
+}

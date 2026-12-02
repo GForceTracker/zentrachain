@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "fa",
+  "name": "fa",
+  "translations": {
+    "Community invitation": "دعوت به جامعه",
+    "Dismiss invitation": "رد دعوت",
+    "Join group chat": "پیوستن به گفت‌وگوی گروهی",
+    "No messages yet. Start the conversation.": "هنوز پیامی وجود ندارد. گفتگو را آغاز کنید.",
+    "Write a message…": "پیام بنویسید…",
+    "Messages are automatically translated into your selected language.": "پیام‌ها به‌طور خودکار به زبان انتخاب‌شده شما ترجمه می‌شوند.",
+    "Automatically translated to": "ترجمه خودکار به",
+    "Translation unavailable. Original message shown.": "ترجمه در دسترس نیست. پیام اصلی نمایش داده شد.",
+    "Original message": "پیام اصلی",
+    "Replying to": "در پاسخ به",
+    "Message moderation": "مدیریت پیام‌ها",
+    "Blocked words or phrases": "کلمات یا عبارت‌های مسدودشده",
+    "Block all links": "مسدود کردن همه پیوندها",
+    "Manage members": "مدیریت اعضا",
+    "Loading members…": "در حال بارگیری اعضا…",
+    "Could not load members:": "بارگیری اعضا ممکن نشد:",
+    "Leave group": "ترک گروه",
+    "Mute": "بی‌صدا کردن",
+    "Restore": "بازیابی",
+    "Wipe chat": "پاک کردن گفتگو",
+    "Save message rules": "ذخیره قوانین پیام",
+    "Open support options": "باز کردن گزینه‌های پشتیبانی",
+    "Telegram support": "پشتیبانی Telegram",
+    "WhatsApp support": "پشتیبانی WhatsApp",
+    "Website chat": "گفت‌وگوی وب‌سایت"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "ja",
+  "name": "ja",
+  "translations": {
+    "Community invitation": "コミュニティへの招待",
+    "Dismiss invitation": "招待を閉じる",
+    "Join group chat": "グループチャットに参加",
+    "No messages yet. Start the conversation.": "まだメッセージはありません。会話を始めましょう。",
+    "Write a message…": "メッセージを書く…",
+    "Messages are automatically translated into your selected language.": "メッセージは選択した言語に自動翻訳されます。",
+    "Automatically translated to": "自動翻訳先：",
+    "Translation unavailable. Original message shown.": "翻訳できません。元のメッセージを表示します。",
+    "Original message": "元のメッセージ",
+    "Replying to": "返信先",
+    "Message moderation": "メッセージのモデレーション",
+    "Blocked words or phrases": "ブロックされた単語またはフレーズ",
+    "Block all links": "すべてのリンクをブロック",
+    "Manage members": "メンバーを管理",
+    "Loading members…": "メンバーを読み込み中…",
+    "Could not load members:": "メンバーを読み込めませんでした：",
+    "Leave group": "グループを退出",
+    "Mute": "ミュート",
+    "Restore": "復元",
+    "Wipe chat": "チャットを消去",
+    "Save message rules": "メッセージルールを保存",
+    "Open support options": "サポートオプションを開く",
+    "Telegram support": "Telegramサポート",
+    "WhatsApp support": "WhatsAppサポート",
+    "Website chat": "ウェブサイトチャット"
+  }
+}

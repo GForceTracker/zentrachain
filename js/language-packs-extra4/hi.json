@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "hi",
+  "name": "hi",
+  "translations": {
+    "Community invitation": "कम्युनिटी आमंत्रण",
+    "Dismiss invitation": "आमंत्रण हटाएँ",
+    "Join group chat": "ग्रुप चैट में शामिल हों",
+    "No messages yet. Start the conversation.": "अभी कोई संदेश नहीं है। बातचीत शुरू करें।",
+    "Write a message…": "संदेश लिखें…",
+    "Messages are automatically translated into your selected language.": "संदेश आपकी चुनी हुई भाषा में अपने आप अनुवादित होते हैं।",
+    "Automatically translated to": "स्वचालित रूप से अनुवादित:",
+    "Translation unavailable. Original message shown.": "अनुवाद उपलब्ध नहीं है। मूल संदेश दिखाया गया है।",
+    "Original message": "मूल संदेश",
+    "Replying to": "जवाब दे रहे हैं",
+    "Message moderation": "संदेश मॉडरेशन",
+    "Blocked words or phrases": "अवरुद्ध शब्द या वाक्यांश",
+    "Block all links": "सभी लिंक ब्लॉक करें",
+    "Manage members": "सदस्यों को प्रबंधित करें",
+    "Loading members…": "सदस्य लोड हो रहे हैं…",
+    "Could not load members:": "सदस्य लोड नहीं हो सके:",
+    "Leave group": "ग्रुप छोड़ें",
+    "Mute": "म्यूट करें",
+    "Restore": "पुनः सक्रिय करें",
+    "Wipe chat": "चैट साफ़ करें",
+    "Save message rules": "संदेश नियम सहेजें",
+    "Open support options": "सहायता विकल्प खोलें",
+    "Telegram support": "Telegram सहायता",
+    "WhatsApp support": "WhatsApp सहायता",
+    "Website chat": "वेबसाइट चैट"
+  }
+}

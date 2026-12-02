@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "id",
+  "name": "id",
+  "translations": {
+    "Community invitation": "Undangan komunitas",
+    "Dismiss invitation": "Abaikan undangan",
+    "Join group chat": "Gabung obrolan grup",
+    "No messages yet. Start the conversation.": "Belum ada pesan. Mulai percakapan.",
+    "Write a message…": "Tulis pesan…",
+    "Messages are automatically translated into your selected language.": "Pesan diterjemahkan secara otomatis ke bahasa yang Anda pilih.",
+    "Automatically translated to": "Diterjemahkan otomatis ke",
+    "Translation unavailable. Original message shown.": "Terjemahan tidak tersedia. Pesan asli ditampilkan.",
+    "Original message": "Pesan asli",
+    "Replying to": "Membalas kepada",
+    "Message moderation": "Moderasi pesan",
+    "Blocked words or phrases": "Kata atau frasa yang diblokir",
+    "Block all links": "Blokir semua tautan",
+    "Manage members": "Kelola anggota",
+    "Loading members…": "Memuat anggota…",
+    "Could not load members:": "Tidak dapat memuat anggota:",
+    "Leave group": "Keluar dari grup",
+    "Mute": "Bisukan",
+    "Restore": "Pulihkan",
+    "Wipe chat": "Hapus obrolan",
+    "Save message rules": "Simpan aturan pesan",
+    "Open support options": "Buka opsi dukungan",
+    "Telegram support": "Dukungan Telegram",
+    "WhatsApp support": "Dukungan WhatsApp",
+    "Website chat": "Obrolan situs web"
+  }
+}

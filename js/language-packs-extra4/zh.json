@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "zh",
+  "name": "zh",
+  "translations": {
+    "Community invitation": "社区邀请",
+    "Dismiss invitation": "忽略邀请",
+    "Join group chat": "加入群聊",
+    "No messages yet. Start the conversation.": "还没有消息。开始对话吧。",
+    "Write a message…": "写一条消息…",
+    "Messages are automatically translated into your selected language.": "消息会自动翻译成您选择的语言。",
+    "Automatically translated to": "自动翻译为",
+    "Translation unavailable. Original message shown.": "翻译不可用。显示原始消息。",
+    "Original message": "原始消息",
+    "Replying to": "回复",
+    "Message moderation": "消息审核",
+    "Blocked words or phrases": "屏蔽的词语或短语",
+    "Block all links": "屏蔽所有链接",
+    "Manage members": "管理成员",
+    "Loading members…": "正在加载成员…",
+    "Could not load members:": "无法加载成员：",
+    "Leave group": "退出群组",
+    "Mute": "禁言",
+    "Restore": "恢复",
+    "Wipe chat": "清空聊天",
+    "Save message rules": "保存消息规则",
+    "Open support options": "打开支持选项",
+    "Telegram support": "Telegram 客服",
+    "WhatsApp support": "WhatsApp 客服",
+    "Website chat": "网站聊天"
+  }
+}

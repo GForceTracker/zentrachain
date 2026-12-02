@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "ms",
+  "name": "ms",
+  "translations": {
+    "Community invitation": "Jemputan komuniti",
+    "Dismiss invitation": "Tutup jemputan",
+    "Join group chat": "Sertai sembang kumpulan",
+    "No messages yet. Start the conversation.": "Belum ada mesej. Mulakan perbualan.",
+    "Write a message…": "Tulis mesej…",
+    "Messages are automatically translated into your selected language.": "Mesej diterjemahkan secara automatik ke bahasa yang anda pilih.",
+    "Automatically translated to": "Diterjemahkan secara automatik ke",
+    "Translation unavailable. Original message shown.": "Terjemahan tidak tersedia. Mesej asal dipaparkan.",
+    "Original message": "Mesej asal",
+    "Replying to": "Membalas kepada",
+    "Message moderation": "Moderasi mesej",
+    "Blocked words or phrases": "Perkataan atau frasa yang disekat",
+    "Block all links": "Sekat semua pautan",
+    "Manage members": "Urus ahli",
+    "Loading members…": "Memuatkan ahli…",
+    "Could not load members:": "Tidak dapat memuatkan ahli:",
+    "Leave group": "Tinggalkan kumpulan",
+    "Mute": "Bisukan",
+    "Restore": "Pulihkan",
+    "Wipe chat": "Padam sembang",
+    "Save message rules": "Simpan peraturan mesej",
+    "Open support options": "Buka pilihan sokongan",
+    "Telegram support": "Sokongan Telegram",
+    "WhatsApp support": "Sokongan WhatsApp",
+    "Website chat": "Sembang laman web"
+  }
+}

@@ -4,7 +4,7 @@
 
   const STORAGE_KEY = "zc-language-choice";
   const CACHE_KEY = "zc-language-translation-cache-offline-v1";
-  const PACK_VERSION = "offline-pack-v4";
+  const PACK_VERSION = "offline-pack-v5";
   let activePack = {lang:"en",translations:{}};
   const languages = [
     ["en","English","🇬🇧"],["zh","Chinese (Simplified)","🇨🇳"],["hi","Hindi","🇮🇳"],["es","Spanish","🇪🇸"],["ar","Arabic","🇸🇦"],
@@ -213,7 +213,18 @@
     if (!extraPack3 || extraPack3.language !== target || extraPack3.version !== 1 || !extraPack3.translations || typeof extraPack3.translations !== "object") {
       throw new Error("The admin language pack is invalid. Please refresh and try again.");
     }
-    const mergedTranslations = Object.assign({},pack.translations,extraPack.translations,extraPack2.translations,extraPack3.translations);
+    const extraResponse4 = await fetch("/js/language-packs-extra4/" + encodeURIComponent(target) + ".json", {
+      method:"GET",
+      credentials:"same-origin",
+      cache:"force-cache",
+      headers:{Accept:"application/json"}
+    });
+    if (!extraResponse4.ok) throw new Error("The community " + target + " language pack could not be loaded (HTTP " + extraResponse4.status + ").");
+    const extraPack4 = await extraResponse4.json();
+    if (!extraPack4 || extraPack4.language !== target || extraPack4.version !== 1 || !extraPack4.translations || typeof extraPack4.translations !== "object") {
+      throw new Error("The community language pack is invalid. Please refresh and try again.");
+    }
+    const mergedTranslations = Object.assign({},pack.translations,extraPack.translations,extraPack2.translations,extraPack3.translations,extraPack4.translations);
     activePack = {lang:target,translations:mergedTranslations};
     pack.translations = mergedTranslations;
     try { localStorage.setItem(storageKey,JSON.stringify(pack)); } catch (_) {}

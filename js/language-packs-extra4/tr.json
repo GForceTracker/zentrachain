@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "tr",
+  "name": "tr",
+  "translations": {
+    "Community invitation": "Topluluk daveti",
+    "Dismiss invitation": "Daveti kapat",
+    "Join group chat": "Grup sohbetine katıl",
+    "No messages yet. Start the conversation.": "Henüz mesaj yok. Sohbeti başlatın.",
+    "Write a message…": "Bir mesaj yaz…",
+    "Messages are automatically translated into your selected language.": "Mesajlar seçtiğiniz dile otomatik olarak çevrilir.",
+    "Automatically translated to": "Otomatik olarak çevrildiği dil:",
+    "Translation unavailable. Original message shown.": "Çeviri kullanılamıyor. Orijinal mesaj gösterildi.",
+    "Original message": "Orijinal mesaj",
+    "Replying to": "Yanıtlanan",
+    "Message moderation": "Mesaj denetimi",
+    "Blocked words or phrases": "Engellenen kelimeler veya ifadeler",
+    "Block all links": "Tüm bağlantıları engelle",
+    "Manage members": "Üyeleri yönet",
+    "Loading members…": "Üyeler yükleniyor…",
+    "Could not load members:": "Üyeler yüklenemedi:",
+    "Leave group": "Gruptan ayrıl",
+    "Mute": "Sessize al",
+    "Restore": "Geri yükle",
+    "Wipe chat": "Sohbeti temizle",
+    "Save message rules": "Mesaj kurallarını kaydet",
+    "Open support options": "Destek seçeneklerini aç",
+    "Telegram support": "Telegram desteği",
+    "WhatsApp support": "WhatsApp desteği",
+    "Website chat": "Web sitesi sohbeti"
+  }
+}

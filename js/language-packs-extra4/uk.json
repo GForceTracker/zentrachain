@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "uk",
+  "name": "uk",
+  "translations": {
+    "Community invitation": "Запрошення до спільноти",
+    "Dismiss invitation": "Відхилити запрошення",
+    "Join group chat": "Приєднатися до групового чату",
+    "No messages yet. Start the conversation.": "Повідомлень ще немає. Почніть розмову.",
+    "Write a message…": "Напишіть повідомлення…",
+    "Messages are automatically translated into your selected language.": "Повідомлення автоматично перекладаються вибраною вами мовою.",
+    "Automatically translated to": "Автоматично перекладено на",
+    "Translation unavailable. Original message shown.": "Переклад недоступний. Показано оригінальне повідомлення.",
+    "Original message": "Оригінальне повідомлення",
+    "Replying to": "Відповідь на",
+    "Message moderation": "Модерація повідомлень",
+    "Blocked words or phrases": "Заблоковані слова або фрази",
+    "Block all links": "Блокувати всі посилання",
+    "Manage members": "Керувати учасниками",
+    "Loading members…": "Завантаження учасників…",
+    "Could not load members:": "Не вдалося завантажити учасників:",
+    "Leave group": "Вийти з групи",
+    "Mute": "Вимкнути звук",
+    "Restore": "Відновити",
+    "Wipe chat": "Очистити чат",
+    "Save message rules": "Зберегти правила повідомлень",
+    "Open support options": "Відкрити параметри підтримки",
+    "Telegram support": "Підтримка Telegram",
+    "WhatsApp support": "Підтримка WhatsApp",
+    "Website chat": "Чат на сайті"
+  }
+}

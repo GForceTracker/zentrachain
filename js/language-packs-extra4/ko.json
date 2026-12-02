@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "ko",
+  "name": "ko",
+  "translations": {
+    "Community invitation": "커뮤니티 초대",
+    "Dismiss invitation": "초대 닫기",
+    "Join group chat": "그룹 채팅 참여",
+    "No messages yet. Start the conversation.": "아직 메시지가 없습니다. 대화를 시작하세요.",
+    "Write a message…": "메시지 작성…",
+    "Messages are automatically translated into your selected language.": "메시지는 선택한 언어로 자동 번역됩니다.",
+    "Automatically translated to": "자동 번역 언어:",
+    "Translation unavailable. Original message shown.": "번역할 수 없습니다. 원본 메시지가 표시됩니다.",
+    "Original message": "원본 메시지",
+    "Replying to": "답글 대상",
+    "Message moderation": "메시지 관리",
+    "Blocked words or phrases": "차단된 단어 또는 문구",
+    "Block all links": "모든 링크 차단",
+    "Manage members": "회원 관리",
+    "Loading members…": "회원을 불러오는 중…",
+    "Could not load members:": "회원을 불러오지 못했습니다:",
+    "Leave group": "그룹 나가기",
+    "Mute": "음소거",
+    "Restore": "복원",
+    "Wipe chat": "채팅 지우기",
+    "Save message rules": "메시지 규칙 저장",
+    "Open support options": "지원 옵션 열기",
+    "Telegram support": "Telegram 지원",
+    "WhatsApp support": "WhatsApp 지원",
+    "Website chat": "웹사이트 채팅"
+  }
+}

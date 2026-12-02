@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "ur",
+  "name": "ur",
+  "translations": {
+    "Community invitation": "کمیونٹی کی دعوت",
+    "Dismiss invitation": "دعوت مسترد کریں",
+    "Join group chat": "گروپ چیٹ میں شامل ہوں",
+    "No messages yet. Start the conversation.": "ابھی کوئی پیغام نہیں۔ گفتگو شروع کریں۔",
+    "Write a message…": "پیغام لکھیں…",
+    "Messages are automatically translated into your selected language.": "پیغامات خودکار طور پر آپ کی منتخب کردہ زبان میں ترجمہ ہوتے ہیں۔",
+    "Automatically translated to": "خودکار ترجمہ:",
+    "Translation unavailable. Original message shown.": "ترجمہ دستیاب نہیں۔ اصل پیغام دکھایا گیا ہے۔",
+    "Original message": "اصل پیغام",
+    "Replying to": "جواب میں",
+    "Message moderation": "پیغام کی نگرانی",
+    "Blocked words or phrases": "ممنوع الفاظ یا جملے",
+    "Block all links": "تمام لنکس بلاک کریں",
+    "Manage members": "اراکین کا انتظام کریں",
+    "Loading members…": "اراکین لوڈ ہو رہے ہیں…",
+    "Could not load members:": "اراکین لوڈ نہیں ہو سکے:",
+    "Leave group": "گروپ چھوڑیں",
+    "Mute": "خاموش کریں",
+    "Restore": "بحال کریں",
+    "Wipe chat": "چیٹ صاف کریں",
+    "Save message rules": "پیغام کے قواعد محفوظ کریں",
+    "Open support options": "سپورٹ کے اختیارات کھولیں",
+    "Telegram support": "Telegram سپورٹ",
+    "WhatsApp support": "WhatsApp سپورٹ",
+    "Website chat": "ویب سائٹ چیٹ"
+  }
+}

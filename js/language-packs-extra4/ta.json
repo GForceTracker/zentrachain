@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "ta",
+  "name": "ta",
+  "translations": {
+    "Community invitation": "சமூக அழைப்பு",
+    "Dismiss invitation": "அழைப்பை நிராகரிக்கவும்",
+    "Join group chat": "குழு அரட்டையில் சேரவும்",
+    "No messages yet. Start the conversation.": "இன்னும் செய்திகள் இல்லை. உரையாடலைத் தொடங்குங்கள்.",
+    "Write a message…": "செய்தி எழுதுங்கள்…",
+    "Messages are automatically translated into your selected language.": "செய்திகள் நீங்கள் தேர்ந்தெடுத்த மொழிக்கு தானாக மொழிபெயர்க்கப்படும்.",
+    "Automatically translated to": "தானாக மொழிபெயர்க்கப்பட்டது:",
+    "Translation unavailable. Original message shown.": "மொழிபெயர்ப்பு கிடைக்கவில்லை. அசல் செய்தி காட்டப்படுகிறது.",
+    "Original message": "அசல் செய்தி",
+    "Replying to": "இதற்குப் பதிலளிக்கிறது",
+    "Message moderation": "செய்தி கண்காணிப்பு",
+    "Blocked words or phrases": "தடுக்கப்பட்ட சொற்கள் அல்லது சொற்றொடர்கள்",
+    "Block all links": "அனைத்து இணைப்புகளையும் தடுக்கவும்",
+    "Manage members": "உறுப்பினர்களை நிர்வகிக்கவும்",
+    "Loading members…": "உறுப்பினர்கள் ஏற்றப்படுகிறார்கள்…",
+    "Could not load members:": "உறுப்பினர்களை ஏற்ற முடியவில்லை:",
+    "Leave group": "குழுவிலிருந்து வெளியேறு",
+    "Mute": "ஒலியை முடக்கு",
+    "Restore": "மீட்டமை",
+    "Wipe chat": "அரட்டையை அழிக்கவும்",
+    "Save message rules": "செய்தி விதிகளைச் சேமிக்கவும்",
+    "Open support options": "ஆதரவு விருப்பங்களைத் திறக்கவும்",
+    "Telegram support": "Telegram ஆதரவு",
+    "WhatsApp support": "WhatsApp ஆதரவு",
+    "Website chat": "இணையதள அரட்டை"
+  }
+}

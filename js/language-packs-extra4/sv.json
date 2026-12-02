@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "language": "sv",
+  "name": "sv",
+  "translations": {
+    "Community invitation": "Communityinbjudan",
+    "Dismiss invitation": "Avvisa inbjudan",
+    "Join group chat": "Gå med i gruppchatten",
+    "No messages yet. Start the conversation.": "Det finns inga meddelanden ännu. Starta konversationen.",
+    "Write a message…": "Skriv ett meddelande…",
+    "Messages are automatically translated into your selected language.": "Meddelanden översätts automatiskt till det språk du har valt.",
+    "Automatically translated to": "Översatt automatiskt till",
+    "Translation unavailable. Original message shown.": "Översättning är inte tillgänglig. Originalmeddelandet visas.",
+    "Original message": "Originalmeddelande",
+    "Replying to": "Svar till",
+    "Message moderation": "Meddelandemoderering",
+    "Blocked words or phrases": "Blockerade ord eller fraser",
+    "Block all links": "Blockera alla länkar",
+    "Manage members": "Hantera medlemmar",
+    "Loading members…": "Läser in medlemmar…",
+    "Could not load members:": "Det gick inte att läsa in medlemmarna:",
+    "Leave group": "Lämna gruppen",
+    "Mute": "Tysta",
+    "Restore": "Återställ",
+    "Wipe chat": "Rensa chatten",
+    "Save message rules": "Spara meddelanderegler",
+    "Open support options": "Öppna supportalternativ",
+    "Telegram support": "Telegram-support",
+    "WhatsApp support": "WhatsApp-support",
+    "Website chat": "Webbplatschatt"
+  }
+}
