@@ -2,14 +2,15 @@
   if (window.__zcLanguagePickerV1) return;
   window.__zcLanguagePickerV1 = true;
 
-  const API = "https://zentrachain-language-api.jameiwok.workers.dev/translate";
   const STORAGE_KEY = "zc-language-choice";
-  const CACHE_KEY = "zc-language-translation-cache-v1";
+  const CACHE_KEY = "zc-language-translation-cache-google-v2";
   const languages = [
-    ["af","Afrikaans","🇿🇦"],["am","Amharic","🇪🇹"],["ar","Arabic","🇸🇦"],["ast","Asturian","🇪🇸"],["az","Azerbaijani","🇦🇿"],
-    ["ba","Bashkir","🇷🇺"],["be","Belarusian","🇧🇾"],["bg","Bulgarian","🇧🇬"],["bn","Bengali","🇧🇩"],["br","Breton","🇫🇷"],["bs","Bosnian","🇧🇦"],
-    ["ca","Catalan","🇪🇸"],["ceb","Cebuano","🇵🇭"],["cs","Czech","🇨🇿"],["cy","Welsh","🇬🇧"],["da","Danish","🇩🇰"],["de","German","🇩🇪"],["el","Greek","🇬🇷"],["en","English","🇺🇸"],["es","Spanish","🇪🇸"],["et","Estonian","🇪🇪"],["fa","Persian","🇮🇷"],
-    ["ff","Fulah","🇸🇳"],["fi","Finnish","🇫🇮"],["fr","French","🇫🇷"],["fy","Western Frisian","🇳🇱"],["ga","Irish","🇮🇪"],["gd","Scottish Gaelic","🇬🇧"],["gl","Galician","🇪🇸"],["gu","Gujarati","🇮🇳"],["ha","Hausa","🇳🇬"],["he","Hebrew","🇮🇱"],["hi","Hindi","🇮🇳"],["hr","Croatian","🇭🇷"],["ht","Haitian Creole","🇭🇹"],["hu","Hungarian","🇭🇺"],["hy","Armenian","🇦🇲"],["id","Indonesian","🇮🇩"],["ig","Igbo","🇳🇬"],["ilo","Iloko","🇵🇭"],["is","Icelandic","🇮🇸"],["it","Italian","🇮🇹"],["ja","Japanese","🇯🇵"],["jv","Javanese","🇮🇩"],["ka","Georgian","🇬🇪"],["kk","Kazakh","🇰🇿"],["km","Khmer","🇰🇭"],["kn","Kannada","🇮🇳"],["ko","Korean","🇰🇷"],["lb","Luxembourgish","🇱🇺"],["lg","Ganda","🇺🇬"],["ln","Lingala","🇨🇩"],["lo","Lao","🇱🇦"],["lt","Lithuanian","🇱🇹"],["lv","Latvian","🇱🇻"],["mg","Malagasy","🇲🇬"],["mk","Macedonian","🇲🇰"],["ml","Malayalam","🇮🇳"],["mn","Mongolian","🇲🇳"],["mr","Marathi","🇮🇳"],["ms","Malay","🇲🇾"],["my","Burmese","🇲🇲"],["ne","Nepali","🇳🇵"],["nl","Dutch","🇳🇱"],["no","Norwegian","🇳🇴"],["ns","Northern Sotho","🇿🇦"],["oc","Occitan","🇫🇷"],["or","Odia","🇮🇳"],["pa","Punjabi","🇮🇳"],["pl","Polish","🇵🇱"],["ps","Pashto","🇦🇫"],["pt","Portuguese","🇵🇹"],["ro","Romanian","🇷🇴"],["ru","Russian","🇷🇺"],["sd","Sindhi","🇵🇰"],["si","Sinhala","🇱🇰"],["sk","Slovak","🇸🇰"],["sl","Slovenian","🇸🇮"],["so","Somali","🇸🇴"],["sq","Albanian","🇦🇱"],["sr","Serbian","🇷🇸"],["ss","Swati","🇸🇿"],["su","Sundanese","🇮🇩"],["sv","Swedish","🇸🇪"],["sw","Swahili","🇰🇪"],["ta","Tamil","🇮🇳"],["th","Thai","🇹🇭"],["tl","Tagalog","🇵🇭"],["tn","Tswana","🇧🇼"],["tr","Turkish","🇹🇷"],["uk","Ukrainian","🇺🇦"],["ur","Urdu","🇵🇰"],["uz","Uzbek","🇺🇿"],["vi","Vietnamese","🇻🇳"],["wo","Wolof","🇸🇳"],["xh","Xhosa","🇿🇦"],["yi","Yiddish","🇮🇱"],["yo","Yoruba","🇳🇬"],["zh","Chinese","🇨🇳"],["zu","Zulu","🇿🇦"]
+    ["en","English","🇬🇧"],["zh","Chinese (Simplified)","🇨🇳"],["hi","Hindi","🇮🇳"],["es","Spanish","🇪🇸"],["ar","Arabic","🇸🇦"],
+    ["fr","French","🇫🇷"],["bn","Bengali","🇧🇩"],["pt","Portuguese","🇧🇷"],["ru","Russian","🇷🇺"],["ur","Urdu","🇵🇰"],
+    ["id","Indonesian","🇮🇩"],["de","German","🇩🇪"],["ja","Japanese","🇯🇵"],["sw","Swahili","🇰🇪"],["ko","Korean","🇰🇷"],
+    ["tr","Turkish","🇹🇷"],["vi","Vietnamese","🇻🇳"],["fa","Persian","🇮🇷"],["it","Italian","🇮🇹"],["nl","Dutch","🇳🇱"],
+    ["pl","Polish","🇵🇱"],["th","Thai","🇹🇭"],["ms","Malay","🇲🇾"],["uk","Ukrainian","🇺🇦"],["el","Greek","🇬🇷"],
+    ["ro","Romanian","🇷🇴"],["sv","Swedish","🇸🇪"],["cs","Czech","🇨🇿"],["he","Hebrew","🇮🇱"],["ta","Tamil","🇮🇳"]
   ];
   const languageMap = new Map(languages.map(item => [item[0], item]));
   const originalText = new Map();
@@ -83,7 +84,7 @@
   }
   function excluded(element) {
     if (!element || element.nodeType !== 1) return false;
-    return !!element.closest("script,style,noscript,svg,canvas,code,pre,textarea,input,select,option,[contenteditable='true'],[data-zc-no-translate],.zc-language-trigger,#zc-language-modal");
+    return !!element.closest("script,style,noscript,svg,canvas,code,pre,textarea,input,select,option,[contenteditable='true'],[data-zc-no-translate],.zc-language-trigger,#zc-language-modal,#zc-community-modal,#zc-community-message-menu");
   }
   function shouldTranslate(value) {
     const text = String(value || "").trim();
@@ -145,36 +146,36 @@
     });
     lastAttrs.clear();
   }
-  async function translateWithGoogle(target,text) {
-    const params = new URLSearchParams({
-      client:"gtx",
-      sl:"auto",
-      tl:target,
-      dt:"t",
-      q:text
+  async function requestSharedTranslation(texts,sourceLang,targetLang) {
+    const allowed = new Set(languages.map(item => item[0]));
+    if (!allowed.has(targetLang)) throw new Error("Unsupported translation language.");
+    if (!Array.isArray(texts) || !texts.length || texts.length > 12) throw new Error("Invalid translation batch.");
+    let client = null;
+    try { if (typeof db !== "undefined" && db && db.functions) client = db; } catch (_) {}
+    if (!client) throw new Error("The shared translation service is not ready. Please refresh and try again.");
+    const normalizedSource = sourceLang === "autodetect" || !sourceLang ? "auto" : String(sourceLang).toLowerCase();
+    const {data,error} = await client.functions.invoke("zc-translate",{
+      body:{sourceLang:normalizedSource,targetLang,texts}
     });
-    let lastError = null;
-    for (let attempt=0; attempt<3; attempt++) {
-      try {
-        const response = await fetch("https://translate.googleapis.com/translate_a/single?" + params.toString(),{
-          method:"GET",
-          headers:{Accept:"application/json"},
-          credentials:"omit",
-          cache:"no-store"
-        });
-        if (!response.ok) throw new Error("Fallback translation request failed (" + response.status + ").");
-        const payload = await response.json();
-        const parts = Array.isArray(payload) && Array.isArray(payload[0]) ? payload[0] : [];
-        const value = parts.map(part => Array.isArray(part) ? String(part[0] || "") : "").join("").trim();
-        if (!value) throw new Error("The fallback translation returned an empty result.");
-        return value;
-      } catch (error) {
-        lastError = error;
-        if (attempt < 2) await new Promise(resolve => setTimeout(resolve,350 * (attempt + 1)));
-      }
+    if (error) throw error;
+    if (!data || !Array.isArray(data.translations) || data.translations.length !== texts.length) {
+      throw new Error("The Google translation service returned an incomplete result.");
     }
-    throw lastError || new Error("The fallback translation service is unavailable.");
+    return {
+      translations:data.translations.map((value,index) => String(value == null ? texts[index] : value)),
+      failedIndexes:new Set(Array.isArray(data.failedIndexes) ? data.failedIndexes.map(Number) : []),
+      cacheHits:Number(data.cacheHits || 0)
+    };
   }
+  window.zcTranslateBatch = requestSharedTranslation;
+  window.zcTranslateText = async function(text,sourceLang,targetLang) {
+    const value = String(text == null ? "" : text);
+    if (!value.trim()) return value;
+    if (sourceLang && sourceLang !== "auto" && sourceLang !== "autodetect" && sourceLang === targetLang) return value;
+    const result = await requestSharedTranslation([value],sourceLang,targetLang);
+    if (result.failedIndexes.has(0)) throw new Error("Google could not translate this message right now. Please try again.");
+    return result.translations[0];
+  };
 
   async function translateTexts(target,texts,token) {
     const result = new Array(texts.length);
@@ -189,50 +190,29 @@
       if (token !== generation) throw new Error("Translation changed.");
       const batch = [];
       let total = 0;
-      while (cursor < missing.length && batch.length < 3) {
+      while (cursor < missing.length && batch.length < 10) {
         const item = missing[cursor];
-        if (batch.length && total + item.text.length > 450) break;
+        if (batch.length && total + item.text.length > 5000) break;
         batch.push(item);
         total += item.text.length;
         cursor++;
       }
-
       let translations = null;
       try {
-        const response = await fetch(API,{
-          method:"POST",
-          headers:{"Content-Type":"application/json"},
-          credentials:"omit",
-          cache:"no-store",
-          body:JSON.stringify({targetLang:target,texts:batch.map(item=>item.text)})
+        const response = await requestSharedTranslation(batch.map(item => item.text),"auto",target);
+        translations = response.translations;
+        response.failedIndexes.forEach(index => {
+          if (batch[index]) failedIndexes.add(batch[index].index);
         });
-        if (!response.ok) throw new Error("Primary translation request failed (" + response.status + ").");
-        const payload = await response.json();
-        if (!Array.isArray(payload.translations) || payload.translations.length !== batch.length) {
-          throw new Error("The primary translation service returned an incomplete result.");
-        }
-        translations = payload.translations.map(value => String(value || "").trim());
-        if (translations.some(value => !value)) throw new Error("The primary translation service returned an empty result.");
-      } catch (primaryError) {
-        console.warn("ZentraChain primary translation unavailable; using per-text fallback:",primaryError);
-        translations = new Array(batch.length);
-        for (let i=0; i<batch.length; i++) {
-          if (token !== generation) throw new Error("Translation changed.");
-          try {
-            translations[i] = await translateWithGoogle(target,batch[i].text);
-          } catch (fallbackError) {
-            failedIndexes.add(batch[i].index);
-            translations[i] = batch[i].text;
-            console.warn("ZentraChain could not translate one text block:",fallbackError);
-          }
-          if (i < batch.length - 1) await new Promise(resolve => setTimeout(resolve,120));
-        }
+      } catch (error) {
+        console.warn("ZentraChain shared Google translation unavailable:",error);
+        translations = batch.map(item => item.text);
+        batch.forEach(item => failedIndexes.add(item.index));
       }
-
       if (token !== generation) throw new Error("Translation changed.");
-      batch.forEach((item,i) => {
-        result[item.index] = translations[i];
-        if (!failedIndexes.has(item.index)) cache[item.key] = translations[i];
+      batch.forEach((item,index) => {
+        result[item.index] = translations[index];
+        if (!failedIndexes.has(item.index)) cache[item.key] = translations[index];
       });
       saveCache();
     }
