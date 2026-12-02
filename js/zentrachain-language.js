@@ -4,7 +4,7 @@
 
   const STORAGE_KEY = "zc-language-choice";
   const CACHE_KEY = "zc-language-translation-cache-offline-v1";
-  const PACK_VERSION = "offline-pack-v1";
+  const PACK_VERSION = "offline-pack-v2";
   let activePack = {lang:"en",translations:{}};
   const languages = [
     ["en","English","🇬🇧"],["zh","Chinese (Simplified)","🇨🇳"],["hi","Hindi","🇮🇳"],["es","Spanish","🇪🇸"],["ar","Arabic","🇸🇦"],
@@ -180,7 +180,20 @@
     if (!pack || pack.language !== target || pack.version !== 1 || !pack.translations || typeof pack.translations !== "object") {
       throw new Error("The saved language pack is invalid. Please refresh and try again.");
     }
-    activePack = {lang:target,translations:pack.translations};
+    const extraResponse = await fetch("/js/language-packs-extra/" + encodeURIComponent(target) + ".json", {
+      method:"GET",
+      credentials:"same-origin",
+      cache:"force-cache",
+      headers:{Accept:"application/json"}
+    });
+    if (!extraResponse.ok) throw new Error("The expanded " + target + " language pack could not be loaded (HTTP " + extraResponse.status + ").");
+    const extraPack = await extraResponse.json();
+    if (!extraPack || extraPack.language !== target || extraPack.version !== 1 || !extraPack.translations || typeof extraPack.translations !== "object") {
+      throw new Error("The expanded language pack is invalid. Please refresh and try again.");
+    }
+    const mergedTranslations = Object.assign({},pack.translations,extraPack.translations);
+    activePack = {lang:target,translations:mergedTranslations};
+    pack.translations = mergedTranslations;
     try { localStorage.setItem(storageKey,JSON.stringify(pack)); } catch (_) {}
     return activePack;
   }
