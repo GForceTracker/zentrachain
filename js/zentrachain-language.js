@@ -193,8 +193,8 @@
       const original = String(value == null ? "" : value);
       const trimmed = original.trim();
       if (Object.prototype.hasOwnProperty.call(dictionary,trimmed) && typeof dictionary[trimmed] === "string" && dictionary[trimmed]) {
-        const leading = (original.match(/^\\s*/) || [""])[0];
-        const trailing = (original.match(/\\s*$/) || [""])[0];
+        const leading = (original.match(/^\s*/) || [""])[0];
+        const trailing = (original.match(/\s*$/) || [""])[0];
         translations[index] = leading + dictionary[trimmed] + trailing;
       } else {
         translations[index] = original;
