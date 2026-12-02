@@ -1277,7 +1277,8 @@ html body .modal-head .brand{white-space:nowrap!important;min-width:0!important}
 .zc-otp-box:focus{border-color:var(--primary,var(--green,#20b981));box-shadow:0 0 0 3px rgba(32,185,129,.16)}
 .zc-otp-boxes:focus-within .zc-otp-box{caret-color:var(--primary,var(--green,#20b981))}
 @media(max-width:390px){.zc-otp-boxes{gap:6px}.zc-otp-box{height:52px;font-size:22px;border-radius:10px}}
-</style></head><body><script>try{var __zcT=localStorage.getItem('zentrachain-theme')||'blue';document.body.setAttribute('data-zc-theme',__zcT)}catch(__zcE){}</script><div class="zc-particle-field" aria-hidden="true"></div>
+</style><style id="zc-community-feature-visibility-css">#side-nav #zc-community-nav.hidden{display:none!important}</style>
+</head><body><script>try{var __zcT=localStorage.getItem('zentrachain-theme')||'blue';document.body.setAttribute('data-zc-theme',__zcT)}catch(__zcE){}</script><div class="zc-particle-field" aria-hidden="true"></div>
 <div id="public">
 <header class="wrap topbar"><div class="brand"><div class="logo zc-brand-mark"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true" focusable="false"><defs><linearGradient id="zcLogoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--mint)"/><stop offset=".48" style="stop-color:var(--green)"/><stop offset="1" style="stop-color:var(--green)"/></linearGradient></defs><path d="M20 2.8 35.2 11.4v17.2L20 37.2 4.8 28.6V11.4L20 2.8Z" fill="none" stroke="url(#zcLogoGrad)" stroke-width="2.2"/><path d="M12 13.1h16L15.4 26.9H28" fill="none" stroke="url(#zcLogoGrad)" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.1" cy="13.1" r="2.1" style="fill:var(--mint)"/><circle cx="12" cy="26.9" r="2.1" style="fill:var(--green)"/></svg></div>ZENTRACHAIN </div><nav class="nav"><a href="#network">Network</a><a href="#how">How it works</a><a href="#markets">Markets</a><a href="#faq">FAQs</a><a href="#risk">Risk</a></nav><div id="public-account-actions" style="display:flex;gap:9px"><button class="btn ghost" id="public-login-button" onclick="showAuth('login')">Log in</button><button class="btn primary" id="public-signup-button" onclick="showAuth('signup')">Create account</button><button class="btn primary hidden" id="public-dashboard-button" onclick="zcGoDashboard()">Dashboard</button></div></header>
 <div class="ticker" id="ticker"><div class="wrap" style="display:flex;gap:28px"><span>Loading live market prices…</span></div></div>
@@ -1675,7 +1676,7 @@ html body .modal-head .brand{white-space:nowrap!important;min-width:0!important}
   <div class="zc-footer-bottom"><span>© <span id="year"></span> ZentraChain. All rights reserved.</span><span class="zc-footer-legal">Privacy&nbsp; · &nbsp;Terms&nbsp; · &nbsp;Risk Disclosure</span></div>
 </footer>
 </div>
-<div id="application" class="hidden"><div class="app"><div id="drawer-scrim" class="drawer-scrim" onclick="closeDrawer()"></div><aside class="side" id="app-drawer"><button type="button" class="zc-drawer-close" aria-label="Close navigation" onclick="closeDrawer()">×</button><div class="brand"><div class="logo zc-brand-mark"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true" focusable="false"><defs><linearGradient id="zcLogoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--mint)"/><stop offset=".48" style="stop-color:var(--green)"/><stop offset="1" style="stop-color:var(--green)"/></linearGradient></defs><path d="M20 2.8 35.2 11.4v17.2L20 37.2 4.8 28.6V11.4L20 2.8Z" fill="none" stroke="url(#zcLogoGrad)" stroke-width="2.2"/><path d="M12 13.1h16L15.4 26.9H28" fill="none" stroke="url(#zcLogoGrad)" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.1" cy="13.1" r="2.1" style="fill:var(--mint)"/><circle cx="12" cy="26.9" r="2.1" style="fill:var(--green)"/></svg></div>ZENTRACHAIN</div><nav class="side-nav" id="side-nav"><button type="button" data-page="public-home" onclick="zcGoLanding()" aria-label="Public Home"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="house"></i></span>Home</button><button class="active" data-page="overview" onclick="navigate('overview')" aria-label="Dashboard"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="layout-dashboard"></i></span>Dashboard</button><button type="button" data-page="tap-earn" id="zc-tap-earn-nav" class="hidden" onclick="zcOpenTapEarnPage()" aria-label="Tap To Earn"><span>⚡</span>Tap To Earn</button><button data-page="deposits" onclick="navigate('deposits')"><span>↓</span>Deposits</button><button data-page="withdrawals" onclick="navigate('withdrawals')"><span>↑</span>Withdraw</button><button id="plans-nav" data-page="plans" onclick="navigate('plans')"><span>◈</span>Trading Plans</button><button data-page="calculator" onclick="navigate('calculator')"><span>∑</span>Calculator</button><button data-page="markets" onclick="navigate('markets')"><span>⌁</span>Markets</button><button data-page="investments" onclick="navigate('investments')"><span>◎</span>Active Plan</button><button data-page="activity" onclick="navigate('activity')"><span>▤</span>Transaction History</button><button type="button" data-page="referrals" id="zc-referrals-nav" onclick="zcOpenReferrals()" aria-label="Referrals"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="users"></i></span>Referrals</button><button type="button" id="zc-community-nav" class="zc-community-nav-link" onclick="zcOpenCommunityChat()" aria-label="Open group chat"><span class="zc-community-nav-icon" aria-hidden="true"><i data-lucide="messages-square"></i></span><span>Group Chat</span><i class="zc-community-nav-pulse" aria-hidden="true"></i></button><details class="zc-admin-group hidden" id="zc-admin-access-group">
+<div id="application" class="hidden"><div class="app"><div id="drawer-scrim" class="drawer-scrim" onclick="closeDrawer()"></div><aside class="side" id="app-drawer"><button type="button" class="zc-drawer-close" aria-label="Close navigation" onclick="closeDrawer()">×</button><div class="brand"><div class="logo zc-brand-mark"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true" focusable="false"><defs><linearGradient id="zcLogoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--mint)"/><stop offset=".48" style="stop-color:var(--green)"/><stop offset="1" style="stop-color:var(--green)"/></linearGradient></defs><path d="M20 2.8 35.2 11.4v17.2L20 37.2 4.8 28.6V11.4L20 2.8Z" fill="none" stroke="url(#zcLogoGrad)" stroke-width="2.2"/><path d="M12 13.1h16L15.4 26.9H28" fill="none" stroke="url(#zcLogoGrad)" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.1" cy="13.1" r="2.1" style="fill:var(--mint)"/><circle cx="12" cy="26.9" r="2.1" style="fill:var(--green)"/></svg></div>ZENTRACHAIN</div><nav class="side-nav" id="side-nav"><button type="button" data-page="public-home" onclick="zcGoLanding()" aria-label="Public Home"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="house"></i></span>Home</button><button class="active" data-page="overview" onclick="navigate('overview')" aria-label="Dashboard"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="layout-dashboard"></i></span>Dashboard</button><button type="button" data-page="tap-earn" id="zc-tap-earn-nav" class="hidden" onclick="zcOpenTapEarnPage()" aria-label="Tap To Earn"><span>⚡</span>Tap To Earn</button><button data-page="deposits" onclick="navigate('deposits')"><span>↓</span>Deposits</button><button data-page="withdrawals" onclick="navigate('withdrawals')"><span>↑</span>Withdraw</button><button id="plans-nav" data-page="plans" onclick="navigate('plans')"><span>◈</span>Trading Plans</button><button data-page="calculator" onclick="navigate('calculator')"><span>∑</span>Calculator</button><button data-page="markets" onclick="navigate('markets')"><span>⌁</span>Markets</button><button data-page="investments" onclick="navigate('investments')"><span>◎</span>Active Plan</button><button data-page="activity" onclick="navigate('activity')"><span>▤</span>Transaction History</button><button type="button" data-page="referrals" id="zc-referrals-nav" onclick="zcOpenReferrals()" aria-label="Referrals"><span class="zc-home-nav-icon" aria-hidden="true"><i data-lucide="users"></i></span>Referrals</button><button type="button" id="zc-community-nav" class="zc-community-nav-link hidden" onclick="zcOpenCommunityChat()" aria-label="Open group chat"><span class="zc-community-nav-icon" aria-hidden="true"><i data-lucide="messages-square"></i></span><span>Group Chat</span><i class="zc-community-nav-pulse" aria-hidden="true"></i></button><details class="zc-admin-group hidden" id="zc-admin-access-group">
 <summary class="zc-admin-toggle" id="zc-admin-access-toggle" aria-expanded="false"><span>⚙</span><span>Admin Access</span><span class="zc-admin-chevron">⌄</span></summary>
 <div class="zc-admin-subnav" id="zc-admin-access-subnav">
 <button type="button" data-zc-admin-section="dashboard" onclick="zcOpenAdminSection('dashboard')">▦ Dashboard</button>
@@ -5383,6 +5384,7 @@ window.gfSavePlan=async function(event){
  const nav=document.getElementById('side-nav');
  const menuItems=[
   ['dashboard','▦','Dashboard','Admin overview and shortcuts'],
+  ['community-group','◉','Community Group','Switch the community group, invitations and message notifications on or off'],
   ['tap-earn','⚡','Tap To Earn Settings','Enable rewards, adjust limits and review withdrawals'],
   ['dashboard-studio','▧','Dashboard Studio','Preview and activate one of five customer dashboard designs'],
    ['investment-plans','◈','Investment Plans','Create, edit, brand and publish plans'],
@@ -5407,17 +5409,34 @@ window.gfSavePlan=async function(event){
  function ensureMenu(){
   if(!nav)return;
   $('admin-nav')?.remove();$('admin-plans-nav')?.remove();
-  
   let group=$('zc-admin-access-group');
   if(!group){
-   const submenu=menuItems.map(x=>'<button type="button" data-zc-admin-section="'+x[0]+'" onclick="zcOpenAdminSection(\''+x[0]+'\')">'+x[1]+' '+x[2]+'</button>').join('');
    group=document.createElement('details');group.className='zc-admin-group hidden';group.id='zc-admin-access-group';
-   group.innerHTML='<summary class="zc-admin-toggle" id="zc-admin-access-toggle" aria-expanded="false"><span>⚙</span><span>Admin Access</span><span class="zc-admin-chevron">⌄</span></summary><div class="zc-admin-subnav" id="zc-admin-access-subnav">'+submenu+'</div>';
+   group.innerHTML='<summary class="zc-admin-toggle" id="zc-admin-access-toggle" aria-expanded="false"><span>⚙</span><span>Admin Access</span><span class="zc-admin-chevron">⌄</span></summary><div class="zc-admin-subnav" id="zc-admin-access-subnav"></div>';
    const profileNav=nav.querySelector('[data-page="profile"]');
    if(profileNav)nav.insertBefore(group,profileNav);else nav.appendChild(group);
   }
+  const submenuNode=$('zc-admin-access-subnav')||group.querySelector('.zc-admin-subnav');
+  if(submenuNode){
+   const expectedIds=menuItems.map(item=>item[0]).join('|');
+   const existingIds=Array.from(submenuNode.querySelectorAll('[data-zc-admin-section]')).map(button=>button.dataset.zcAdminSection).join('|');
+   if(existingIds!==expectedIds){
+    submenuNode.replaceChildren();
+    menuItems.forEach(item=>{
+     const button=document.createElement('button');
+     button.type='button';
+     button.dataset.zcAdminSection=item[0];
+     button.textContent=item[1]+' '+item[2];
+     button.addEventListener('click',()=>window.zcOpenAdminSection(item[0]));
+     submenuNode.appendChild(button);
+    });
+   }
+  }
   group.classList.toggle('hidden',!admin());
-  if(group&&!group.dataset.zcAccordionReady){group.addEventListener('toggle',()=>{const toggle=$('zc-admin-access-toggle');if(toggle)toggle.setAttribute('aria-expanded',String(group.open))});group.dataset.zcAccordionReady='1'}
+  if(group&&!group.dataset.zcAccordionReady){
+   group.addEventListener('toggle',()=>{const toggle=$('zc-admin-access-toggle');if(toggle)toggle.setAttribute('aria-expanded',String(group.open))});
+   group.dataset.zcAccordionReady='1';
+  }
  }
  function syncShowApp(){
   ensureMenu();
