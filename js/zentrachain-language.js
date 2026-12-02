@@ -83,7 +83,7 @@
   }
   function excluded(element) {
     if (!element || element.nodeType !== 1) return false;
-    return !!element.closest("script,style,noscript,svg,canvas,code,pre,textarea,input,select,option,[contenteditable='true'],[data-zc-no-translate],.zc-language-trigger");
+    return !!element.closest("script,style,noscript,svg,canvas,code,pre,textarea,input,select,option,[contenteditable='true'],[data-zc-no-translate],.zc-language-trigger,#zc-language-modal");
   }
   function shouldTranslate(value) {
     const text = String(value || "").trim();
@@ -145,7 +145,38 @@
     });
     lastAttrs.clear();
   }
-  async function translateTexts(target, texts, token) {
+  async function translateWithGoogle(target,text) {
+    const params = new URLSearchParams({
+      client:"gtx",
+      sl:"auto",
+      tl:target,
+      dt:"t",
+      q:text
+    });
+    let lastError = null;
+    for (let attempt=0; attempt<2; attempt++) {
+      try {
+        const response = await fetch("https://translate.googleapis.com/translate_a/single?" + params.toString(),{
+          method:"GET",
+          headers:{Accept:"application/json"},
+          credentials:"omit",
+          cache:"no-store"
+        });
+        if (!response.ok) throw new Error("Fallback translation request failed (" + response.status + ").");
+        const payload = await response.json();
+        const parts = Array.isArray(payload) && Array.isArray(payload[0]) ? payload[0] : [];
+        const value = parts.map(part => Array.isArray(part) ? String(part[0] || "") : "").join("").trim();
+        if (!value) throw new Error("The fallback translation returned an empty result.");
+        return value;
+      } catch (error) {
+        lastError = error;
+        if (attempt === 0) await new Promise(resolve => setTimeout(resolve,450));
+      }
+    }
+    throw lastError || new Error("The fallback translation service is unavailable.");
+  }
+
+  async function translateTexts(target,texts,token) {
     const result = new Array(texts.length);
     const missing = [];
     texts.forEach((text,index) => {
@@ -157,40 +188,59 @@
       if (token !== generation) throw new Error("Translation changed.");
       const batch = [];
       let total = 0;
-      while (cursor < missing.length && batch.length < 20) {
+      while (cursor < missing.length && batch.length < 5) {
         const item = missing[cursor];
-        if (batch.length && total + item.text.length > 2300) break;
+        if (batch.length && total + item.text.length > 600) break;
         batch.push(item);
         total += item.text.length;
         cursor++;
       }
-      const response = await fetch(API,{
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({targetLang:target,texts:batch.map(item=>item.text)})
-      });
-      if (!response.ok) throw new Error("Translation request failed (" + response.status + ").");
-      const payload = await response.json();
-      if (!Array.isArray(payload.translations) || payload.translations.length !== batch.length) throw new Error("The translation service returned an incomplete result.");
+
+      let translations = null;
+      try {
+        const response = await fetch(API,{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          credentials:"omit",
+          cache:"no-store",
+          body:JSON.stringify({targetLang:target,texts:batch.map(item=>item.text)})
+        });
+        if (!response.ok) throw new Error("Primary translation request failed (" + response.status + ").");
+        const payload = await response.json();
+        if (!Array.isArray(payload.translations) || payload.translations.length !== batch.length) {
+          throw new Error("The primary translation service returned an incomplete result.");
+        }
+        translations = payload.translations.map(value => String(value || "").trim());
+        if (translations.some(value => !value)) throw new Error("The primary translation service returned an empty result.");
+      } catch (primaryError) {
+        console.warn("ZentraChain primary translation unavailable; using fallback:",primaryError);
+        translations = [];
+        for (let i=0; i<batch.length; i+=3) {
+          if (token !== generation) throw new Error("Translation changed.");
+          const group = batch.slice(i,i+3);
+          const values = await Promise.all(group.map(item => translateWithGoogle(target,item.text)));
+          translations.push(...values);
+        }
+      }
+
+      if (token !== generation) throw new Error("Translation changed.");
       batch.forEach((item,i) => {
-        const value = String(payload.translations[i] || "").trim();
-        if (!value) throw new Error("The translation service returned an empty result.");
-        result[item.index] = value;
-        cache[item.key] = value;
+        result[item.index] = translations[i];
+        cache[item.key] = translations[i];
       });
       saveCache();
     }
     return result;
   }
   async function applyTranslation() {
-    if (busy) { pending = true; return; }
+    if (busy) { pending = true; return false; }
     const target = getLanguage();
     const token = generation;
     if (target === "en") {
       restoreAll();
       activeLanguage = "en";
       setControls();
-      return;
+      return true;
     }
     busy = true;
     try {
@@ -205,9 +255,12 @@
         }
         indexMap.push(seen.get(item.source));
       });
-      if (!unique.length) { activeLanguage = target; setControls(); return; }
+      if (!unique.length) {
+        if (activeLanguage === target) return true;
+        throw new Error("No page text was found to translate. Please try again.");
+      }
       const translated = await translateTexts(target,unique,token);
-      if (token !== generation || target !== getLanguage()) return;
+      if (token !== generation || target !== getLanguage()) return false;
       items.forEach((item,index) => {
         const value = translated[indexMap[index]];
         if (item.kind === "text") {
@@ -223,9 +276,14 @@
       activeLanguage = target;
       setControls();
       updateSelectedRows();
+      return true;
     } catch (error) {
-      if (token === generation) showStatus("Translation could not be completed. Your original page is unchanged.");
+      if (token === generation) {
+        const detail = error && error.message ? String(error.message) : "Please try again.";
+        showStatus("Translation failed. " + detail);
+      }
       console.warn("ZentraChain language translation:",error);
+      return false;
     } finally {
       busy = false;
       if (pending) { pending = false; scheduleTranslation(80); }
@@ -379,7 +437,7 @@
     const modal = document.createElement("div");
     modal.id = "zc-language-modal";
     modal.setAttribute("role","presentation");
-    modal.innerHTML = '<div class="zc-language-dialog" role="dialog" aria-modal="true" aria-labelledby="zc-language-title" aria-describedby="zc-language-help"><div class="zc-language-modal-head"><div><h3 id="zc-language-title">Choose your language</h3><p id="zc-language-help">Translate the visitor site and your account pages.</p></div><button class="zc-language-close" type="button" aria-label="Close language selector">×</button></div><div class="zc-language-search-wrap"><input id="zc-language-search" type="search" autocomplete="off" placeholder="Search languages…" aria-label="Search languages"></div><div id="zc-language-options" data-zc-no-translate="true" role="listbox" aria-label="Available languages"></div><div id="zc-language-empty" hidden>No matching languages.</div><div id="zc-language-status" aria-live="polite"></div></div>';
+    modal.innerHTML = '<div class="zc-language-dialog" role="dialog" aria-modal="true" aria-labelledby="zc-language-title"><div class="zc-language-modal-head"><div><h3 id="zc-language-title">Choose your language</h3></div><button class="zc-language-close" type="button" aria-label="Close language selector">×</button></div><div class="zc-language-search-wrap"><input id="zc-language-search" type="search" autocomplete="off" placeholder="Search languages…" aria-label="Search languages"></div><div id="zc-language-options" data-zc-no-translate="true" role="listbox" aria-label="Available languages"></div><div id="zc-language-empty" hidden>No matching languages.</div><div id="zc-language-status" aria-live="polite"></div></div>';
     modal.addEventListener("click",event => { if (event.target === modal) closePicker(); });
     modal.querySelector(".zc-language-close").addEventListener("click",closePicker);
     modal.querySelector("#zc-language-search").addEventListener("input",event => renderRows(event.target.value));
@@ -399,8 +457,9 @@
     document.body.classList.add("zc-language-modal-open");
     setTimeout(() => { if(search) search.focus(); },40);
   }
-  function chooseLanguage(code) {
+  async function chooseLanguage(code) {
     if (code !== "auto" && !languageMap.has(code)) return;
+    const previousChoice = chosen;
     chosen = code;
     try { localStorage.setItem(STORAGE_KEY,code); } catch (_) {}
     generation++;
@@ -408,9 +467,20 @@
     restoreAll();
     setControls();
     updateSelectedRows();
-    closePicker();
-    showStatus("");
-    scheduleTranslation(40);
+    const info = selectedInfo();
+    showStatus(getLanguage() === "en" ? "Applying English…" : "Translating to " + info[1] + "…");
+    const applied = await applyTranslation();
+    if (applied) {
+      closePicker();
+      return;
+    }
+    chosen = previousChoice;
+    try { localStorage.setItem(STORAGE_KEY,previousChoice); } catch (_) {}
+    generation++;
+    restoreAll();
+    setControls();
+    updateSelectedRows();
+    showStatus("The page was not changed. The translation service could not complete this request. Please try again.");
   }
   window.zcOpenLanguagePicker = openPicker;
 
@@ -453,6 +523,8 @@
     observer = new MutationObserver(records => {
       let hasNew = false;
       for (const record of records) {
+        const changedElement = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+        if (changedElement && changedElement.closest("#zc-language-modal")) continue;
         if (record.type === "childList" && (record.addedNodes.length || record.removedNodes.length)) { hasNew = true; break; }
         if (record.type === "characterData" && record.target.nodeType === 3) {
           const node = record.target;
