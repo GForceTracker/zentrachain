@@ -5423,13 +5423,30 @@ window.gfSavePlan=async function(event){
   if(!nav)return;
   $('admin-nav')?.remove();$('admin-plans-nav')?.remove();
   
+  const submenu=menuItems.map(x=>'<button type="button" data-zc-admin-section="'+x[0]+'" onclick="zcOpenAdminSection(\''+x[0]+'\')">'+x[1]+' '+x[2]+'</button>').join('');
   let group=$('zc-admin-access-group');
   if(!group){
-   const submenu=menuItems.map(x=>'<button type="button" data-zc-admin-section="'+x[0]+'" onclick="zcOpenAdminSection(\''+x[0]+'\')">'+x[1]+' '+x[2]+'</button>').join('');
    group=document.createElement('div');group.className='zc-admin-group hidden';group.id='zc-admin-access-group';
    group.innerHTML='<button type="button" class="zc-admin-toggle" id="zc-admin-access-toggle" aria-expanded="false" onclick="zcToggleAdminAccess()"><span>⚙</span><span>Admin Access</span><span class="zc-admin-chevron">⌄</span></button><div class="zc-admin-subnav" id="zc-admin-access-subnav">'+submenu+'</div>';
    const profileNav=nav.querySelector('[data-page="profile"]');
    if(profileNav)nav.insertBefore(group,profileNav);else nav.appendChild(group);
+  }else{
+   // The page ships with a static <details> submenu. Refresh it from menuItems;
+   // otherwise new Admin Access sections never appear in the live navigation.
+   const submenuNode=$('zc-admin-access-subnav')||group.querySelector('.zc-admin-subnav');
+   if(submenuNode){
+    const expectedIds=menuItems.map(x=>x[0]).join('|');
+    const existingIds=Array.from(submenuNode.querySelectorAll('[data-zc-admin-section]')).map(button=>button.dataset.zcAdminSection).join('|');
+    if(existingIds!==expectedIds)submenuNode.innerHTML=submenu;
+   }
+   if(group.tagName.toLowerCase()==='details'){
+    const toggle=$('zc-admin-access-toggle');
+    if(toggle&&!toggle.dataset.zcAdminToggleSync){
+     group.addEventListener('toggle',()=>toggle.setAttribute('aria-expanded',String(group.open)));
+     toggle.dataset.zcAdminToggleSync='true';
+     toggle.setAttribute('aria-expanded',String(group.open));
+    }
+   }
   }
   group.classList.toggle('hidden',!admin());
  }
@@ -5444,7 +5461,7 @@ window.gfSavePlan=async function(event){
   ensureMenu();
   const group=$('zc-admin-access-group'),toggle=$('zc-admin-access-toggle');
   if(!group)return;
-  const open=group.classList.toggle('is-open');
+  const open=group.tagName.toLowerCase()==='details'?(group.open=!group.open):group.classList.toggle('is-open');
   if(toggle)toggle.setAttribute('aria-expanded',String(open));
   if(open)group.scrollIntoView({block:'nearest',behavior:'smooth'});
  };
@@ -5455,7 +5472,7 @@ window.gfSavePlan=async function(event){
   if(typeof navigate==='function')navigate('overview');
   setActive('');
   const group=$('zc-admin-access-group'),toggle=$('zc-admin-access-toggle');
-  if(group){group.classList.add('is-open');if(toggle)toggle.setAttribute('aria-expanded','true')}
+  if(group){if(group.tagName.toLowerCase()==='details')group.open=true;else group.classList.add('is-open');if(toggle)toggle.setAttribute('aria-expanded','true')}
   const drawer=$('app-drawer');
   if(drawer&&window.matchMedia&&window.matchMedia('(max-width:900px)').matches&&!drawer.classList.contains('open')&&typeof toggleDrawer==='function')toggleDrawer();
  };
@@ -6389,7 +6406,7 @@ window.zcWalletPickUser=function(uid){
  window.zcOpenAdminSection=async function(id){
   if(!admin()){if(typeof toast==='function')toast('Administrator access required.',true);return}
   ensureMenu();setActive(id);
-  const group=$('zc-admin-access-group');if(group&&!group.classList.contains('is-open')){group.classList.add('is-open');$('zc-admin-access-toggle')?.setAttribute('aria-expanded','true')}
+  const group=$('zc-admin-access-group');if(group){if(group.tagName.toLowerCase()==='details')group.open=true;else group.classList.add('is-open');$('zc-admin-access-toggle')?.setAttribute('aria-expanded','true')}
   if(typeof closeDrawer==='function')closeDrawer();
   try{
    if(id==='dashboard')return await dashboard();
