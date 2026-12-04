@@ -33,6 +33,58 @@ async function hmacHex(value: string): Promise<string> {
   return Array.from(new Uint8Array(signature), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+const DISPOSABLE_DOMAIN_FEED = "https://raw.githubusercontent.com/mehrtat/disposable-email-domain/main/domains.txt";
+let disposableDomainsCache: Set<string> | null = null;
+let disposableDomainsCacheAt = 0;
+let disposableDomainsFetch: Promise<Set<string> | null> | null = null;
+
+async function getDisposableDomains(): Promise<Set<string> | null> {
+  if (disposableDomainsCache && Date.now() - disposableDomainsCacheAt < 6 * 60 * 60 * 1000) {
+    return disposableDomainsCache;
+  }
+  if (disposableDomainsFetch) return disposableDomainsFetch;
+
+  disposableDomainsFetch = (async () => {
+    try {
+      const result = await fetch(DISPOSABLE_DOMAIN_FEED, {
+        headers: { "Accept": "text/plain" },
+        signal: AbortSignal.timeout(5000),
+        cache: "no-store"
+      });
+      if (!result.ok) throw new Error("Disposable domain feed returned HTTP " + result.status);
+      const text = await result.text();
+      const next = new Set<string>();
+      for (const entry of text.split(/\r?\n/)) {
+        const domain = entry.trim().toLowerCase().replace(/^\*\./, "");
+        if (/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/.test(domain)) {
+          next.add(domain);
+        }
+      }
+      if (next.size < 10000) throw new Error("Disposable domain feed was incomplete");
+      disposableDomainsCache = next;
+      disposableDomainsCacheAt = Date.now();
+      return next;
+    } catch (error) {
+      console.warn("Disposable email feed refresh failed; using the database blocklist:", String(error));
+      return disposableDomainsCache;
+    } finally {
+      disposableDomainsFetch = null;
+    }
+  })();
+
+  return disposableDomainsFetch;
+}
+
+function matchesDisposableDomain(domain: string, blocked: Set<string>): boolean {
+  let candidate = domain.toLowerCase();
+  while (candidate.includes(".")) {
+    if (blocked.has(candidate)) return true;
+    candidate = candidate.slice(candidate.indexOf(".") + 1);
+  }
+  return blocked.has(candidate);
+}
+
+
 function requestIp(req: Request): string {
   const value = (req.headers.get("cf-connecting-ip")
     ?? req.headers.get("x-real-ip")
@@ -121,6 +173,10 @@ Deno.serve(async (req: Request) => {
     }
     const blockedDomains = await domainResponse.json().catch(() => []);
     if (blockedDomains.length) {
+      return response({ error: "Temporary or disposable email addresses are not accepted. Please use a permanent email address." }, 400);
+    }
+    const updatedDisposableList = await getDisposableDomains();
+    if (updatedDisposableList && matchesDisposableDomain(emailDomain, updatedDisposableList)) {
       return response({ error: "Temporary or disposable email addresses are not accepted. Please use a permanent email address." }, 400);
     }
 
