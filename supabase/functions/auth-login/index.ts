@@ -31,9 +31,16 @@ function response(data: unknown, status = 200, extraHeaders: Record<string, stri
   });
 }
 
-async function sha256Hex(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+async function hmacHex(value: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(SERVICE_KEY),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(signature), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function requestIp(req: Request): string {
@@ -105,8 +112,8 @@ Deno.serve(async (req: Request) => {
     }
 
     const ip = requestIp(req);
-    const ipBucketKey = ip ? await sha256Hex("zc-login-ip:v1:" + ip) : "";
-    const emailBucketKey = await sha256Hex("zc-login-email:v1:" + email);
+    const ipBucketKey = ip ? await hmacHex("zc-login-ip:v1:" + ip) : "";
+    const emailBucketKey = await hmacHex("zc-login-email:v1:" + email);
 
     if (ipBucketKey) {
       const ipCheck = await persistentRateLimit(ipBucketKey, "login_ip", "check", 10, 300);
