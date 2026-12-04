@@ -2101,6 +2101,33 @@ async function zcProtectedSignIn(email, password) {
   }
 }
 
+
+async function zcProtectedVerifyOtp(email, token, type) {
+  try {
+    const response = await fetch(((window.ZC_ENV && window.ZC_ENV.SUPABASE_URL) || SUPABASE_URL) + "/functions/v1/auth-verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, token, type }),
+      cache: "no-store"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 429) {
+      zcStartAuthCooldown(data.retry_after || Number(response.headers.get("Retry-After")) || 120, data.error);
+      return { error: data.error || "Too many verification attempts. Please wait before retrying." };
+    }
+    if (!response.ok || !data.access_token || !data.refresh_token) {
+      return { error: data.error || "The verification code is incorrect or has expired. Request a new code and try again." };
+    }
+    const { error } = await db.auth.setSession({
+      access_token: data.access_token,
+      refresh_token: data.refresh_token
+    });
+    return { error: error ? error.message : null };
+  } catch (error) {
+    return { error: error?.message || "Email verification could not be completed right now. Please try again." };
+  }
+}
+
 async function submitAuth(e){
  e.preventDefault();
  if(Date.now() < zcAuthCooldownUntil) {
@@ -2121,7 +2148,7 @@ async function submitAuth(e){
    const token=String($('auth-otp')?.value||'').trim();
    if(!/^[0-9]{6}$/.test(token))return authMsg('Enter the 6-digit code sent to your email.',true);
    const otpType=authOtpPurpose==='recovery'?'recovery':'email';
-   const verified=await db.auth.verifyOtp({email,token,type:otpType});
+   const verified=await zcProtectedVerifyOtp(email,token,otpType);
    if(verified.error)return authMsg(verified.error.message,true);
    if(otpType==='recovery'){
     authOtpPending=false;
