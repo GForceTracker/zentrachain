@@ -79,7 +79,7 @@ BEGIN
     v_admin_id,
     'user_plan_minimum_set',
     'user_plan_minimum',
-    p_user_id::text || ':' || p_plan_id::text,
+    p_user_id,
     jsonb_build_object(
       'user_id',p_user_id,
       'plan_id',p_plan_id,
@@ -134,7 +134,7 @@ BEGIN
       v_admin_id,
       'user_plan_minimum_cleared',
       'user_plan_minimum',
-      p_user_id::text || ':' || p_plan_id::text,
+      p_user_id,
       jsonb_build_object(
         'user_id',p_user_id,
         'plan_id',p_plan_id,
