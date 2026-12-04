@@ -21,9 +21,16 @@ function response(data: unknown, status = 200, extraHeaders: Record<string, stri
   return new Response(JSON.stringify(data), { status, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Content-Type": "application/json", "Cache-Control": "no-store", ...extraHeaders } });
 }
 
-async function sha256Hex(s: string): Promise<string> {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, "0")).join("");
+async function hmacHex(value: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(SERVICE_KEY),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(signature), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function requestIp(req: Request): string {
@@ -87,7 +94,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return response({ error: "Method not allowed" }, 405);
   try {
     const ip = requestIp(req);
-    const ipHash = ip ? await sha256Hex("zc-signup-ip:v1:" + ip) : null;
+    const ipHash = ip ? await hmacHex("zc-signup-ip:v1:" + ip) : null;
     const body = await req.json().catch(() => ({}));
     const email = String(body?.email ?? "").trim().toLowerCase();
     const password = String(body?.password ?? "");
@@ -172,7 +179,7 @@ Deno.serve(async (req: Request) => {
 
     // Durable, database-backed attempt limits survive Edge Function restarts and scaling.
     const ipBucket = ipHash ? await persistentRateLimit(ipHash, "signup_ip", "attempt", 5, 600) : { allowed: true, retry_after: 0 };
-    const emailBucketKey = await sha256Hex("zc-signup-email:v1:" + email);
+    const emailBucketKey = await hmacHex("zc-signup-email:v1:" + email);
     const emailBucket = await persistentRateLimit(emailBucketKey, "signup_email", "attempt", 3, 3600);
     const blockedFor = Math.max(ipBucket.allowed ? 0 : ipBucket.retry_after, emailBucket.allowed ? 0 : emailBucket.retry_after);
     if (blockedFor > 0) {
