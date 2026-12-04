@@ -174,7 +174,7 @@ as $function$
 declare
   v_domain text;
 begin
-  if new.email is null or pg_catalog.position('@' in new.email) <= 1 then
+  if new.email is null or pg_catalog.strpos(new.email, '@') <= 1 then
     return new;
   end if;
   v_domain := pg_catalog.lower(pg_catalog.btrim(pg_catalog.split_part(new.email, '@', 2)));
