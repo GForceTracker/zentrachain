@@ -2030,7 +2030,82 @@ async function zcSavePasswordCredential(email,password){
   console.debug('Browser password save was not available:',error);
  }
 }
+let zcAuthCooldownTimer = null;
+let zcAuthCooldownUntil = 0;
+let zcAuthCooldownMessage = "Too many attempts. Please wait before retrying.";
+
+function zcAuthCooldownText(seconds) {
+  const value = Math.max(0, Math.ceil(seconds));
+  const minutes = String(Math.floor(value / 60)).padStart(2, "0");
+  const remaining = String(value % 60).padStart(2, "0");
+  return minutes + ":" + remaining;
+}
+
+function zcStartAuthCooldown(seconds, message) {
+  const duration = Math.max(1, Math.ceil(Number(seconds) || 120));
+  zcAuthCooldownUntil = Date.now() + duration * 1000;
+  zcAuthCooldownMessage = String(message || "Too many attempts. Please wait before retrying.");
+  if (zcAuthCooldownTimer) clearInterval(zcAuthCooldownTimer);
+
+  const update = () => {
+    const remaining = Math.max(0, Math.ceil((zcAuthCooldownUntil - Date.now()) / 1000));
+    const submit = $("auth-submit");
+    if (remaining > 0) {
+      if (submit) {
+        submit.disabled = true;
+        submit.textContent = "Wait " + zcAuthCooldownText(remaining);
+      }
+      authMsg(zcAuthCooldownMessage + " Retry in " + zcAuthCooldownText(remaining) + ".", true);
+      return;
+    }
+    if (zcAuthCooldownTimer) clearInterval(zcAuthCooldownTimer);
+    zcAuthCooldownTimer = null;
+    zcAuthCooldownUntil = 0;
+    const button = $("auth-submit");
+    if (button) {
+      button.disabled = false;
+      button.textContent = authOtpPending ? "Verify code" : (authMode === "signup" ? "Create account" : "Log in");
+    }
+    const message = $("auth-message");
+    if (message && /Too many .*attempts|security timer|Retry in/i.test(message.textContent || "")) {
+      message.classList.add("hidden");
+    }
+  };
+  update();
+  zcAuthCooldownTimer = setInterval(update, 250);
+}
+
+async function zcProtectedSignIn(email, password) {
+  try {
+    const response = await fetch(((window.ZC_ENV && window.ZC_ENV.SUPABASE_URL) || SUPABASE_URL) + "/functions/v1/auth-login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+      cache: "no-store"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 429) {
+      zcStartAuthCooldown(data.retry_after || Number(response.headers.get("Retry-After")) || 120, data.error);
+      return { error: data.error || "Too many login attempts. Please wait before retrying." };
+    }
+    if (!response.ok || !data.access_token || !data.refresh_token) {
+      return { error: data.error || "Email or password is incorrect. Please check your details and try again." };
+    }
+    const { error } = await db.auth.setSession({
+      access_token: data.access_token,
+      refresh_token: data.refresh_token
+    });
+    return { error: error ? error.message : null };
+  } catch (error) {
+    return { error: error?.message || "Login could not be completed right now. Please try again." };
+  }
+}
+
 async function submitAuth(e){
+ if(Date.now() < zcAuthCooldownUntil) {
+  zcStartAuthCooldown(Math.ceil((zcAuthCooldownUntil-Date.now())/1000),zcAuthCooldownMessage);
+  return;
+ }
  e.preventDefault();
  const email=String((authOtpPending||authRecoveryVerified)?authOtpEmail:($('auth-email')?.value||'')).trim().toLowerCase();
  const password=String($('auth-password')?.value||'');
@@ -2113,9 +2188,12 @@ async function submitAuth(e){
    });
    const sd=await sr.json().catch(()=>({}));
    zcTickReset();
-   if(!sr.ok||!sd.ok)return authMsg(sd.error||'Signup failed. Please try again.',true);
+   if(!sr.ok||!sd.ok){
+    if(sr.status===429){zcStartAuthCooldown(sd.retry_after||Number(sr.headers.get('Retry-After'))||120,sd.error);return;}
+    return authMsg(sd.error||'Signup failed. Please try again.',true);
+   }
    if(sd.created_without_code===true){
-    const autoLogin=await db.auth.signInWithPassword({email,password});
+    const autoLogin=await zcProtectedSignIn(email,password);
     if(autoLogin.error){
      authMode='login';
      authOtpPending=false;
@@ -2144,7 +2222,7 @@ async function submitAuth(e){
    if(otpBoxes[0])otpBoxes[0].focus();
    return;
   }else{
-   const r=await db.auth.signInWithPassword({email,password});
+   const r=await zcProtectedSignIn(email,password);
    if(r.error)return authMsg(r.error.message,true);
   }
   await zcSavePasswordCredential(email,password);
@@ -2156,8 +2234,8 @@ async function submitAuth(e){
   authMsg(err?.message||'Sign-in could not be completed. Please try again.',true);
  }finally{
   if(submit){
-   submit.disabled=false;
-   submit.textContent=authOtpPending?'Verify code':(authMode==='forgot'?(authRecoveryVerified?'Set new password':'Send reset code'):(authMode==='signup'?'Create account':'Log in'));
+   submit.disabled=Date.now()<zcAuthCooldownUntil;
+   if(Date.now()<zcAuthCooldownUntil){submit.textContent='Wait '+zcAuthCooldownText(Math.ceil((zcAuthCooldownUntil-Date.now())/1000));}else if(Date.now()<zcAuthCooldownUntil){submit.textContent='Wait '+zcAuthCooldownText(Math.ceil((zcAuthCooldownUntil-Date.now())/1000));}else submit.textContent=authOtpPending?'Verify code':(authMode==='forgot'?(authRecoveryVerified?'Set new password':'Send reset code'):(authMode==='signup'?'Create account':'Log in'));
   }
  }
 }
