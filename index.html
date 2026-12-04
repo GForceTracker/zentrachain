@@ -2102,11 +2102,11 @@ async function zcProtectedSignIn(email, password) {
 }
 
 async function submitAuth(e){
+ e.preventDefault();
  if(Date.now() < zcAuthCooldownUntil) {
   zcStartAuthCooldown(Math.ceil((zcAuthCooldownUntil-Date.now())/1000),zcAuthCooldownMessage);
   return;
  }
- e.preventDefault();
  const email=String((authOtpPending||authRecoveryVerified)?authOtpEmail:($('auth-email')?.value||'')).trim().toLowerCase();
  const password=String($('auth-password')?.value||'');
  if(!email)return authMsg('Enter your email address.',true);
@@ -2235,7 +2235,7 @@ async function submitAuth(e){
  }finally{
   if(submit){
    submit.disabled=Date.now()<zcAuthCooldownUntil;
-   if(Date.now()<zcAuthCooldownUntil){submit.textContent='Wait '+zcAuthCooldownText(Math.ceil((zcAuthCooldownUntil-Date.now())/1000));}else if(Date.now()<zcAuthCooldownUntil){submit.textContent='Wait '+zcAuthCooldownText(Math.ceil((zcAuthCooldownUntil-Date.now())/1000));}else submit.textContent=authOtpPending?'Verify code':(authMode==='forgot'?(authRecoveryVerified?'Set new password':'Send reset code'):(authMode==='signup'?'Create account':'Log in'));
+   if(Date.now()<zcAuthCooldownUntil){submit.textContent='Wait '+zcAuthCooldownText(Math.ceil((zcAuthCooldownUntil-Date.now())/1000));}else submit.textContent=authOtpPending?'Verify code':(authMode==='forgot'?(authRecoveryVerified?'Set new password':'Send reset code'):(authMode==='signup'?'Create account':'Log in'));
   }
  }
 }
