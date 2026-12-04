@@ -2363,6 +2363,10 @@ async function renderDepositPage(){
    const target=await db.from('gforce_investment_plans').select('id,name,min_amount,max_amount').eq('id',activeIntent.plan_id).maybeSingle();
    if(target.error)throw target.error;
    if(target.data){
+    try{
+     const memberMinimum=await db.from('user_plan_minimums').select('minimum_amount').eq('user_id',currentUser.id).eq('plan_id',target.data.id).maybeSingle();
+     if(!memberMinimum.error&&memberMinimum.data)target.data.min_amount=Number(memberMinimum.data.minimum_amount);
+    }catch(memberMinimumError){console.warn('Could not load plan minimum override for deposit banner:',memberMinimumError?.message||memberMinimumError)}
     planIntentBanner='<section class="card panel zc-plan-deposit-intent" style="margin:0 0 14px;border-color:var(--green)"><div class="eyebrow">PLAN DEPOSIT SELECTED</div><h3 style="margin:5px 0">'+esc(target.data.name)+'</h3><p class="zc-plan-intent-message" style="margin:0">Your next verified deposit will automatically purchase this plan only when the credited USD amount is between <b>'+money(target.data.min_amount)+'</b> and <b>'+money(target.data.max_amount)+'</b>. Deposits outside this range stay in Deposit Balance. This selection expires in 24 hours.</p></section>';
    }
   }
@@ -16064,3 +16068,4 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
 
 
 <script src="js/zentrachain-language.js?v=8"></script>
+<script src="js/plan-user-minimums.js?v=1"></script>
