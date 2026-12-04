@@ -17,31 +17,136 @@ function getPublishableKey(): string {
 
 const PUBLISHABLE_KEY = getPublishableKey();
 
-function response(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Content-Type": "application/json", "Cache-Control": "no-store" } });
+function response(data: unknown, status = 200, extraHeaders: Record<string, string> = {}) {
+  return new Response(JSON.stringify(data), { status, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Content-Type": "application/json", "Cache-Control": "no-store", ...extraHeaders } });
 }
 
-async function sha256Hex(s: string): Promise<string> {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, "0")).join("");
+async function hmacHex(value: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(SERVICE_KEY),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(signature), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-const hits = new Map<string, { count: number; reset: number }>();
-function ipLimited(ip: string): boolean {
-  const now = Date.now();
-  const rec = hits.get(ip) ?? { count: 0, reset: now + 60000 };
-  if (now > rec.reset) { hits.set(ip, { count: 1, reset: now + 60000 }); return false; }
-  rec.count++;
-  hits.set(ip, rec);
-  return rec.count > 6;
+const DISPOSABLE_DOMAIN_FEED = "https://raw.githubusercontent.com/mehrtat/disposable-email-domain/main/domains.txt";
+let disposableDomainsCache: Set<string> | null = null;
+let disposableDomainsCacheAt = 0;
+let disposableDomainsFetch: Promise<Set<string> | null> | null = null;
+
+async function getDisposableDomains(): Promise<Set<string> | null> {
+  if (disposableDomainsCache && Date.now() - disposableDomainsCacheAt < 6 * 60 * 60 * 1000) {
+    return disposableDomainsCache;
+  }
+  if (disposableDomainsFetch) return disposableDomainsFetch;
+
+  disposableDomainsFetch = (async () => {
+    try {
+      const result = await fetch(DISPOSABLE_DOMAIN_FEED, {
+        headers: { "Accept": "text/plain" },
+        signal: AbortSignal.timeout(5000),
+        cache: "no-store"
+      });
+      if (!result.ok) throw new Error("Disposable domain feed returned HTTP " + result.status);
+      const text = await result.text();
+      const next = new Set<string>();
+      for (const entry of text.split(/\r?\n/)) {
+        const domain = entry.trim().toLowerCase().replace(/^\*\./, "");
+        if (/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/.test(domain)) {
+          next.add(domain);
+        }
+      }
+      if (next.size < 10000) throw new Error("Disposable domain feed was incomplete");
+      disposableDomainsCache = next;
+      disposableDomainsCacheAt = Date.now();
+      return next;
+    } catch (error) {
+      console.warn("Disposable email feed refresh failed; using the database blocklist:", String(error));
+      return disposableDomainsCache;
+    } finally {
+      disposableDomainsFetch = null;
+    }
+  })();
+
+  return disposableDomainsFetch;
+}
+
+function matchesDisposableDomain(domain: string, blocked: Set<string>): boolean {
+  let candidate = domain.toLowerCase();
+  while (candidate.includes(".")) {
+    if (blocked.has(candidate)) return true;
+    candidate = candidate.slice(candidate.indexOf(".") + 1);
+  }
+  return blocked.has(candidate);
+}
+
+
+function requestIp(req: Request): string {
+  const value = (req.headers.get("cf-connecting-ip")
+    ?? req.headers.get("x-real-ip")
+    ?? req.headers.get("x-forwarded-for")
+    ?? "").split(",")[0].trim();
+  return value && value.toLowerCase() !== "local" ? value : "";
+}
+
+async function persistentRateLimit(
+  bucketKey: string,
+  action: string,
+  mode: "check" | "attempt" | "success",
+  maxAttempts: number,
+  windowSeconds: number
+): Promise<{ allowed: boolean; retry_after: number }> {
+  const result = await fetch(SUPABASE_URL + "/rest/v1/rpc/zc_auth_rate_limit", {
+    method: "POST",
+    headers: {
+      apikey: SERVICE_KEY,
+      Authorization: "Bearer " + SERVICE_KEY,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      p_bucket_key: bucketKey,
+      p_action: action,
+      p_mode: mode,
+      p_max_attempts: maxAttempts,
+      p_window_seconds: windowSeconds,
+      p_lock_seconds: 120
+    }),
+    cache: "no-store"
+  });
+  if (!result.ok) {
+    console.error("Persistent signup rate limiter failed:", result.status);
+    throw new Error("Account protection is temporarily unavailable. Please try again.");
+  }
+  const data = await result.json().catch(() => ({}));
+  return { allowed: data?.allowed === true, retry_after: Math.max(0, Number(data?.retry_after) || 0) };
+}
+
+async function recordSignupFingerprint(userId: string, ipHash: string | null): Promise<void> {
+  if (!userId) return;
+  const result = await fetch(SUPABASE_URL + "/rest/v1/zc_signup_fingerprints", {
+    method: "POST",
+    headers: {
+      apikey: SERVICE_KEY,
+      Authorization: "Bearer " + SERVICE_KEY,
+      "Content-Type": "application/json",
+      Prefer: "resolution=ignore-duplicates,return=minimal"
+    },
+    body: JSON.stringify({ user_id: userId, ip_hash: ipHash }),
+    cache: "no-store"
+  });
+  if (!result.ok) console.error("Could not record signup risk fingerprint:", result.status);
 }
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return response({ ok: true });
   if (req.method !== "POST") return response({ error: "Method not allowed" }, 405);
   try {
-    const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for") ?? "local";
-    if (ipLimited(ip)) return response({ error: "Too many attempts. Try again shortly." }, 429);
+    const ip = requestIp(req);
+    const ipHash = ip ? await hmacHex("zc-signup-ip:v1:" + ip) : null;
     const body = await req.json().catch(() => ({}));
     const email = String(body?.email ?? "").trim().toLowerCase();
     const password = String(body?.password ?? "");
@@ -52,6 +157,27 @@ Deno.serve(async (req: Request) => {
     if (password.length < 8) return response({ error: "Password must be at least 8 characters." }, 400);
     if (!SUPABASE_URL || !SERVICE_KEY || !PUBLISHABLE_KEY) {
       return response({ error: "Account registration is not configured. Please try again later." }, 503);
+    }
+
+    const emailDomain = email.split("@").pop()!.toLowerCase();
+    const domainUrl = new URL(SUPABASE_URL + "/rest/v1/zc_disposable_email_domains");
+    domainUrl.searchParams.set("domain", "eq." + emailDomain);
+    domainUrl.searchParams.set("select", "domain");
+    const domainResponse = await fetch(domainUrl.toString(), {
+      headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY },
+      cache: "no-store"
+    });
+    if (!domainResponse.ok) {
+      console.error("member-signup could not check disposable-email domains:", domainResponse.status);
+      return response({ error: "Email security screening is temporarily unavailable. Please try again." }, 503);
+    }
+    const blockedDomains = await domainResponse.json().catch(() => []);
+    if (blockedDomains.length) {
+      return response({ error: "Temporary or disposable email addresses are not accepted. Please use a permanent email address." }, 400);
+    }
+    const updatedDisposableList = await getDisposableDomains();
+    if (updatedDisposableList && matchesDisposableDomain(emailDomain, updatedDisposableList)) {
+      return response({ error: "Temporary or disposable email addresses are not accepted. Please use a permanent email address." }, 400);
     }
 
     // Read the administrator-controlled email OTP requirement. Missing settings
@@ -107,6 +233,19 @@ Deno.serve(async (req: Request) => {
     const consumedRows = consume.ok ? await consume.json() : [];
     if (!consumedRows.length) return response({ error: "CAPTCHA expired or already used. Please verify again." }, 400);
 
+    // Durable, database-backed attempt limits survive Edge Function restarts and scaling.
+    const ipBucket = ipHash ? await persistentRateLimit(ipHash, "signup_ip", "attempt", 5, 600) : { allowed: true, retry_after: 0 };
+    const emailBucketKey = await hmacHex("zc-signup-email:v1:" + email);
+    const emailBucket = await persistentRateLimit(emailBucketKey, "signup_email", "attempt", 3, 3600);
+    const blockedFor = Math.max(ipBucket.allowed ? 0 : ipBucket.retry_after, emailBucket.allowed ? 0 : emailBucket.retry_after);
+    if (blockedFor > 0) {
+      return response({
+        ok: false,
+        error: "Too many account-creation attempts. Please wait for the security timer before trying again.",
+        retry_after: blockedFor
+      }, 429, { "Retry-After": String(blockedFor) });
+    }
+
     // When the admin disables email OTP, create an email-confirmed Auth user
     // through the server-only Admin API. The frontend then signs the user in.
     // This does not change Supabase's global email-confirmation configuration.
@@ -130,9 +269,12 @@ Deno.serve(async (req: Request) => {
         const message = String(confirmedUser?.msg ?? confirmedUser?.message ?? confirmedUser?.error_description ?? confirmedUser?.error ?? "");
         const friendly = /already|registered|exists/i.test(message)
           ? "This email may already have an account. Log in instead."
-          : "Your account could not be created. Check your details and try again.";
+          : /disposable or temporary email/i.test(message)
+            ? "Temporary or disposable email addresses are not accepted. Please use a permanent email address."
+            : "Your account could not be created. Check your details and try again.";
         return response({ error: friendly }, 400);
       }
+      await recordSignupFingerprint(String(confirmedUser?.id ?? ""), ipHash);
       return response({ ok: true, created_without_code: true, needs_confirmation: false });
     }
 
@@ -146,11 +288,13 @@ Deno.serve(async (req: Request) => {
     const created = await create.json().catch(() => ({}));
     if (!create.ok) {
       const message = String(created?.msg ?? created?.message ?? created?.error_description ?? created?.error ?? "");
-      const friendly = /already|registered|exists/i.test(message)
-        ? "This email may already have an account. Log in or request a new verification email."
-        : /hook|unexpected_failure|email.*(send|deliver)|temporarily unavailable/i.test(message)
-          ? "We could not send your verification email right now. Please try again in a moment. Your account has not been activated."
-          : "Signup could not be completed. Check your details and try again.";
+      const friendly = /disposable|temporary email/i.test(message)
+        ? "Temporary or disposable email addresses are not accepted. Please use a permanent email address."
+        : /already|registered|exists/i.test(message)
+          ? "This email may already have an account. Log in or request a new verification email."
+          : /hook|unexpected_failure|email.*(send|deliver)|temporarily unavailable/i.test(message)
+            ? "We could not send your verification email right now. Please try again in a moment. Your account has not been activated."
+            : "Signup could not be completed. Check your details and try again.";
       return response({ error: friendly }, 400);
     }
 
@@ -185,6 +329,7 @@ Deno.serve(async (req: Request) => {
       }, 503);
     }
 
+    await recordSignupFingerprint(String(created?.user?.id ?? ""), ipHash);
     return response({ ok: true, needs_confirmation: true });
   } catch (e) {
     console.error("member-signup error", e);
