@@ -2276,7 +2276,7 @@ async function submitAuth(e){
    return;
   }else{
    const r=await zcProtectedSignIn(email,password);
-   if(r.error)return authMsg(r.error.message,true);
+   if(r.error)return authMsg(r.error,true);
   }
   await zcSavePasswordCredential(email,password);
   hideAuth();
