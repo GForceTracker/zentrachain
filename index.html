@@ -6155,7 +6155,7 @@ window.gfSavePlan=async function(event){
   window.zcKeysMembers=Object.keys(grouped).map(function(uid){
    const g=grouped[uid];return {...g,u:D.users[uid]||{full_name:'Member',email:uid}};
   }).sort((a,b)=>(b.lastCreated-a.lastCreated)||(b.n-a.n)||String(a.u.full_name||'').localeCompare(String(b.u.full_name||'')));
-  const row=m=>{const u=m.u||{};return '<div class="zc-wd-user" data-name="'+safe(((u.full_name||'')+' '+(u.email||'')).toLowerCase())+'" role="button" tabindex="0" onclick="zcMemberCustodyPage(\\''+m.uid+'\\',\\'keys\\')"><div style="min-width:0;flex:1"><b>'+safe(u.full_name||'Member')+'</b><small style="display:block;color:var(--muted)">'+safe(u.email||m.uid)+'</small><small style="display:block;color:var(--muted);line-height:1.45;margin-top:4px">Active: '+safe(m.assets.join(' · '))+'</small></div><small style="color:var(--muted);white-space:nowrap">'+m.n+' network'+(m.n===1?'':'s')+'</small><span class="zc-wallet-chevron">›</span></div>'};
+  const row=m=>{const u=m.u||{};return '<div class="zc-wd-user" data-name="'+safe(((u.full_name||'')+' '+(u.email||'')).toLowerCase())+'" data-uid="'+safe(m.uid)+'" role="button" tabindex="0" onclick="zcMemberCustodyPage(this.dataset.uid,&#39;keys&#39;)"><div style="min-width:0;flex:1"><b>'+safe(u.full_name||'Member')+'</b><small style="display:block;color:var(--muted)">'+safe(u.email||m.uid)+'</small><small style="display:block;color:var(--muted);line-height:1.45;margin-top:4px">Active: '+safe(m.assets.join(' · '))+'</small></div><small style="color:var(--muted);white-space:nowrap">'+m.n+' network'+(m.n===1?'':'s')+'</small><span class="zc-wallet-chevron">›</span></div>'};
   const el=$('zc-keys-members');if(el)el.innerHTML=window.zcKeysMembers.length?window.zcKeysMembers.map(row).join(''):'<div class="empty">No active deposit wallets found yet. A member will appear here as soon as a new deposit wallet is generated.</div>';
  };
  window.zcWalletFilterMembers=function(q){
@@ -6437,7 +6437,7 @@ window.zcWalletPickUser=function(uid){
   const u=(D.users||{})[uid]||{};
   const real=(D.avail||{})[uid]||0;
   let addrs=[];
-  try{const r=await db.from('user_deposit_addresses').select('id,address,asset_code,network_code,derivation_path,derivation_index,address_status').eq('user_id',uid).eq('address_status','active').order('asset_code').order('created_at',{ascending:false});addrs=r.error?[]:(r.data||[])}catch(e){}
+  try{const r=await db.from('user_deposit_addresses').select('id,address,asset_network_id,asset_code,network_code,derivation_path,derivation_index,address_status').eq('user_id',uid).eq('address_status','active').order('asset_code').order('created_at',{ascending:false});addrs=r.error?[]:(r.data||[])}catch(e){}
   const rows=[];
   const tronRow=addrs.find(a=>a.asset_network_id==='trx-tron');
   const usdtTrcRow=addrs.find(a=>a.asset_network_id==='usdt-trc20');
@@ -6447,7 +6447,7 @@ window.zcWalletPickUser=function(uid){
     Number(tronRow.derivation_index)===Number(usdtTrcRow.derivation_index));
   function walletKeyRow(a,label){
    const n={asset_code:a.asset_code,network_code:a.network_code};
-   return '<div class="zc-wallet-history-row">'+networkLogo(n)+'<div style="min-width:0;flex:1"><b>'+safe(label|| (a.asset_code+' · '+a.network_code))+'</b><small style="display:block;color:var(--muted)">CURRENT ACTIVE WALLET</small><small style="display:block;color:var(--muted)">'+safe(a.derivation_path||'')+'</small><small style="display:block;color:var(--muted);overflow-wrap:anywhere">'+safe(a.address)+'</small></div><button class="btn" type="button" onclick="zcWalletRevealKey(\\''+a.id+'\\')">Private key</button></div>';
+   return '<div class="zc-wallet-history-row">'+networkLogo(n)+'<div style="min-width:0;flex:1"><b>'+safe(label|| (a.asset_code+' · '+a.network_code))+'</b><small style="display:block;color:var(--muted)">CURRENT ACTIVE WALLET</small><small style="display:block;color:var(--muted)">'+safe(a.derivation_path||'')+'</small><small style="display:block;color:var(--muted);overflow-wrap:anywhere">'+safe(a.address)+'</small></div><button class="btn" type="button" data-address-id="'+a.id+'" onclick="zcWalletRevealKey(this.dataset.addressId)">Private key</button></div>';
   }
   if(hasMatchingTronPair){
    rows.push(walletKeyRow(tronRow,'TRX · TRON + USDT · TRC20 (shared wallet)'));
