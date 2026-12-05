@@ -3830,7 +3830,7 @@ async function selectWalletNetwork(id,amountUsd,cryptoAmount,unitPrice){
 
  if(!address){
   c.innerHTML='<div class="card panel"><div class="notice">Creating your personal '+esc(n.asset_code)+' '+esc(n.network_code)+' deposit address securely…</div></div>';
-  const result=await db.functions.invoke('generate-deposit-address',{body:{asset_network_id:id}});
+  const result=await db.functions.invoke('generate-deposit-address',{body:{asset_network_id:id,amount_usd:usd}});
   if(requestId!==window.__zcWalletSelectionRequest)return;
   if(result.error||!result.data?.address){
    c.innerHTML='<div class="page-title"><div><div class="eyebrow">DEPOSIT</div><h1>Could not create address</h1></div></div><div class="notice error">'+esc(result.data?.error||result.error?.message||'Address generation failed. Please retry.')+'</div><button class="btn" style="margin-top:14px" onclick="renderDepositPage()">Back to Deposit</button>';
@@ -3844,16 +3844,8 @@ async function selectWalletNetwork(id,amountUsd,cryptoAmount,unitPrice){
  const qr='https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data='+encodeURIComponent(address);
  const cryptoText=est?(n.asset_code==='USDT'?est.toFixed(2):est.toFixed(8).replace(/0+$/,'').replace(/\.$/,'')):'—';
  const price=Number(unitPrice||q?.price||0);
- let sharedInfo='';
- if(['eth-ethereum','usdt-erc20','usdt-bep20'].includes(id)){
-  sharedInfo='<div class="notice" style="margin-top:12px">Shared EVM wallet: this same address is used for ETH, USDT ERC20 and USDT BEP20. Deposits are still detected separately on the network you select.</div>';
- }else if(['trx-tron','usdt-trc20'].includes(id)){
-  sharedInfo='<div class="notice" style="margin-top:12px">Shared TRON wallet: this same address is used for TRX and USDT TRC20. Deposits are still detected separately on the network you select.</div>';
- }
- const savedInfo=reused
-  ?'<div class="notice" style="margin-top:10px">Your previously assigned wallet has been loaded. No new address was generated.</div>'
-  :'<div class="notice" style="margin-top:10px">This address has been saved to your account and will be reused for future deposits on this network.</div>';
- c.innerHTML='<div class="page-title"><div><div class="eyebrow">DEPOSIT ADDRESS</div><h1>'+esc(n.asset_code)+' on '+esc(n.network_name||n.network_code)+'</h1><p class="muted">Scan the QR code or copy the address below.</p></div></div><section class="card panel"><div class="deposit-qr-layout"><div class="deposit-qr-frame"><img src="'+qr+'" alt="QR code for deposit address" loading="eager"></div><div><div class="eyebrow">USD AMOUNT</div><div class="deposit-amount-preview">$'+fmt(usd)+' USD</div><div class="zc-quote-card"><div class="zc-quote-meta">Estimated cryptocurrency to send</div><div class="zc-quote-main">'+esc(cryptoText)+' '+esc(n.asset_code)+'</div><div class="zc-quote-meta">1 '+esc(n.asset_code)+' ≈ $'+fmt(price)+' USD<br>Market prices can move before transfer, so confirm the displayed amount before sending.</div></div><div class="muted" style="margin-top:12px">'+esc(n.network_name||n.network_code)+' network · '+esc(n.network_code)+'</div><p class="risk" style="margin-top:12px">Only send '+esc(n.asset_code)+' over '+esc(n.network_code)+'. Never use another network.</p>'+sharedInfo+savedInfo+'</div></div><div style="margin-top:22px"><div class="eyebrow" style="margin-bottom:9px">YOUR PERSONAL DEPOSIT ADDRESS</div><div class="deposit-address-box" id="generated-wallet-address">'+esc(address)+'</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn primary" onclick="zcCopyAddress(this)">Copy address</button><button class="btn" onclick="renderDepositPage()">Back to Deposit</button></div></div></section>';
+
+ c.innerHTML='<div class="page-title"><div><div class="eyebrow">DEPOSIT ADDRESS</div><h1>'+esc(n.asset_code)+' on '+esc(n.network_name||n.network_code)+'</h1><p class="muted">Scan the QR code or copy the address below.</p></div></div><section class="card panel"><div class="deposit-qr-layout"><div class="deposit-qr-frame"><img src="'+qr+'" alt="QR code for deposit address" loading="eager"></div><div><div class="eyebrow">USD AMOUNT</div><div class="deposit-amount-preview">$'+fmt(usd)+' USD</div><div class="zc-quote-card"><div class="zc-quote-meta">Estimated cryptocurrency to send</div><div class="zc-quote-main">'+esc(cryptoText)+' '+esc(n.asset_code)+'</div><div class="zc-quote-meta">1 '+esc(n.asset_code)+' ≈ $'+fmt(price)+' USD<br>Market prices can move before transfer, so confirm the displayed amount before sending.</div></div><div class="muted" style="margin-top:12px">'+esc(n.network_name||n.network_code)+' network · '+esc(n.network_code)+'</div><p class="risk" style="margin-top:12px">Only send '+esc(n.asset_code)+' over '+esc(n.network_code)+'. Never use another network.</p>'+'</div></div><div style="margin-top:22px"><div class="eyebrow" style="margin-bottom:9px">YOUR PERSONAL DEPOSIT ADDRESS</div><div class="deposit-address-box" id="generated-wallet-address">'+esc(address)+'</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn primary" onclick="zcCopyAddress(this)">Copy address</button><button class="btn" onclick="renderDepositPage()">Back to Deposit</button></div></div></section>';
 }
 const zcOldShowApp=showApp;showApp=function(){zcOldShowApp();zcInitThemeUI()};
 const zcOldAdmin=renderAdmin;renderAdmin=async function(){await zcOldAdmin();const c=$('app-content');if(!$('zc-minimum-deposit-admin'))c.insertAdjacentHTML('afterbegin','<section class="card panel" id="zc-minimum-deposit-admin"><h3>Deposit settings</h3><p class="muted">Set the minimum USD amount required before a customer can generate a deposit address.</p><div class="zc-setting-row"><div class="field"><label for="zc-minimum-deposit-input">Minimum deposit (USD)</label><input id="zc-minimum-deposit-input" type="number" min="0.00000001" step="any" placeholder="0.01"></div><button class="btn primary" id="zc-save-minimum-deposit" onclick="zcSaveMinimumDeposit()">Save minimum</button></div><div class="muted" id="zc-minimum-deposit-status" style="font-size:12px;margin-top:10px">Loading…</div></section>');try{await zcLoadMinimumDeposit();$('zc-minimum-deposit-input').value=String(zcMinimumDepositUsd);$('zc-minimum-deposit-status').textContent='Current minimum: $'+zcSmartUsd(zcMinimumDepositUsd)+' USD'}catch(e){$('zc-minimum-deposit-status').textContent='Could not load setting: '+e.message}}; 
@@ -3872,13 +3864,7 @@ renderAdmin=async function(){
 (()=>{
  let zcDepositExpiryTimer=null,zcDepositExpiryAt=0;
  function zcStopDepositTimer(){if(zcDepositExpiryTimer){clearInterval(zcDepositExpiryTimer);zcDepositExpiryTimer=null}zcDepositExpiryAt=0;document.getElementById('zc-deposit-expiry')?.remove()}
- function zcStartDepositTimer(){
-  zcStopDepositTimer();
-  const address=$('generated-wallet-address');if(!address)return;
-  const wrap=document.createElement('div');wrap.id='zc-deposit-expiry';wrap.className='zc-expiry-note';
-  wrap.innerHTML='<div><b>Your deposit address remains assigned</b><small>This wallet address does not expire. You can reuse it for future deposits, but always select the correct asset and blockchain network.</small></div>';
-  address.parentElement.insertBefore(wrap,address.nextSibling);
- }
+ function zcStartDepositTimer(){zcStopDepositTimer()}
  const oldSelectWalletNetwork=selectWalletNetwork;
  selectWalletNetwork=async function(id){zcStopDepositTimer();await oldSelectWalletNetwork(id);if($('generated-wallet-address'))zcStartDepositTimer()};
  const oldRenderDepositPage=renderDepositPage;
