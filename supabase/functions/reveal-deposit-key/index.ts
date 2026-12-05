@@ -60,10 +60,13 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const depositId = String(body.deposit_address_id ?? "");
     if (!/^[0-9a-f-]{36}$/i.test(depositId)) return response({ error: "Invalid deposit address id" }, 400);
-    const rowRes = await fetch(`${SUPABASE_URL}/rest/v1/user_deposit_addresses?id=eq.${depositId}&select=id,user_id,address,asset_code,network_code,derivation_path&limit=1`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } });
+    const rowRes = await fetch(`${SUPABASE_URL}/rest/v1/user_deposit_addresses?id=eq.${depositId}&select=id,user_id,address,asset_code,network_code,derivation_path,address_status&limit=1`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } });
     const rows = rowRes.ok ? await rowRes.json() : [];
     if (!rows.length) return response({ error: "Deposit address not found" }, 404);
     const row = rows[0];
+    if (row.address_status !== "active") {
+      return response({ error: "This is an archived legacy wallet. Only the current active wallet can be revealed for normal use." }, 409);
+    }
     const path = String(row.derivation_path ?? "");
     if (!path.startsWith("m/")) return response({ error: "This deposit wallet has no derivation path recorded" }, 400);
     const kind = kindOf(row.asset_code, row.network_code);
