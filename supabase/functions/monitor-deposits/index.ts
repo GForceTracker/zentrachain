@@ -871,7 +871,7 @@ Deno.serve(async (req: Request) => {
     // deposit address, rather than waiting for the rotating six-address batch.
     let scanAddresses = addresses;
     const trxAddressRes = await rest(
-      "user_deposit_addresses?asset_network_id=eq.trx-tron&address_status=eq.active&select=id,user_id,asset_network_id,asset_code,network_code,address&order=created_at.asc&limit=1000",
+      "user_deposit_addresses?asset_network_id=eq.trx-tron&address_status=in.(active,legacy)&select=id,user_id,asset_network_id,asset_code,network_code,address&order=created_at.asc&limit=1000",
       { method: "GET" },
     );
     if (trxAddressRes.ok) {
