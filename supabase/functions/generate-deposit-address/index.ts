@@ -113,13 +113,13 @@ Deno.serve(async (req: Request) => {
     if (!MNEMONIC) return response({error:"Wallet master seed is missing. Add the WALLET_MNEMONIC secret in Supabase Edge Function secrets."},503);
     if (!validateMnemonic(MNEMONIC,wordlist)) return response({error:"WALLET_MNEMONIC is present but is not a valid English BIP-39 recovery phrase. Check the word spelling and word order in Supabase secrets."},503);
 
-    const headers={apikey:SERVICE_KEY,Authorization:\`Bearer \${SERVICE_KEY}\`,"Content-Type":"application/json"};
+    const headers={apikey:SERVICE_KEY,Authorization:`Bearer ${SERVICE_KEY}`,"Content-Type":"application/json"};
 
     // TRX and USDT-TRC20 are the same TRON account for each user. Reserve the
     // user's one global TRON allocation, derive it from the master mnemonic,
     // and materialize both asset records transactionally in Postgres.
     if (config.kind === "tron") {
-      const reserveRes = await fetch(\`\${SUPABASE_URL}/rest/v1/rpc/reserve_tron_wallet_for_user\`, {
+      const reserveRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/reserve_tron_wallet_for_user`, {
         method: "POST", headers, body: JSON.stringify({ p_user_id: user.id }),
       });
       if (!reserveRes.ok) throw new Error("Could not reserve the user's shared TRON wallet");
@@ -128,7 +128,7 @@ Deno.serve(async (req: Request) => {
       const allocation = allocations[0];
       const index = Number(allocation.derivation_index);
       const path = String(allocation.derivation_path || "");
-      if (!Number.isSafeInteger(index) || index < 0 || path !== \`m/44'/195'/0'/0/\${index}\`) {
+      if (!Number.isSafeInteger(index) || index < 0 || path !== `m/44'/195'/0'/0/${index}`) {
         throw new Error("Shared TRON wallet derivation metadata is invalid");
       }
 
@@ -140,7 +140,7 @@ Deno.serve(async (req: Request) => {
         throw new Error("Stored TRON wallet does not match the configured master seed; manual recovery is required");
       }
       if (!address) {
-        const completeRes = await fetch(\`\${SUPABASE_URL}/rest/v1/rpc/complete_tron_wallet_for_user\`, {
+        const completeRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/complete_tron_wallet_for_user`, {
           method: "POST",
           headers,
           body: JSON.stringify({ p_user_id: user.id, p_derivation_index: index, p_address: derivedAddress }),
@@ -149,7 +149,7 @@ Deno.serve(async (req: Request) => {
         address = derivedAddress;
       }
 
-      const materializeRes = await fetch(\`\${SUPABASE_URL}/rest/v1/rpc/materialize_tron_wallet_for_user\`, {
+      const materializeRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/materialize_tron_wallet_for_user`, {
         method: "POST", headers, body: JSON.stringify({ p_user_id: user.id }),
       });
       if (!materializeRes.ok) throw new Error("Could not activate the shared TRON wallet records");
