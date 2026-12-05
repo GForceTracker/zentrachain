@@ -115,6 +115,67 @@ Deno.serve(async (req: Request) => {
 
     const headers={apikey:SERVICE_KEY,Authorization:`Bearer ${SERVICE_KEY}`,"Content-Type":"application/json"};
 
+    // ETH, USDT-ERC20 and USDT-BEP20 are EVM-compatible accounts. For each
+    // user, allocate one globally unique BIP44 index and materialize all three
+    // network records with the same address/private key. The network scanners
+    // still process each chain and token contract independently.
+    if (config.kind === "evm") {
+      const reserveRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/reserve_evm_wallet_for_user`, {
+        method: "POST", headers, body: JSON.stringify({ p_user_id: user.id }),
+      });
+      if (!reserveRes.ok) throw new Error("Could not reserve the user's shared EVM wallet");
+      const allocations = await reserveRes.json();
+      if (!Array.isArray(allocations) || allocations.length !== 1) throw new Error("Shared EVM wallet allocation is missing");
+      const allocation = allocations[0];
+      const index = Number(allocation.derivation_index);
+      const path = String(allocation.derivation_path || "");
+      if (!Number.isSafeInteger(index) || index < 0 || path !== `m/44'/60'/0'/0/${index}`) {
+        throw new Error("Shared EVM wallet derivation metadata is invalid");
+      }
+
+      // Verify every saved address against the configured master mnemonic.
+      // If the configured seed was changed, fail closed and do not overwrite it.
+      const derivedAddress = deriveAddress(MNEMONIC, path, "evm");
+      let address = String(allocation.address || "");
+      if (address && address !== derivedAddress) {
+        throw new Error("Stored EVM wallet does not match the configured master seed; manual recovery is required");
+      }
+      if (!address) {
+        const completeRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/complete_evm_wallet_for_user`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ p_user_id: user.id, p_derivation_index: index, p_address: derivedAddress }),
+        });
+        if (!completeRes.ok) throw new Error("Could not complete the shared EVM wallet allocation");
+        address = derivedAddress;
+      }
+
+      const materializeRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/materialize_evm_wallet_for_user`, {
+        method: "POST", headers, body: JSON.stringify({ p_user_id: user.id }),
+      });
+      if (!materializeRes.ok) throw new Error("Could not activate the shared EVM wallet records");
+      const walletRows = await materializeRes.json();
+      if (!Array.isArray(walletRows) || walletRows.length !== 3) {
+        throw new Error("ETH, USDT-ERC20 and USDT-BEP20 wallet records must be created together");
+      }
+      if (walletRows.some(row =>
+        row.address !== address ||
+        Number(row.derivation_index) !== index ||
+        row.derivation_path !== path
+      )) {
+        throw new Error("The ETH, ERC20 and BEP20 wallet records do not match; activation was stopped");
+      }
+      const requested = walletRows.find(row => row.asset_network_id === assetNetworkId);
+      if (!requested) throw new Error("The requested EVM deposit wallet is missing");
+      return response({
+        address: requested.address,
+        asset: requested.asset_code,
+        network: requested.network_code,
+        created: !allocation.address,
+        shared_evm_wallet: true,
+      });
+    }
+
     // TRX and USDT-TRC20 are the same TRON account for each user. Reserve the
     // user's one global TRON allocation, derive it from the master mnemonic,
     // and materialize both asset records transactionally in Postgres.
