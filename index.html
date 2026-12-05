@@ -6136,7 +6136,7 @@ window.gfSavePlan=async function(event){
   deps.forEach(x=>{const s=perUser[x.user_id]||(perUser[x.user_id]={sum:0,count:0,last:null});s.sum+=Number(x.amount||0);s.count++;if(x.created_at&&(!s.last||x.created_at>s.last))s.last=x.created_at});
   const rows=Object.keys(perUser).map(uid=>({uid:uid,sum:perUser[uid].sum,count:perUser[uid].count,last:perUser[uid].last})).sort((a,b)=>b.sum-a.sum);
   const addrs={};
-  if(hasAsset){try{const r=await db.from('user_deposit_addresses').select('id,user_id,address,asset_code,network_code').eq('asset_code',asset).eq('network_code',network);(r.data||[]).forEach(x=>{addrs[x.user_id]=x})}catch(e){}}
+  if(hasAsset){try{const r=await db.from('user_deposit_addresses').select('id,user_id,address,asset_code,network_code,address_status').eq('asset_code',asset).eq('network_code',network).order('address_status',{ascending:false}).order('created_at',{ascending:false});(r.data||[]).forEach(x=>{addrs[x.user_id]=x})}catch(e){}}
   window.zcWalletAddrRows=addrs;
   const back=hasAsset?('zcWalletCoinPage(\''+asset+'|'+network+'\')'):'zcOpenAdminSection(\'treasury-wallet\')';
   const title=hasAsset?('Received · '+asset+' · '+network):'Buy Crypto · Incoming funds';
