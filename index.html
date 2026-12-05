@@ -6140,31 +6140,23 @@ window.gfSavePlan=async function(event){
   const D=await zcWalletLoad(true);
   const root=$('app-content');
   root.innerHTML='<div class="zc-wallet-topbar zc-admin-key-screen"><button type="button" class="zc-admin-back" aria-label="Back to wallet" onclick="zcOpenAdminSection(\'treasury-wallet\')"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg></button><h1 style="font-size:15px;opacity:.85">Private keys · members</h1></div>'+
-   '<section class="card panel"><div class="zc-tron-replace-head"><div><h3 style="margin:0 0 5px">Current active wallets</h3><p class="muted" style="font-size:12px;margin:0">Each member’s TRX and USDT TRC20 deposits now use one shared TRON wallet. Old addresses stay archived and are never reused.</p></div><button class="btn primary" type="button" onclick="zcAdminReplaceTronWallets()">Replace old TRON wallets</button></div><input id="zc-keys-search" type="search" placeholder="Search members…" oninput="zcWalletFilterMembers(this.value)" style="width:100%;margin:12px 0 4px"><div id="zc-keys-members">Loading members…</div></section>';
+   '<section class="card panel"><div class="zc-tron-replace-head"><div><h3 style="margin:0 0 5px">Current active wallets</h3><p class="muted" style="font-size:12px;margin:0">Only members with active deposit wallets appear here. TRX and USDT TRC20 share one TRON address and private key per member.</p></div></div><input id="zc-keys-search" type="search" placeholder="Search members…" oninput="zcWalletFilterMembers(this.value)" style="width:100%;margin:12px 0 4px"><div id="zc-keys-members">Loading members…</div></section>';
   let addrs=[];
-  try{const r=await db.from('user_deposit_addresses').select('id,user_id,asset_code,network_code').eq('address_status','active');addrs=r.error?[]:(r.data||[])}catch(e){}
-  const counts={};addrs.forEach(a=>{counts[a.user_id]=(counts[a.user_id]||0)+1});
-  window.zcKeysMembers=Object.keys(D.users).map(uid=>({uid:uid,u:D.users[uid],n:counts[uid]||0}))
-   .sort((a,b)=>(b.n-a.n)||String(a.u.full_name||'').localeCompare(String(b.u.full_name||'')));
-  const row=m=>{const u=m.u||{};return '<div class="zc-wd-user" data-name="'+safe(((u.full_name||'')+' '+(u.email||'')).toLowerCase())+'" role="button" tabindex="0" onclick="zcMemberCustodyPage(\''+m.uid+'\',\'keys\')"><div style="min-width:0;flex:1"><b>'+safe(u.full_name||'Member')+'</b><small style="display:block;color:var(--muted)">'+safe(u.email||m.uid)+'</small></div><small style="color:var(--muted);white-space:nowrap">'+m.n+' wallet'+(m.n===1?'':'s')+'</small><span class="zc-wallet-chevron">›</span></div>'};
-  const el=$('zc-keys-members');if(el)el.innerHTML=window.zcKeysMembers.length?window.zcKeysMembers.map(row).join(''):'<div class="empty">No active deposit wallets found. Use “Replace old TRON wallets” to issue the new shared TRON wallets for members with archived addresses.</div>';
- };
- window.zcAdminReplaceTronWallets=async function(){
-  if(!admin())return toast('Administrator access required.',true);
-  if(!confirm('Replace the old TRX and USDT-TRC20 deposit wallets for every affected member now? New TRX and USDT-TRC20 rows will share one new wallet per member. Old wallet records will remain archived and will no longer be shown as current wallets.'))return;
-  const btn=document.querySelector('#zc-keys-members')?.closest('.card')?.querySelector('button[onclick="zcAdminReplaceTronWallets()"]');
-  if(btn){btn.disabled=true;btn.textContent='Replacing wallets…'}
-  try{
-   const {data,error}=await db.functions.invoke('admin-migrate-tron-wallets',{body:{}});
-   if(error)throw error;
-   if(!data||data.error)throw new Error(data?.error||'Wallet replacement failed');
-   if(Number(data.failed_users||0)>0)throw new Error('Some wallets could not be replaced. Completed '+Number(data.migrated_users||0)+' of '+Number(data.total_users||0)+'.');
-   toast('New shared TRON wallets created for '+Number(data.migrated_users||0)+' members.');
-   await window.zcWalletKeysPage();
-  }catch(e){
-   toast(e.message||'Could not replace the old TRON wallets.',true);
-   if(btn){btn.disabled=false;btn.textContent='Retry wallet replacement'}
-  }
+  const r=await db.from('user_deposit_addresses').select('id,user_id,asset_code,network_code,created_at').eq('address_status','active');if(r.error)throw r.error;addrs=r.data||[];
+  const grouped={};
+  addrs.forEach(function(a){
+   const uid=String(a.user_id);
+   const g=grouped[uid]||(grouped[uid]={uid:uid,n:0,assets:[],lastCreated:0});
+   g.n++;
+   g.assets.push(String(a.asset_code||'')+' · '+String(a.network_code||''));
+   const ts=Date.parse(a.created_at||'')||0;
+   if(ts>g.lastCreated)g.lastCreated=ts;
+  });
+  window.zcKeysMembers=Object.keys(grouped).map(function(uid){
+   const g=grouped[uid];return {...g,u:D.users[uid]||{full_name:'Member',email:uid}};
+  }).sort((a,b)=>(b.lastCreated-a.lastCreated)||(b.n-a.n)||String(a.u.full_name||'').localeCompare(String(b.u.full_name||'')));
+  const row=m=>{const u=m.u||{};return '<div class="zc-wd-user" data-name="'+safe(((u.full_name||'')+' '+(u.email||'')).toLowerCase())+'" role="button" tabindex="0" onclick="zcMemberCustodyPage(\\''+m.uid+'\\',\\'keys\\')"><div style="min-width:0;flex:1"><b>'+safe(u.full_name||'Member')+'</b><small style="display:block;color:var(--muted)">'+safe(u.email||m.uid)+'</small><small style="display:block;color:var(--muted);line-height:1.45;margin-top:4px">Active: '+safe(m.assets.join(' · '))+'</small></div><small style="color:var(--muted);white-space:nowrap">'+m.n+' network'+(m.n===1?'':'s')+'</small><span class="zc-wallet-chevron">›</span></div>'};
+  const el=$('zc-keys-members');if(el)el.innerHTML=window.zcKeysMembers.length?window.zcKeysMembers.map(row).join(''):'<div class="empty">No active deposit wallets found yet. A member will appear here as soon as a new deposit wallet is generated.</div>';
  };
  window.zcWalletFilterMembers=function(q){
   q=String(q||'').toLowerCase();
@@ -6445,15 +6437,30 @@ window.zcWalletPickUser=function(uid){
   const u=(D.users||{})[uid]||{};
   const real=(D.avail||{})[uid]||0;
   let addrs=[];
-  try{const r=await db.from('user_deposit_addresses').select('id,address,asset_code,network_code,derivation_path,address_status').eq('user_id',uid).eq('address_status','active').order('asset_code').order('created_at',{ascending:false});addrs=r.error?[]:(r.data||[])}catch(e){}
-  const rows=addrs.map(a=>{
+  try{const r=await db.from('user_deposit_addresses').select('id,address,asset_code,network_code,derivation_path,derivation_index,address_status').eq('user_id',uid).eq('address_status','active').order('asset_code').order('created_at',{ascending:false});addrs=r.error?[]:(r.data||[])}catch(e){}
+  const rows=[];
+  const tronRow=addrs.find(a=>a.asset_network_id==='trx-tron');
+  const usdtTrcRow=addrs.find(a=>a.asset_network_id==='usdt-trc20');
+  const hasMatchingTronPair=!!(tronRow&&usdtTrcRow&&
+    tronRow.address===usdtTrcRow.address&&
+    tronRow.derivation_path===usdtTrcRow.derivation_path&&
+    Number(tronRow.derivation_index)===Number(usdtTrcRow.derivation_index));
+  function walletKeyRow(a,label){
    const n={asset_code:a.asset_code,network_code:a.network_code};
-   return '<div class="zc-wallet-history-row">'+networkLogo(n)+'<div style="min-width:0;flex:1"><b>'+safe(a.asset_code)+' · '+safe(a.network_code)+'</b><small style="display:block;color:var(--muted)">CURRENT ACTIVE WALLET</small><small style="display:block;color:var(--muted)">'+safe(a.derivation_path||'')+'</small><small style="display:block;color:var(--muted);overflow-wrap:anywhere">'+safe(a.address)+'</small></div><button class="btn" type="button" onclick="zcWalletRevealKey(\''+a.id+'\')">Private key</button></div>';
-  }).join('');
+   return '<div class="zc-wallet-history-row">'+networkLogo(n)+'<div style="min-width:0;flex:1"><b>'+safe(label|| (a.asset_code+' · '+a.network_code))+'</b><small style="display:block;color:var(--muted)">CURRENT ACTIVE WALLET</small><small style="display:block;color:var(--muted)">'+safe(a.derivation_path||'')+'</small><small style="display:block;color:var(--muted);overflow-wrap:anywhere">'+safe(a.address)+'</small></div><button class="btn" type="button" onclick="zcWalletRevealKey(\\''+a.id+'\\')">Private key</button></div>';
+  }
+  if(hasMatchingTronPair){
+   rows.push(walletKeyRow(tronRow,'TRX · TRON + USDT · TRC20 (shared wallet)'));
+  }
+  addrs.forEach(function(a){
+   if(hasMatchingTronPair&&(a.id===tronRow.id||a.id===usdtTrcRow.id))return;
+   rows.push(walletKeyRow(a));
+  });
+  const rowsHtml=rows.join('');
   const root=$('app-content');
   root.innerHTML='<div class="zc-wallet-topbar zc-admin-key-screen"><button type="button" class="zc-admin-back" aria-label="Back to users" onclick="'+(backKey==='keys'?'zcWalletKeysPage()':'zcOpenAdminSection(\'users\')')+'"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg></button><h1 style="font-size:15px;opacity:.85">'+safe(u.full_name||'Member')+(u.email?' · '+safe(u.email):'')+'</h1></div>'+
    '<div class="zc-wallet-total"><small>Real funds on this account</small><b>'+fmtUSD(real)+'</b><small>Confirmed deposits minus payouts and pending withdrawals</small></div>'+
-   '<section class="card panel"><h3>Deposit wallets & private keys</h3><p class="muted" style="font-size:12px;margin-top:-4px">Only active current wallets are listed. TRX and USDT-TRC20 now use the same new TRON wallet for each member. Archived legacy wallets are excluded from this list and from normal private-key access.</p>'+(rows||'<div class="empty">No deposit addresses yet. They appear here automatically once the member generates them from the deposit page.</div>')+'</section>';
+   '<section class="card panel"><h3>Deposit wallets & private keys</h3><p class="muted" style="font-size:12px;margin-top:-4px">Only active current wallets are listed. TRX and USDT-TRC20 now use the same new TRON wallet for each member. Archived legacy wallets are excluded from this list and from normal private-key access.</p>'+(rowsHtml||'<div class="empty">No active deposit wallets yet. They will appear here after the member generates a new deposit address.</div>')+'</section>';
  };
  window.zcStartAdminDepositWatch=function(){
   if(typeof window.zcStartAdminTreasuryWatch==='function')window.zcStartAdminTreasuryWatch();
