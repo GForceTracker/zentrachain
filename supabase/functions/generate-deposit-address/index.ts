@@ -102,7 +102,7 @@ Deno.serve(async (req: Request) => {
     const settingRes=await fetch(`${SUPABASE_URL}/rest/v1/site_settings?setting_key=eq.minimum_deposit_usd&select=numeric_value&limit=1`,{headers:{apikey:SERVICE_KEY,Authorization:`Bearer ${SERVICE_KEY}`}});
     if (!settingRes.ok) return response({error:"Minimum deposit setting is unavailable. Please try again later."},503);
     const settingRows=await settingRes.json();
-    const minimumUsd=Number(settingRows?.[0]?.numeric_value ?? 0.01);
+    const minimumUsd=Number(settingRows?.[0]?.numeric_value ?? 10);
     if (!Number.isFinite(minimumUsd) || amountUsd < minimumUsd) return response({error:`Minimum deposit is ${minimumUsd.toFixed(2)} USD`},400);
     const assetNetworkId=String(body.asset_network_id ?? "");
     const config=ASSETS[assetNetworkId];
@@ -113,7 +113,68 @@ Deno.serve(async (req: Request) => {
     if (!MNEMONIC) return response({error:"Wallet master seed is missing. Add the WALLET_MNEMONIC secret in Supabase Edge Function secrets."},503);
     if (!validateMnemonic(MNEMONIC,wordlist)) return response({error:"WALLET_MNEMONIC is present but is not a valid English BIP-39 recovery phrase. Check the word spelling and word order in Supabase secrets."},503);
 
-    const headers={apikey:SERVICE_KEY,Authorization:`Bearer ${SERVICE_KEY}`,"Content-Type":"application/json"};
+    const headers={apikey:SERVICE_KEY,Authorization:\`Bearer \${SERVICE_KEY}\`,"Content-Type":"application/json"};
+
+    // TRX and USDT-TRC20 are the same TRON account for each user. Reserve the
+    // user's one global TRON allocation, derive it from the master mnemonic,
+    // and materialize both asset records transactionally in Postgres.
+    if (config.kind === "tron") {
+      const reserveRes = await fetch(\`\${SUPABASE_URL}/rest/v1/rpc/reserve_tron_wallet_for_user\`, {
+        method: "POST", headers, body: JSON.stringify({ p_user_id: user.id }),
+      });
+      if (!reserveRes.ok) throw new Error("Could not reserve the user's shared TRON wallet");
+      const allocations = await reserveRes.json();
+      if (!Array.isArray(allocations) || allocations.length !== 1) throw new Error("Shared TRON wallet allocation is missing");
+      const allocation = allocations[0];
+      const index = Number(allocation.derivation_index);
+      const path = String(allocation.derivation_path || "");
+      if (!Number.isSafeInteger(index) || index < 0 || path !== \`m/44'/195'/0'/0/\${index}\`) {
+        throw new Error("Shared TRON wallet derivation metadata is invalid");
+      }
+
+      // Always verify the stored address against the configured master seed.
+      // Fail closed if the mnemonic changed; never silently replace a wallet.
+      const derivedAddress = deriveAddress(MNEMONIC, path, "tron");
+      let address = String(allocation.address || "");
+      if (address && address !== derivedAddress) {
+        throw new Error("Stored TRON wallet does not match the configured master seed; manual recovery is required");
+      }
+      if (!address) {
+        const completeRes = await fetch(\`\${SUPABASE_URL}/rest/v1/rpc/complete_tron_wallet_for_user\`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ p_user_id: user.id, p_derivation_index: index, p_address: derivedAddress }),
+        });
+        if (!completeRes.ok) throw new Error("Could not complete the shared TRON wallet allocation");
+        address = derivedAddress;
+      }
+
+      const materializeRes = await fetch(\`\${SUPABASE_URL}/rest/v1/rpc/materialize_tron_wallet_for_user\`, {
+        method: "POST", headers, body: JSON.stringify({ p_user_id: user.id }),
+      });
+      if (!materializeRes.ok) throw new Error("Could not activate the shared TRON wallet records");
+      const walletRows = await materializeRes.json();
+      if (!Array.isArray(walletRows) || walletRows.length !== 2) {
+        throw new Error("Both TRX and USDT-TRC20 wallet records must be created together");
+      }
+      if (walletRows.some(row =>
+        row.address !== address ||
+        Number(row.derivation_index) !== index ||
+        row.derivation_path !== path
+      )) {
+        throw new Error("The TRX and USDT-TRC20 wallet records do not match; activation was stopped");
+      }
+      const requested = walletRows.find(row => row.asset_network_id === assetNetworkId);
+      if (!requested) throw new Error("The requested TRON deposit wallet is missing");
+      return response({
+        address: requested.address,
+        asset: requested.asset_code,
+        network: requested.network_code,
+        created: !allocation.address,
+        shared_tron_wallet: true,
+      });
+    }
+
     const existingRes=await fetch(`${SUPABASE_URL}/rest/v1/user_deposit_addresses?user_id=eq.${user.id}&asset_network_id=eq.${assetNetworkId}&select=id,address,derivation_path,asset_code,network_code&limit=1`,{headers});
     if (!existingRes.ok) throw new Error("Could not check existing wallet address");
     const existing=await existingRes.json();
