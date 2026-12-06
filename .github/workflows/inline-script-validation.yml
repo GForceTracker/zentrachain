@@ -24,7 +24,7 @@ jobs:
         with:
           deno-version: lts
       - name: Test canonical TRON address derivation and legacy mismatch detector
-        run: deno test supabase/functions/tests/tron-address-test.ts
+        run: deno test --allow-env supabase/functions/tests/tron-address-test.ts
       - name: Extract and syntax-check every inline script
         run: |
           node <<'NODE'
