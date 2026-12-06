@@ -20,6 +20,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: lts
+      - name: Test canonical TRON address derivation and legacy mismatch detector
+        run: deno test --allow-env supabase/functions/tests/tron-address-test.ts
+      - name: Type-check wallet Edge Functions
+        run: >-
+          deno check
+          supabase/functions/generate-deposit-address/index.ts
+          supabase/functions/reveal-deposit-key/index.ts
+          supabase/functions/admin-migrate-tron-wallets/index.ts
       - name: Extract and syntax-check every inline script
         run: |
           node <<'NODE'

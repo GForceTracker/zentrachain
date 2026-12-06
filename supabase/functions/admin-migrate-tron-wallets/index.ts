@@ -1,47 +1,16 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { HDNodeWallet, keccak256 } from "npm:ethers@6.13.5";
+import { HDNodeWallet } from "npm:ethers@6.13.5";
+import { legacyBuggyTronAddressFromPublicKey, tronAddressFromPublicKey } from "../_shared/tron-address.ts";
 import { validateMnemonic } from "npm:@scure/bip39@1.5.4";
 import { wordlist } from "npm:@scure/bip39@1.5.4/wordlists/english";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const MNEMONIC = (Deno.env.get("WALLET_MNEMONIC") ?? "").trim().split(/\\s+/).filter(Boolean).join(" ");
+const MNEMONIC = (Deno.env.get("WALLET_MNEMONIC") ?? "").trim().split(/\s+/).filter(Boolean).join(" ");
 
-function bytesToHex(bytes: Uint8Array) {
-  return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
-}
-function concat(...parts: Uint8Array[]) {
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let offset = 0;
-  for (const part of parts) { out.set(part, offset); offset += part.length; }
-  return out;
-}
-const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-function base58(bytes: Uint8Array) {
-  let n = BigInt("0x" + bytesToHex(bytes));
-  let out = "";
-  while (n > 0n) { const remainder = Number(n % 58n); out = ALPHABET[remainder] + out; n /= 58n; }
-  for (const byte of bytes) { if (byte === 0) out = "1" + out; else break; }
-  return out;
-}
-function base58Check(payload: Uint8Array) {
-  const first = new Uint8Array(BufferlessSha256(payload));
-  const checksum = new Uint8Array(BufferlessSha256(first)).slice(0, 4);
-  return base58(concat(payload, checksum));
-}
-// TRON address derivation uses the same secp256k1 public key and Keccak-256
-// account payload as the standard TRON BIP44 path.
-import { sha256 } from "npm:@noble/hashes@1.5.0/sha256";
-function BufferlessSha256(data: Uint8Array) { return sha256(data); }
 function deriveTronAddress(path: string) {
   const wallet = HDNodeWallet.fromPhrase(MNEMONIC, undefined, path);
-  const publicKey = wallet.signingKey.publicKey.slice(2);
-  const digest = keccak256("0x" + publicKey);
-  const payload = concat(
-    new Uint8Array([0x41]),
-    new Uint8Array(digest.slice(-40).match(/../g)!.map(x => parseInt(x, 16))),
-  );
-  return base58Check(payload);
+  return tronAddressFromPublicKey(wallet.signingKey.publicKey);
 }
 function response(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -114,15 +83,33 @@ Deno.serve(async (req: Request) => {
         const reserved = await rpc("reserve_tron_wallet_for_user", { p_user_id: userId });
         if (!Array.isArray(reserved) || reserved.length !== 1) throw new Error("Wallet allocation reservation returned an unexpected result.");
         const allocation = reserved[0];
-        const index = Number(allocation.derivation_index);
-        const path = String(allocation.derivation_path || "");
+        let index = Number(allocation.derivation_index);
+        let path = String(allocation.derivation_path || "");
         if (!Number.isSafeInteger(index) || index < 7 || path !== `m/44'/195'/0'/0/${index}`) {
           throw new Error("The new wallet derivation path failed validation.");
         }
-        const derivedAddress = deriveTronAddress(path);
+        let derivedAddress = deriveTronAddress(path);
         let storedAddress = String(allocation.address || "");
         if (storedAddress && storedAddress !== derivedAddress) {
-          throw new Error("The saved allocation does not match the configured wallet seed.");
+          const publicKey = HDNodeWallet.fromPhrase(MNEMONIC, undefined, path).signingKey.publicKey;
+          const legacyBugAddress = legacyBuggyTronAddressFromPublicKey(publicKey);
+          if (storedAddress !== legacyBugAddress) {
+            throw new Error("The saved allocation does not match the configured wallet seed.");
+          }
+          const rotated = await rpc("rotate_tron_wallet_allocation_for_user", {
+            p_user_id: userId,
+            p_expected_address: storedAddress,
+          });
+          if (!Array.isArray(rotated) || rotated.length !== 1) {
+            throw new Error("The legacy TRON allocation could not be safely rotated.");
+          }
+          index = Number(rotated[0].derivation_index);
+          path = String(rotated[0].derivation_path || "");
+          storedAddress = String(rotated[0].address || "");
+          if (!Number.isSafeInteger(index) || index < 7 || path !== `m/44'/195'/0'/0/${index}` || storedAddress) {
+            throw new Error("The rotated TRON derivation path failed validation.");
+          }
+          derivedAddress = deriveTronAddress(path);
         }
         if (!storedAddress) {
           await rpc("complete_tron_wallet_for_user", {
