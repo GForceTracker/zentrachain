@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { HDNodeWallet, keccak256 } from "npm:ethers@6.13.5";
+import { HDNodeWallet } from "npm:ethers@6.13.5";
+import { tronAddressFromPublicKey } from "../_shared/tron-address.ts";
 import { mnemonicToSeedSync, validateMnemonic } from "npm:@scure/bip39@1.5.4";
 import { wordlist } from "npm:@scure/bip39@1.5.4/wordlists/english";
 import { HDKey } from "npm:@scure/bip32@1.4.0";
@@ -65,10 +66,7 @@ function deriveAddress(mnemonic: string, path: string, kind: string) {
   if (kind === "evm" || kind === "tron") {
     const w = HDNodeWallet.fromPhrase(mnemonic, undefined, path);
     if (kind === "evm") return w.address;
-    const pub = w.signingKey.publicKey.slice(2);
-    const digest = keccak256("0x" + pub);
-    const payload = concat(new Uint8Array([0x41]), new Uint8Array(digest.slice(-40).match(/../g)!.map(x=>parseInt(x,16))));
-    return base58Check(payload);
+    return tronAddressFromPublicKey(w.signingKey.publicKey);
   }
   const seed = mnemonicToSeedSync(mnemonic);
   if (kind === "sol") {
