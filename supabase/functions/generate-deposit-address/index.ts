@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { HDNodeWallet } from "npm:ethers@6.13.5";
-import { tronAddressFromPublicKey } from "../_shared/tron-address.ts";
+import { legacyBuggyTronAddressFromPublicKey, tronAddressFromPublicKey } from "../_shared/tron-address.ts";
 import { mnemonicToSeedSync, validateMnemonic } from "npm:@scure/bip39@1.5.4";
 import { wordlist } from "npm:@scure/bip39@1.5.4/wordlists/english";
 import { HDKey } from "npm:@scure/bip32@1.4.0";
@@ -185,18 +185,42 @@ Deno.serve(async (req: Request) => {
       const allocations = await reserveRes.json();
       if (!Array.isArray(allocations) || allocations.length !== 1) throw new Error("Shared TRON wallet allocation is missing");
       const allocation = allocations[0];
-      const index = Number(allocation.derivation_index);
-      const path = String(allocation.derivation_path || "");
+      let index = Number(allocation.derivation_index);
+      let path = String(allocation.derivation_path || "");
       if (!Number.isSafeInteger(index) || index < 0 || path !== `m/44'/195'/0'/0/${index}`) {
         throw new Error("Shared TRON wallet derivation metadata is invalid");
       }
 
-      // Always verify the stored address against the configured master seed.
-      // Fail closed if the mnemonic changed; never silently replace a wallet.
-      const derivedAddress = deriveAddress(MNEMONIC, path, "tron");
+      // Derive the canonical TRON address from X || Y (without the 04 byte).
+      // Rotate only when the saved address exactly matches the known historical
+      // 65-byte hashing bug. Any other mismatch may mean the master seed changed.
+      let derivedAddress = deriveAddress(MNEMONIC, path, "tron");
       let address = String(allocation.address || "");
+      let rotated = false;
       if (address && address !== derivedAddress) {
-        throw new Error("Stored TRON wallet does not match the configured master seed; manual recovery is required");
+        const publicKey = HDNodeWallet.fromPhrase(MNEMONIC, undefined, path).signingKey.publicKey;
+        const legacyBugAddress = legacyBuggyTronAddressFromPublicKey(publicKey);
+        if (address !== legacyBugAddress) {
+          throw new Error("Stored TRON wallet does not match the configured master seed; no wallet was changed");
+        }
+        const rotateRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/rotate_tron_wallet_allocation_for_user`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ p_user_id: user.id, p_expected_address: address }),
+        });
+        if (!rotateRes.ok) throw new Error("Could not safely rotate the legacy TRON wallet allocation");
+        const rotatedRows = await rotateRes.json();
+        if (!Array.isArray(rotatedRows) || rotatedRows.length !== 1) {
+          throw new Error("Safe TRON wallet rotation returned an unexpected result");
+        }
+        index = Number(rotatedRows[0].derivation_index);
+        path = String(rotatedRows[0].derivation_path || "");
+        address = String(rotatedRows[0].address || "");
+        if (!Number.isSafeInteger(index) || index < 0 || path !== `m/44'/195'/0'/0/${index}` || address) {
+          throw new Error("The rotated TRON wallet allocation failed validation");
+        }
+        derivedAddress = deriveAddress(MNEMONIC, path, "tron");
+        rotated = true;
       }
       if (!address) {
         const completeRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/complete_tron_wallet_for_user`, {
@@ -229,7 +253,7 @@ Deno.serve(async (req: Request) => {
         address: requested.address,
         asset: requested.asset_code,
         network: requested.network_code,
-        created: !allocation.address,
+        created: !allocation.address || rotated,
         shared_tron_wallet: true,
       });
     }
