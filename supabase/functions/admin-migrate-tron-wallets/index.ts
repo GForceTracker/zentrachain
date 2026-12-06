@@ -71,10 +71,10 @@ Deno.serve(async (req: Request) => {
       return response({ error: "Both TRX and USDT-TRC20 must be enabled before replacing wallets." }, 409);
     }
 
-    const legacyRows = await readJson(
-      "user_deposit_addresses?select=user_id&asset_network_id=in.(trx-tron,usdt-trc20)&address_status=eq.legacy&order=user_id.asc",
+    const tronRows = await readJson(
+      "user_deposit_addresses?select=user_id&asset_network_id=in.(trx-tron,usdt-trc20)&address_status=in.(active,legacy)&order=user_id.asc",
     );
-    const userIds = [...new Set((Array.isArray(legacyRows) ? legacyRows : []).map(x => String(x.user_id || "")).filter(Boolean))];
+    const userIds = [...new Set((Array.isArray(tronRows) ? tronRows : []).map(x => String(x.user_id || "")).filter(Boolean))];
     const results: Array<{ user_id: string; status: string; derivation_index?: number }> = [];
     const failures: Array<{ user_id: string; error: string }> = [];
 
@@ -90,26 +90,29 @@ Deno.serve(async (req: Request) => {
         }
         let derivedAddress = deriveTronAddress(path);
         let storedAddress = String(allocation.address || "");
+        let rotated = false;
+        let created = false;
         if (storedAddress && storedAddress !== derivedAddress) {
           const publicKey = HDNodeWallet.fromPhrase(MNEMONIC, undefined, path).signingKey.publicKey;
           const legacyBugAddress = legacyBuggyTronAddressFromPublicKey(publicKey);
           if (storedAddress !== legacyBugAddress) {
             throw new Error("The saved allocation does not match the configured wallet seed.");
           }
-          const rotated = await rpc("rotate_tron_wallet_allocation_for_user", {
+          const rotatedAllocation = await rpc("rotate_tron_wallet_allocation_for_user", {
             p_user_id: userId,
             p_expected_address: storedAddress,
           });
-          if (!Array.isArray(rotated) || rotated.length !== 1) {
+          if (!Array.isArray(rotatedAllocation) || rotatedAllocation.length !== 1) {
             throw new Error("The legacy TRON allocation could not be safely rotated.");
           }
-          index = Number(rotated[0].derivation_index);
-          path = String(rotated[0].derivation_path || "");
-          storedAddress = String(rotated[0].address || "");
+          index = Number(rotatedAllocation[0].derivation_index);
+          path = String(rotatedAllocation[0].derivation_path || "");
+          storedAddress = String(rotatedAllocation[0].address || "");
           if (!Number.isSafeInteger(index) || index < 7 || path !== `m/44'/195'/0'/0/${index}` || storedAddress) {
             throw new Error("The rotated TRON derivation path failed validation.");
           }
           derivedAddress = deriveTronAddress(path);
+          rotated = true;
         }
         if (!storedAddress) {
           await rpc("complete_tron_wallet_for_user", {
@@ -118,7 +121,9 @@ Deno.serve(async (req: Request) => {
             p_address: derivedAddress,
           });
           storedAddress = derivedAddress;
+          created = true;
         }
+        if (!rotated && !created) continue;
         const materialized = await rpc("materialize_tron_wallet_for_user", { p_user_id: userId });
         if (!Array.isArray(materialized) || materialized.length !== 2) {
           throw new Error("The new TRX and USDT-TRC20 wallet pair was not created.");
@@ -131,13 +136,13 @@ Deno.serve(async (req: Request) => {
         )) {
           throw new Error("The new TRX and USDT-TRC20 wallets do not match.");
         }
-        results.push({ user_id: userId, status: "replaced", derivation_index: index });
+        results.push({ user_id: userId, status: rotated ? "replaced" : "created", derivation_index: index });
         await readJson("audit_logs", {
           method: "POST",
           headers: { Prefer: "return=minimal" },
           body: JSON.stringify({
             actor_id: adminUser.id,
-            action: "tron_wallets_replaced",
+            action: rotated ? "tron_wallets_replaced" : "tron_wallets_created",
             entity_type: "user",
             entity_id: userId,
             details: { derivation_index: index, legacy_records_preserved: true },
