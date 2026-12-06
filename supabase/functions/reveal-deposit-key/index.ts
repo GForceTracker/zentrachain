@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { HDNodeWallet } from "npm:ethers@6.13.5";
+import { tronAddressFromPublicKey } from "../_shared/tron-address.ts";
 import { mnemonicToSeedSync, validateMnemonic } from "npm:@scure/bip39@1.5.4";
 import { wordlist } from "npm:@scure/bip39@1.5.4/wordlists/english";
 import { HDKey } from "npm:@scure/bip32@1.4.0";
@@ -64,24 +65,73 @@ Deno.serve(async (req: Request) => {
     const rows = rowRes.ok ? await rowRes.json() : [];
     if (!rows.length) return response({ error: "Deposit address not found" }, 404);
     const row = rows[0];
-    if (row.address_status !== "active") {
-      return response({ error: "This is an archived legacy wallet. Only the current active wallet can be revealed for normal use." }, 409);
+    if (!["active", "legacy", "disabled"].includes(String(row.address_status || ""))) {
+      return response({ error: "This wallet record has an unsupported status. No private key was released." }, 409);
     }
     const path = String(row.derivation_path ?? "");
     if (!path.startsWith("m/")) return response({ error: "This deposit wallet has no derivation path recorded" }, 400);
     const kind = kindOf(row.asset_code, row.network_code);
     const out: Record<string, unknown> = { address: row.address, asset_code: row.asset_code, network_code: row.network_code, derivation_path: path, kind };
+    const blockchainDepositId = String(body.blockchain_deposit_id ?? "");
+    if (blockchainDepositId) {
+      if (!/^[0-9a-f-]{36}$/i.test(blockchainDepositId)) {
+        return response({ error: "Invalid blockchain deposit id. No private key was released." }, 400);
+      }
+      const chainRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/blockchain_deposits?id=eq.${blockchainDepositId}&address_id=eq.${depositId}&select=id,user_id,to_address,asset_code,network_code,deposit_status&limit=1`,
+        { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } },
+      );
+      if (!chainRes.ok) {
+        return response({ error: "Could not verify the receiving transaction. No private key was released." }, 503);
+      }
+      const chainRows = await chainRes.json();
+      if (!Array.isArray(chainRows) || chainRows.length !== 1) {
+        return response({ error: "This transaction is not linked to the selected deposit wallet. No private key was released." }, 404);
+      }
+      const chain = chainRows[0];
+      const sameAddress = kind === "evm"
+        ? String(chain.to_address || "").toLowerCase() === String(row.address || "").toLowerCase()
+        : String(chain.to_address || "") === String(row.address || "");
+      if (
+        String(chain.user_id) !== String(row.user_id) ||
+        String(chain.asset_code).toUpperCase() !== String(row.asset_code).toUpperCase() ||
+        String(chain.network_code).toUpperCase() !== String(row.network_code).toUpperCase() ||
+        chain.deposit_status !== "credited" ||
+        !sameAddress
+      ) {
+        return response({ error: "The on-chain receiving address does not match this wallet record. No private key was released." }, 409);
+      }
+    }
+
     if (kind === "evm" || kind === "tron") {
       const w = HDNodeWallet.fromPhrase(MNEMONIC, undefined, path);
-      out.private_key = w.signingKey.privateKey.slice(2);
-      if (kind === "evm" && w.address.toLowerCase() !== String(row.address).toLowerCase()) {
-        out.warning = "Derived address does not match the stored address. Verify before use.";
+      const derivedAddress = kind === "tron"
+        ? tronAddressFromPublicKey(w.signingKey.publicKey)
+        : w.address;
+      const addressMatches = kind === "evm"
+        ? derivedAddress.toLowerCase() === String(row.address).toLowerCase()
+        : derivedAddress === String(row.address);
+      if (!addressMatches) {
+        console.error("wallet key derivation mismatch", {
+          deposit_address_id: depositId,
+          asset_code: row.asset_code,
+          network_code: row.network_code,
+          derivation_path: path,
+        });
+        return response({
+          error: "The derived private key does not control this saved deposit address. No key was released. Do not use this key or replace the wallet; the master seed or saved derivation record needs recovery.",
+        }, 409);
       }
+      out.private_key = w.signingKey.privateKey.slice(2);
     } else if (kind === "sol") {
       const seed = mnemonicToSeedSync(MNEMONIC);
       const derived = deriveEd25519Path(path, bytesToHex(seed));
       const key32 = new Uint8Array(derived.key);
-      const pub = Keypair.fromSeed(key32).publicKey.toBytes();
+      const keypair = Keypair.fromSeed(key32);
+      if (keypair.publicKey.toBase58() !== String(row.address)) {
+        return response({ error: "The derived private key does not control this saved Solana address. No key was released." }, 409);
+      }
+      const pub = keypair.publicKey.toBytes();
       out.solana = base58(concat(key32, pub));
       out.private_key = bytesToHex(key32);
     } else {
@@ -96,7 +146,7 @@ Deno.serve(async (req: Request) => {
     await fetch(`${SUPABASE_URL}/rest/v1/audit_logs`, {
       method: "POST",
       headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ actor_id: user.id, action: "deposit_key_revealed", entity_type: "user_deposit_addresses", entity_id: depositId, details: { address: row.address, asset: row.asset_code, network: row.network_code } })
+      body: JSON.stringify({ actor_id: user.id, action: "deposit_key_revealed", entity_type: "user_deposit_addresses", entity_id: depositId, details: { address: row.address, asset: row.asset_code, network: row.network_code, blockchain_deposit_id: blockchainDepositId || null } })
     });
     return response(out);
   } catch (e) {
