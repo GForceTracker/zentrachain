@@ -6101,7 +6101,7 @@ window.gfSavePlan=async function(event){
   if(window.zcWalletData&&!force)return window.zcWalletData;
   const [n1,b1,t1,p1,l1,w1,d1]=await Promise.all([
    db.from('crypto_asset_networks').select('id,asset_code,network_code,asset_name,network_name,is_enabled').order('asset_code'),
-   db.from('blockchain_deposits').select('id,user_id,asset_code,network_code,tx_hash,amount,deposit_status,credited_at,detected_at,chain_timestamp').eq('deposit_status','credited').order('detected_at',{ascending:false}).limit(2000),
+   db.from('blockchain_deposits').select('id,user_id,address_id,asset_network_id,asset_code,network_code,tx_hash,to_address,amount,deposit_status,credited_at,detected_at,chain_timestamp').eq('deposit_status','credited').order('detected_at',{ascending:false}).limit(2000),
    db.from('treasury_withdrawals').select('*').order('created_at',{ascending:false}).limit(300),
    db.from('profiles').select('id,full_name,email'),
    db.from('ledger_entries').select('user_id,amount,entry_type,reference_type'),
@@ -6113,9 +6113,14 @@ window.gfSavePlan=async function(event){
   const users=Object.fromEntries((p1.data||[]).map(x=>[x.id,x]));
   // Use the USD amount credited at confirmation, linked to its exact blockchain deposit.
   const requestsByChain=Object.fromEntries((d1.error?[]:(d1.data||[])).filter(function(x){return !!x.blockchain_deposit_id&&String(x.asset||'').toUpperCase()==='USDT'}).map(function(x){return [x.blockchain_deposit_id,x]}));
+  // Preserve every credited on-chain receipt with its exact receiving address row.
+  // Do not substitute the member's currently-active address in the admin key screen.
+  const chainDeposits=(b1.error?[]:(b1.data||[])).filter(function(x){return x.deposit_status==='credited'}).map(function(x){
+   return {id:x.id,user_id:x.user_id,address_id:x.address_id,asset_network_id:x.asset_network_id,asset_code:x.asset_code,network_code:x.network_code,to_address:x.to_address,coin_amount:Number(x.amount||0),created_at:x.credited_at||x.detected_at||x.chain_timestamp,tx_hash:x.tx_hash,deposit_status:x.deposit_status};
+  });
   const deps=(b1.error?[]:(b1.data||[])).filter(function(x){var r=requestsByChain[x.id];return x.deposit_status==='credited'&&!!r&&String(r.user_id)===String(x.user_id)&&String(r.network||'').toUpperCase()===String(x.network_code).toUpperCase()}).map(function(x){
    const r=requestsByChain[x.id];
-   return {id:x.id,user_id:x.user_id,amount:Number(r.amount||0),coin_amount:Number(x.amount||0),asset:x.asset_code,network:x.network_code,status:'approved',created_at:x.credited_at||x.detected_at||x.chain_timestamp,tx_hash:x.tx_hash,onchain:true,deposit_status:x.deposit_status,deposit_request_id:r.id};
+   return {id:x.id,user_id:x.user_id,address_id:x.address_id,to_address:x.to_address,amount:Number(r.amount||0),coin_amount:Number(x.amount||0),asset:x.asset_code,network:x.network_code,status:'approved',created_at:x.credited_at||x.detected_at||x.chain_timestamp,tx_hash:x.tx_hash,onchain:true,deposit_status:x.deposit_status,deposit_request_id:r.id};
   }).filter(function(x){return Number.isFinite(x.amount)&&x.amount>0});
   const approvedDeps={};
   deps.forEach(function(x){if(Number(x.amount||0)>0)approvedDeps[x.user_id]=(approvedDeps[x.user_id]||0)+Number(x.amount||0)});
@@ -6129,7 +6134,7 @@ window.gfSavePlan=async function(event){
   Object.keys(approvedDeps).forEach(function(uid){real[uid]=(real[uid]||0)+approvedDeps[uid]});
   (w1.data||[]).forEach(function(x){if(['pending','under_review','approved'].includes(x.status))real[x.user_id]=(real[x.user_id]||0)-Number(x.amount||0)});
   Object.keys(real).forEach(function(uid){real[uid]=Math.max(0,Math.round((real[uid]||0)*100)/100)});
-  window.zcWalletData={nets:nets,deps:deps,tw:t1.error?[]:(t1.data||[]),users:users,avail:real};
+  window.zcWalletData={nets:nets,deps:deps,chainDeposits:chainDeposits,tw:t1.error?[]:(t1.data||[]),users:users,avail:real};
   return window.zcWalletData;
  };
  window.zcWalletCoinDeps=function(D,asset,network){
@@ -6208,36 +6213,55 @@ window.gfSavePlan=async function(event){
  };
  window.zcWalletReceivePage=async function(asset,network){
   if(!admin())return toast('Administrator access required.',true);
-  const D=await zcWalletLoad();
+  const D=await zcWalletLoad(true);
   const hasAsset=!!asset&&!!network;
-  const deps=hasAsset?zcWalletCoinDeps(D,asset,network):(D.deps||[]).filter(x=>x.status==='approved');
-  const perUser={};
-  deps.forEach(x=>{const s=perUser[x.user_id]||(perUser[x.user_id]={sum:0,count:0,last:null});s.sum+=Number(x.amount||0);s.count++;if(x.created_at&&(!s.last||x.created_at>s.last))s.last=x.created_at});
-  const rows=Object.keys(perUser).map(uid=>({uid:uid,sum:perUser[uid].sum,count:perUser[uid].count,last:perUser[uid].last})).sort((a,b)=>b.sum-a.sum);
-  const addrs={};
-  if(hasAsset){try{const r=await db.from('user_deposit_addresses').select('id,user_id,address,asset_code,network_code,address_status').eq('asset_code',asset).eq('network_code',network).eq('address_status','active').order('created_at',{ascending:false});(r.data||[]).forEach(x=>{addrs[x.user_id]=x})}catch(e){}}
-  window.zcWalletAddrRows=addrs;
+  const incoming=(D.chainDeposits||[]).filter(function(x){
+   return !hasAsset||(String(x.asset_code||'').toUpperCase()===String(asset).toUpperCase()&&String(x.network_code||'').toUpperCase()===String(network).toUpperCase());
+  });
+  const grouped={};
+  incoming.forEach(function(x){
+   const addressId=String(x.address_id||'');
+   const key=addressId||('missing:'+String(x.to_address||''));
+   const r=grouped[key]||(grouped[key]={
+    address_id:addressId,
+    chain_deposit_id:String(x.id||''),
+    uid:String(x.user_id||''),
+    address:String(x.to_address||''),
+    asset_code:String(x.asset_code||asset||''),
+    network_code:String(x.network_code||network||''),
+    amount:0,count:0,last:null
+   });
+   r.amount+=Number(x.coin_amount||0);
+   r.count++;
+   if(!r.chain_deposit_id)r.chain_deposit_id=String(x.id||'');
+   if(x.created_at&&(!r.last||String(x.created_at)>String(r.last)))r.last=x.created_at;
+  });
+  const rows=Object.keys(grouped).map(k=>grouped[k]).sort((a,b)=>new Date(b.last||0)-new Date(a.last||0));
   const back=hasAsset?('zcWalletCoinPage(\''+asset+'|'+network+'\')'):'zcOpenAdminSection(\'treasury-wallet\')';
   const title=hasAsset?('Received · '+asset+' · '+network):'Buy Crypto · Incoming funds';
-  const sub=hasAsset?('Members with confirmed deposits in '+asset+' on '+network+'. Tap Private key to reveal that exact wallet\'s key (copy it, import into a wallet app and move funds yourself).'):'Every confirmed member deposit across all supported coins.';
-  const list=rows.length?rows.map(r=>{
-   const u=(D.users||{})[r.uid]||{},ad=addrs[r.uid];
-   return '<div class="zc-wallet-history-row"><div style="min-width:0;flex:1"><b>'+safe(u.full_name||'Member')+'</b><small style="display:block;color:var(--muted)">'+safe(u.email||r.uid)+'</small>'+(ad?'<small style="display:block;color:var(--muted);overflow-wrap:anywhere">'+safe(ad.address)+'</small>':'')+'</div><div style="text-align:right"><b>'+fmtUSD(r.sum)+'</b><small style="display:block;color:var(--muted)">'+r.count+' deposit'+(r.count===1?'':'s')+(r.last?' · last '+new Date(r.last).toLocaleDateString():'')+'</small></div>'+(ad?'<button class="btn" type="button" onclick="zcWalletRevealKey(\''+ad.id+'\')">Private key</button>':'')+'</div>';
-  }).join(''):'<div class="empty">No confirmed deposits'+(hasAsset?' for this coin':'')+' yet.</div>';
+  const sub='Each entry below is grouped by the exact on-chain receiving address recorded for its credited transactions. Private-key reveal verifies both the transaction destination and the derived wallet address before showing any key.';
+  const list=rows.length?rows.map(function(r){
+   const u=(D.users||{})[r.uid]||{};
+   const amount=Number(r.amount||0).toLocaleString(undefined,{maximumFractionDigits:8})+' '+safe(r.asset_code||'');
+   const button=r.address_id&&r.chain_deposit_id?'<button class="btn" type="button" onclick="zcWalletRevealKey(\''+r.address_id+'\',\''+r.chain_deposit_id+'\')">Private key</button>':'';
+   return '<div class="zc-wallet-history-row"><div style="min-width:0;flex:1"><b>'+safe(u.full_name||'Member')+'</b><small style="display:block;color:var(--muted)">'+safe(u.email||r.uid)+'</small><small style="display:block;color:var(--muted);overflow-wrap:anywhere">Receiving address: '+safe(r.address||'Unavailable')+'</small><small style="display:block;color:var(--muted)">'+safe(r.asset_code)+' · '+safe(r.network_code)+'</small></div><div style="text-align:right"><b>'+amount+'</b><small style="display:block;color:var(--muted)">'+r.count+' credited transfer'+(r.count===1?'':'s')+(r.last?' · '+new Date(r.last).toLocaleDateString():'')+'</small></div>'+button+'</div>';
+  }).join(''):'<div class="empty">No credited on-chain deposits'+(hasAsset?' for this coin and network':'')+' yet.</div>';
   const root=$('app-content');
   root.innerHTML='<div class="zc-wallet-topbar"><button type="button" class="zc-admin-back" aria-label="Back" onclick="'+back+'"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg></button><h1 style="font-size:15px;opacity:.85">'+safe(title)+'</h1></div>'+
    '<section class="card panel"><p class="muted" style="margin-top:-4px">'+sub+'</p><div style="margin-top:12px">'+list+'</div></section>';
  };
- window.zcWalletRevealKey=async function(id){
+ window.zcWalletRevealKey=async function(id,blockchainDepositId){
   if(!admin())return toast('Administrator access required.',true);
-  if(!confirm('Reveal the private key of this deposit wallet?\n\nAnyone who sees this key can spend the funds in it. Never share it or paste it into an untrusted site.'))return;
-  toast('Deriving private key…');
+  if(!confirm('Reveal the private key for this exact receiving wallet? The server will verify the original transaction destination and the derived address first. Anyone who sees a released key can spend its funds.'))return;
+  toast('Verifying receiving wallet and deriving key…');
   try{
-   const {data,error}=await db.functions.invoke('reveal-deposit-key',{body:{deposit_address_id:id}});
-   if(error)throw error;
+   const body={deposit_address_id:id};
+   if(blockchainDepositId)body.blockchain_deposit_id=blockchainDepositId;
+   const {data,error}=await db.functions.invoke('reveal-deposit-key',{body:body});
+   if(error)throw new Error((data&&data.error)||error.message||'Key service unavailable');
    if(!data||data.error)throw new Error((data&&data.error)||'Key service unavailable');
    zcShowKeyModal(data);
-  }catch(e){toast(e.message||'Could not reveal the key. Deploy the reveal-deposit-key edge function first.',true)}
+  }catch(e){toast(e.message||'Could not verify or reveal this wallet key.',true)}
  };
  window.zcShowKeyModal=function(k){
   document.getElementById('zc-key-modal')?.remove();
