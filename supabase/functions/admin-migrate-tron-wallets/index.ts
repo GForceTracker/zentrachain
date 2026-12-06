@@ -6,7 +6,7 @@ import { wordlist } from "npm:@scure/bip39@1.5.4/wordlists/english";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const MNEMONIC = (Deno.env.get("WALLET_MNEMONIC") ?? "").trim().split(/\\s+/).filter(Boolean).join(" ");
+const MNEMONIC = (Deno.env.get("WALLET_MNEMONIC") ?? "").trim().split(/\s+/).filter(Boolean).join(" ");
 
 function deriveTronAddress(path: string) {
   const wallet = HDNodeWallet.fromPhrase(MNEMONIC, undefined, path);
