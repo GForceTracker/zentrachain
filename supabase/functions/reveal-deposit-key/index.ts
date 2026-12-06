@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { HDNodeWallet } from "npm:ethers@6.13.5";
-import { tronAddressFromPublicKey } from "../_shared/tron-address.ts";
+import { legacyBuggyTronAddressFromPublicKey, tronAddressFromPublicKey } from "../_shared/tron-address.ts";
 import { mnemonicToSeedSync, validateMnemonic } from "npm:@scure/bip39@1.5.4";
 import { wordlist } from "npm:@scure/bip39@1.5.4/wordlists/english";
 import { HDKey } from "npm:@scure/bip32@1.4.0";
@@ -118,6 +118,17 @@ Deno.serve(async (req: Request) => {
           network_code: row.network_code,
           derivation_path: path,
         });
+        const isLegacyTronDerivationBug = kind === "tron" &&
+          legacyBuggyTronAddressFromPublicKey(w.signingKey.publicKey) === String(row.address);
+        if (isLegacyTronDerivationBug) {
+          return response({
+            error: "This address matches ZentraChain's historical TRON public-key hashing bug. The private key at this derivation path controls the corrected address, not this saved receiving address. No private key was released. Do not send funds to either address until the wallet rotation is complete.",
+            legacy_derivation_bug: true,
+            saved_address: row.address,
+            derived_address: derivedAddress,
+            derivation_path: path,
+          }, 409);
+        }
         return response({
           error: "The derived private key does not control this saved deposit address. No key was released. Do not use this key or replace the wallet; the master seed or saved derivation record needs recovery.",
         }, 409);
