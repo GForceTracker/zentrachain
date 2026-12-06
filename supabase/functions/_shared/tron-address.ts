@@ -50,3 +50,22 @@ export function tronAddressFromPublicKey(publicKey: string): string {
   const checksum = sha256(sha256(payload)).slice(0, 4);
   return base58(concat(payload, checksum));
 }
+
+/**
+ * Compute the historical, incorrect TRON address used by the old generator.
+ * This hashes the 65-byte 04 || X || Y key and is for migration detection only.
+ * Never use this function to create or validate a spendable wallet address.
+ */
+export function legacyBuggyTronAddressFromPublicKey(publicKey: string): string {
+  const normalized = String(publicKey || "").replace(/^0x/i, "");
+  if (normalized.length !== 130 || normalized.slice(0, 2).toLowerCase() !== "04" || !/^[0-9a-f]{130}$/i.test(normalized)) {
+    throw new Error("Invalid uncompressed secp256k1 public key for legacy-address detection");
+  }
+  const publicKeyHash = keccak256("0x" + normalized);
+  const payload = concat(
+    new Uint8Array([0x41]),
+    new Uint8Array(publicKeyHash.slice(-40).match(/../g)!.map(byte => parseInt(byte, 16))),
+  );
+  const checksum = sha256(sha256(payload)).slice(0, 4);
+  return base58(concat(payload, checksum));
+}
