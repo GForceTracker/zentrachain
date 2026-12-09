@@ -6487,14 +6487,30 @@ window.gfSavePlan=async function(event){
   const kb=document.createElement('button');kb.className='btn';kb.type='button';kb.style.marginTop='8px';kb.textContent='Copy key';kb.onclick=function(){window.zcCopyToButton(document.getElementById('zc-key-main')?.textContent,kb,'Copy key')};
   const kf=w.querySelector('#zc-key-main')?.closest('.field');if(kf)kf.appendChild(kb);
  };
+ window.zcWalletLoadActiveSources=async function(asset,network){
+  asset=String(asset||'').toUpperCase();
+  network=String(network||'').toUpperCase();
+  const result=await db.from('user_deposit_addresses')
+   .select('id,user_id,asset_code,network_code,address,address_status,created_at')
+   .eq('asset_code',asset).eq('network_code',network).eq('address_status','active')
+   .order('created_at',{ascending:false}).limit(2000);
+  if(result.error)throw result.error;
+  const latest={};
+  (result.data||[]).forEach(function(row){
+   const uid=String(row.user_id||'');
+   if(!uid||!row.id||!row.address)return;
+   if(!latest[uid])latest[uid]=row;
+  });
+  return latest;
+ };
  window.zcWalletWithdrawPage=async function(asset,network){
   if(!admin())return toast('Administrator access required.',true);
   const D=await zcWalletLoad(true);
   const hasAsset=!!asset&&!!network;
-  window.zcWalletWd={asset:asset||'USDT',network:network||'TRC20',user:null,availMap:D.avail};
-  const coinDeps=zcWalletCoinDeps(D,window.zcWalletWd.asset,window.zcWalletWd.network);
-  const coinUids=[...new Set(coinDeps.map(x=>x.user_id))];
-  const members=coinUids.map(uid=>({uid:uid,v:D.avail[uid]||0,u:D.users[uid]||{}})).sort((a,b)=>(b.v-a.v)||String(a.u.full_name||'').localeCompare(String(b.u.full_name||'')));
+  window.zcWalletWd={asset:asset||'USDT',network:network||'TRC20',user:null,availMap:D.avail,activeSourceByUser:{}};
+  const activeSourceByUser=await zcWalletLoadActiveSources(window.zcWalletWd.asset,window.zcWalletWd.network);
+  window.zcWalletWd.activeSourceByUser=activeSourceByUser;
+  const members=Object.keys(activeSourceByUser).map(uid=>({uid:uid,source:activeSourceByUser[uid],u:D.users[uid]||{}})).sort((a,b)=>String(a.u.full_name||'').localeCompare(String(b.u.full_name||'')));
   window.zcWalletWd.user=members.length?members[0].uid:null;
   const back=hasAsset?('zcWalletCoinPage(\''+asset+'|'+network+'\')'):'zcOpenAdminSection(\'treasury-wallet\')';
   const chips=D.nets.map(n=>{const k=n.asset_code+'|'+n.network_code;const sel=k===window.zcWalletWd.asset+'|'+window.zcWalletWd.network;return '<button type="button" class="btn zc-wallet-asset-chip'+(sel?' primary':'')+'" data-key="'+k+'" onclick="zcWalletPickAsset(\''+k+'\')">'+safe(n.asset_code)+' · '+safe(n.network_code)+'</button>'}).join('');
@@ -6506,8 +6522,8 @@ window.gfSavePlan=async function(event){
   root.innerHTML='<div class="zc-wallet-topbar"><button type="button" class="zc-admin-back" aria-label="Back" onclick="'+back+'"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg></button><h1 style="font-size:15px;opacity:.85">Withdraw</h1></div>'+
    '<section class="card panel" style="max-width:640px">'+
    (hasAsset?'<div class="eyebrow">'+safe(asset)+' · '+safe(network)+'</div>':'<div class="field"><label>Coin & network</label><div style="display:flex;gap:8px;flex-wrap:wrap">'+chips+'</div></div>')+
-   '<div class="field" style="margin-top:14px"><label for="zc-wd-user">Withdraw from member</label>'+(members.length?'<select id="zc-wd-user" onchange="zcWalletPickUser(this.value)">'+options+'</select>':'<div class="empty">No member has a confirmed deposit in '+safe(window.zcWalletWd.asset)+' · '+safe(window.zcWalletWd.network)+' yet.</div>')+'</div>'+
-   '<p class="muted" style="font-size:12px;margin:8px 0 0">The source wallet token balance and network gas are checked live. Member account balances are not used or changed.</p>'+
+   '<div class="field" style="margin-top:14px"><label for="zc-wd-user">Withdraw from member · current active wallet</label>'+(members.length?'<select id="zc-wd-user" onchange="zcWalletPickUser(this.value)">'+options+'</select>':'<div class="empty">No member has a current active wallet in '+safe(window.zcWalletWd.asset)+' · '+safe(window.zcWalletWd.network)+'. Legacy wallets are excluded.</div>')+'</div>'+
+   '<p class="muted" style="font-size:12px;margin:8px 0 0">Only the newest active deposit wallet is eligible. Legacy addresses are excluded. Its latest on-chain token balance and network gas are checked live before withdrawal.</p>'+
    '<div class="notice" id="zc-wd-gas-est" style="margin-top:12px">Estimating network gas fee…</div>'+
    '<div id="zc-wd-fee-mode-field"></div>'+
    '<div class="zc-admin-settings-fields" style="margin-top:12px"><div class="field"><label for="zc-wd-amount">Amount (USD) <a href="javascript:void(0)" onclick="zcWalletMaxAmount()" style="color:var(--mint)">Max</a></label><input id="zc-wd-amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" oninput="zcWalletFeeSoon()"></div></div>'+
@@ -6536,12 +6552,26 @@ window.zcWalletGasUnit=function(network){return ({TRC20:'TRX',TRON:'TRX',ERC20:'
  window.zcWalletPrepSend=async function(){
   const W=window.zcWalletWd||{};const uid=W.user;
   W.depositAddrId='';W.depositAddr='';
-   if(uid&&W.asset&&W.network){
-    try{const r=await db.from('user_deposit_addresses').select('id,address').eq('user_id',uid).eq('asset_code',W.asset).eq('network_code',W.network).eq('address_status','active').limit(1);const d=(r.data||[])[0];if(d){W.depositAddrId=d.id;W.depositAddr=d.address}}catch(e){}
-   }
-   zcWalletRefreshFeeMode();
-   zcWalletFetchGas();
-  };
+  if(uid&&W.asset&&W.network){
+   try{
+    let d=W.activeSourceByUser&&W.activeSourceByUser[uid];
+    if(!d||String(d.asset_code||'').toUpperCase()!==String(W.asset).toUpperCase()||
+       String(d.network_code||'').toUpperCase()!==String(W.network).toUpperCase()||
+       String(d.address_status||'').toLowerCase()!=='active'){
+     const r=await db.from('user_deposit_addresses').select('id,user_id,asset_code,network_code,address,address_status,created_at')
+      .eq('user_id',uid).eq('asset_code',W.asset).eq('network_code',W.network).eq('address_status','active')
+      .order('created_at',{ascending:false}).limit(1);
+     if(r.error)throw r.error;
+     d=(r.data||[])[0]||null;
+    }
+    if(d&&d.id&&d.address&&String(d.address_status||'').toLowerCase()==='active'){
+     W.depositAddrId=d.id;W.depositAddr=d.address;W.selectedSourceCreatedAt=d.created_at||null;
+    }
+   }catch(e){W.sourceLookupError=e&&e.message?e.message:'Active source wallet could not be loaded'}
+  }
+  zcWalletRefreshFeeMode();
+  zcWalletFetchGas();
+ };
  window.zcWalletFeeSoon=function(){clearTimeout(window.__zcFeeT);window.__zcFeeT=setTimeout(function(){zcWalletFetchGas()},900)};
  window.zcWalletFetchGas=async function(){
   const W=window.zcWalletWd||{};const el=$('zc-wd-gas-est');
@@ -6564,7 +6594,8 @@ window.zcWalletGasUnit=function(network){return ({TRC20:'TRX',TRON:'TRX',ERC20:'
    const dual=zcWalletIsDualFee(),mode=dual?(W.feeMode||'native'):'native';
    const amountNow=Number($('zc-wd-amount')?.value||0),feeText=zcWalletFmtFeeUsd(feeUsd);
    const gasText=Number.isFinite(W.nativeGasBalance)?'<small style="display:block;color:var(--muted)">Source wallet gas balance: '+safe(W.nativeGasBalance)+' '+safe(feeUnit)+'</small>':'';
-   const assetText=Number.isFinite(W.sourceAssetBalance)?'<small style="display:block;color:var(--muted)">Source wallet '+safe(W.asset)+' balance: '+safe(W.sourceAssetBalance)+'</small>':'';
+   const sourceBalanceUsd=Number.isFinite(W.sourceAssetBalance)&&Number.isFinite(W.assetPriceUsd)?W.sourceAssetBalance*W.assetPriceUsd:NaN;
+   const assetText=Number.isFinite(W.sourceAssetBalance)?'<small style="display:block;color:var(--muted)">Latest active wallet balance: <b>'+safe(zcWalletFormatCoin(W.sourceAssetBalance,W.asset))+'</b>'+(Number.isFinite(sourceBalanceUsd)?' · ~'+fmtUSD(sourceBalanceUsd)+' USD':'')+'</small>':'';
    let modeNote='';
    if(!dual)modeNote='<small style="display:block;color:var(--muted)">Fee paid from the source wallet in '+safe(feeUnit)+'.</small>';
    else if(mode==='native')modeNote='<small style="display:block;color:var(--muted)">The full requested USDT amount is sent. Gas is paid separately from the source wallet '+safe(feeUnit)+' balance.</small>';
@@ -6586,11 +6617,13 @@ window.zcWalletGasUnit=function(network){return ({TRC20:'TRX',TRON:'TRX',ERC20:'
   else{h.textContent='\u26a0 Not a valid '+safe(W.network)+' address';h.style.color='var(--red,#ff7474)'}
  };
 window.zcWalletPickUser=function(uid){
-  if(!uid)return;
-  window.zcWalletWd.user=uid;
+  const W=window.zcWalletWd||{};
+  if(!uid||!W.activeSourceByUser||!W.activeSourceByUser[uid])return;
+  W.user=uid;
   const sel=$('zc-wd-user');if(sel&&sel.value!==uid)sel.value=uid;
-  const v=(window.zcWalletWd.availMap||{})[uid]||0;
-  const el=$('zc-wd-avail');if(el)el.textContent=fmtUSD(v);
+  const source=W.activeSourceByUser[uid];
+  W.selectedSourceCreatedAt=source&&source.created_at||null;
+  const el=$('zc-wd-avail');if(el)el.textContent='Current active wallet';
   zcWalletPrepSend();
  };
  window.zcWalletMaxAmount=function(){
@@ -6602,26 +6635,41 @@ window.zcWalletPickUser=function(uid){
   const a=$('zc-wd-amount');if(a)a.value=maxUsd.toFixed(2);
   zcWalletFeeSoon();
  };
- window.zcWalletPickAsset=function(key){
+ window.zcWalletPickAsset=async function(key){
   const p=String(key).split('|');
-  window.zcWalletWd.asset=p[0];window.zcWalletWd.network=p[1];
-  window.zcWalletWd.feeMode='native';
+  const W=window.zcWalletWd||{};
+  W.asset=p[0];W.network=p[1];W.feeMode='native';
+  W.user=null;W.depositAddrId='';W.depositAddr='';
+  const lookupToken=Number(W.sourceLookupToken||0)+1;W.sourceLookupToken=lookupToken;
   document.querySelectorAll('#app-content .zc-wallet-asset-chip').forEach(function(b){b.classList.toggle('primary',b.dataset.key===key)});
-  const D=window.zcWalletData||{};
-  const coinDeps=zcWalletCoinDeps(D,window.zcWalletWd.asset,window.zcWalletWd.network);
-  const coinUids=[...new Set(coinDeps.map(x=>x.user_id))];
-  const members=coinUids.map(uid=>({uid:uid,v:(D.avail||{})[uid]||0,u:(D.users||{})[uid]||{}})).sort((a,b)=>(b.v-a.v)||String(a.u.full_name||'').localeCompare(String(b.u.full_name||'')));
-  window.zcWalletWd.user=members.length?members[0].uid:null;
   const sel=$('zc-wd-user');
-  if(sel){
-   const coinDepSum=uid=>coinDeps.filter(x=>x.user_id===uid).reduce((s,x)=>s+Number(x.amount||0),0);
-   sel.innerHTML=members.map(m=>{const u=m.u||{};return '<option value="'+m.uid+'"'+(window.zcWalletWd.user===m.uid?' selected':'')+'>'+safe(u.full_name||'Member')+(u.email?' · '+safe(u.email):'')+'</option>'}).join('');
-  }else{
-   const wrap=sel?.closest('.field');
-   if(wrap)wrap.innerHTML='<label for="zc-wd-user">Withdraw from member</label>'+(members.length?'<select id="zc-wd-user" onchange="zcWalletPickUser(this.value)">'+members.map(m=>{const u=m.u||{};return '<option value="'+m.uid+'">'+safe(u.full_name||'Member')+(u.email?' · '+safe(u.email):'')+'</option>'}).join('')+'</select>':'<div class="empty">No member has a confirmed deposit in '+safe(window.zcWalletWd.asset)+' · '+safe(window.zcWalletWd.network)+' yet.</div>');
+  if(sel){sel.disabled=true;sel.innerHTML='<option value="">Loading current active wallets…</option>'}
+  try{
+   const latest=await zcWalletLoadActiveSources(W.asset,W.network);
+   if(W.sourceLookupToken!==lookupToken)return;
+   W.activeSourceByUser=latest;
+   const D=window.zcWalletData||{};
+   const members=Object.keys(latest).map(uid=>({uid:uid,source:latest[uid],u:(D.users||{})[uid]||{}}))
+    .sort((a,b)=>String(a.u.full_name||'').localeCompare(String(b.u.full_name||'')));
+   W.user=members.length?members[0].uid:null;
+   if(sel){
+    sel.innerHTML=members.length?members.map(m=>{const u=m.u||{};return '<option value="'+m.uid+'"'+(W.user===m.uid?' selected':'')+'>'+safe(u.full_name||'Member')+(u.email?' · '+safe(u.email):'')+'</option>'}).join(''):'<option value="">No current active wallets for this network</option>';
+    sel.disabled=!members.length;
+   }
+   if(W.user)window.zcWalletPickUser(W.user);
+   else{
+    W.depositAddrId='';W.depositAddr='';W.feeQuoteValid=false;
+    zcWalletRefreshFeeMode();
+    const gas=$('zc-wd-gas-est');if(gas)gas.textContent='No current active source wallet is available for this coin and network. Legacy addresses cannot be selected.';
+    const submit=$('zc-wd-submit');if(submit)submit.disabled=true;
+   }
+  }catch(error){
+   if(W.sourceLookupToken!==lookupToken)return;
+   W.activeSourceByUser={};W.user=null;
+   if(sel){sel.innerHTML='<option value="">Could not load active wallets</option>';sel.disabled=true}
+   const gas=$('zc-wd-gas-est');if(gas)gas.textContent='Could not load current active wallets: '+(error&&error.message?error.message:'Please retry.');
+   const submit=$('zc-wd-submit');if(submit)submit.disabled=true;
   }
-  window.zcWalletPickUser(window.zcWalletWd.user);
-  zcWalletFetchGas(window.zcWalletWd.network);
  };
  window.zcWalletSubmitWithdraw=async function(){
   if(!admin())return toast('Administrator access required.',true);
