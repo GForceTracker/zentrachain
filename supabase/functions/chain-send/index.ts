@@ -620,7 +620,7 @@ Deno.serve(async (req: Request) => {
 
     const rowRes = await fetch(
       SUPABASE_URL + "/rest/v1/user_deposit_addresses?id=eq." + encodeURIComponent(depositId) +
-        "&select=id,user_id,address,asset_network_id,asset_code,network_code,derivation_path&limit=1",
+        "&address_status=eq.active&select=id,user_id,address,asset_network_id,asset_code,network_code,derivation_path,address_status&limit=1",
       { headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY } },
     );
     const rows = rowRes.ok ? await rowRes.json() : [];
