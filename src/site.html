@@ -6009,6 +6009,7 @@ window.gfSavePlan=async function(event){
   }catch(error){
    const D=window.zcWalletData||{};
    D.liveBalanceError=error&&error.message?error.message:'Live balance refresh failed.';
+   D.liveBalances=[];
    window.zcWalletRenderLiveBalances(D);
    if(showMessage!==false)toast(D.liveBalanceError,true);
   }finally{
@@ -6074,7 +6075,7 @@ window.gfSavePlan=async function(event){
   }).join('');
   const root=$('app-content');
   root.innerHTML='<div class="zc-wallet-topbar"><button type="button" class="zc-admin-back" aria-label="Back to coins" onclick="zcOpenAdminSection(\'treasury-wallet\')"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg></button><h1 style="font-size:15px;opacity:.85">'+safe(coinTitle)+'</h1>'+(liveTronAsset?'<button class="btn" type="button" data-zc-wallet-refresh onclick="zcWalletRefreshLiveBalancesUI(true)">Refresh live</button>':'')+'</div>'+
-   '(liveTronAsset?'<div id="zc-wallet-live-coin" data-asset="'+safe(asset)+'" data-network="'+safe(network)+'" data-title="'+safe(coinTitle)+'">'+zcWalletLiveCoinHtml(D,asset,network,coinTitle)+'</div>':'<div class="zc-wallet-total"><small>'+safe(coinTitle)+' pool</small><b>'+fmtUSD(credited-sent)+'</b><small>Credited '+fmtUSD(credited)+' · Sent '+fmtUSD(sent)+'</small></div>')+'+
+   (liveTronAsset?'<div id="zc-wallet-live-coin" data-asset="'+safe(asset)+'" data-network="'+safe(network)+'" data-title="'+safe(coinTitle)+'">'+zcWalletLiveCoinHtml(D,asset,network,coinTitle)+'</div>':'<div class="zc-wallet-total"><small>'+safe(coinTitle)+' pool</small><b>'+fmtUSD(credited-sent)+'</b><small>Credited '+fmtUSD(credited)+' · Sent '+fmtUSD(sent)+'</small></div>')+
    '<div class="zc-wallet-mini-actions"><button class="btn primary" type="button" onclick="zcWalletReceivePage(\''+asset+'\',\''+network+'\')">⬇ Receive</button><button class="btn" type="button" onclick="zcWalletWithdrawPage(\''+asset+'\',\''+network+'\')">⬆ Withdraw</button></div>'+
    '<section class="card panel"><h3>History</h3>'+(hist.length?'<div>'+rows+'</div>':'<div class="empty">No confirmed deposits for this coin yet. Deposits appear here only after they are verified and credited.</div>')+'</section>';
   if(liveTronAsset)window.zcWalletStartLiveBalanceWatch();
