@@ -4,6 +4,22 @@ import { ethers } from "npm:ethers@6.13.5";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const TRON_USDT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+// Preserve the deployed project's existing dedicated TRON provider settings.
+const rawTronRpcBase = Deno.env.get("TRON_RPC_URL") || "https://tron-rpc.publicnode.com";
+const TRON_RPC_BASE = rawTronRpcBase.endsWith("/") ? rawTronRpcBase.slice(0, -1) : rawTronRpcBase;
+const TRON_PRO_API_KEY = (Deno.env.get("TRON_PRO_API_KEY") || "").trim();
+const EVM_RPC: Record<string,string> = {
+  ETHEREUM: "https://ethereum-rpc.publicnode.com",
+  ERC20: "https://ethereum-rpc.publicnode.com",
+  BEP20: "https://bsc-rpc.publicnode.com",
+};
+const EVM_USDT: Record<string,string> = {
+  ERC20: "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+  BEP20: "0x55d398326f99059fF775485246999027B3197955",
+};
+const BTC_API = "https://mempool.space/api";
+const DOGE_API = "https://blockbook.doge.zelcore.io/api/v2";
+const SOLANA_RPC = "https://solana-rpc.publicnode.com";
 
 function response(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -68,16 +84,22 @@ function tronAddressHex(address: string): string {
 }
 
 async function tronJson(path: string, body?: Record<string, unknown>) {
-  const result = await fetch("https://api.trongrid.io/wallet/" + path, {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (TRON_PRO_API_KEY) headers["TRON-PRO-API-KEY"] = TRON_PRO_API_KEY;
+  const cleanPath = path.startsWith("/") ? path.slice(1) : path;
+  const result = await fetch(TRON_RPC_BASE + "/wallet/" + cleanPath, {
     method: body ? "POST" : "GET",
-    headers: body ? { "Content-Type": "application/json" } : undefined,
+    headers,
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(15000),
+    cache: "no-store",
   });
   const raw = await result.text();
   let data: any = {};
   try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error("TRON RPC returned an unreadable response"); }
-  if (!result.ok) throw new Error("TRON RPC request failed (" + result.status + ")");
+  const detail = String(data?.Error || data?.error?.message || data?.error || data?.message || "");
+  if (!result.ok) throw new Error("TRON RPC request failed (" + result.status + ")" + (detail ? ": " + detail.slice(0, 180) : ""));
+  if (detail) throw new Error("TRON RPC rejected the request: " + detail.slice(0, 180));
   return data;
 }
 
@@ -104,6 +126,113 @@ async function tronBalance(address: string, asset: "TRX" | "USDT"): Promise<numb
   const balance = Number(units) / 1e6;
   if (!Number.isFinite(balance) || balance < 0) throw new Error("Invalid USDT balance response");
   return balance;
+}
+
+async function publicJson(url: string, body?: Record<string, unknown>) {
+  const result = await fetch(url, {
+    method: body ? "POST" : "GET",
+    headers: body ? { "Content-Type": "application/json", "Accept": "application/json" } : { "Accept": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(15000),
+  });
+  const raw = await result.text();
+  let data: any = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error("Blockchain balance provider returned unreadable data"); }
+  if (!result.ok) throw new Error("Blockchain balance provider request failed (" + result.status + ")");
+  return data;
+}
+
+async function evmBalance(address: string, network: "ETHEREUM" | "ERC20" | "BEP20", asset: string): Promise<number> {
+  const provider = new ethers.JsonRpcProvider(EVM_RPC[network]);
+  const chain = await provider.getNetwork();
+  const expectedChainId = network === "BEP20" ? 56n : 1n;
+  if (chain.chainId !== expectedChainId) throw new Error("The RPC provider returned the wrong EVM chain");
+
+  if (asset === "ETH" && network === "ETHEREUM") {
+    const units = await provider.getBalance(address);
+    const amount = Number(ethers.formatEther(units));
+    if (!Number.isFinite(amount) || amount < 0) throw new Error("Invalid ETH balance response");
+    return amount;
+  }
+
+  if (asset === "USDT" && (network === "ERC20" || network === "BEP20")) {
+    const contract = new ethers.Contract(
+      EVM_USDT[network],
+      ["function balanceOf(address) view returns (uint256)"],
+      provider,
+    );
+    const units: bigint = await contract.balanceOf(address);
+    const decimals = network === "BEP20" ? 18 : 6;
+    const amount = Number(ethers.formatUnits(units, decimals));
+    if (!Number.isFinite(amount) || amount < 0) throw new Error("Invalid USDT balance response");
+    return amount;
+  }
+  throw new Error("Unsupported EVM asset/network combination");
+}
+
+async function bitcoinBalance(address: string): Promise<number> {
+  const data = await publicJson(BTC_API + "/address/" + encodeURIComponent(address));
+  const stats = data?.chain_stats || {};
+  const funded = Number(stats.funded_txo_sum ?? 0);
+  const spent = Number(stats.spent_txo_sum ?? 0);
+  const sats = funded - spent;
+  const amount = sats / 1e8;
+  if (!Number.isFinite(amount) || amount < 0) throw new Error("Invalid confirmed Bitcoin balance response");
+  return amount;
+}
+
+async function dogecoinBalance(address: string): Promise<number> {
+  const data = await publicJson(DOGE_API + "/address/" + encodeURIComponent(address));
+  // Blockbook reports DOGE balances in koinus (1 DOGE = 100,000,000 koinus).
+  const amount = Number(data?.balance ?? NaN) / 1e8;
+  if (!Number.isFinite(amount) || amount < 0) throw new Error("Invalid confirmed Dogecoin balance response");
+  return amount;
+}
+
+async function solanaBalance(address: string): Promise<number> {
+  const data = await publicJson(SOLANA_RPC, {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "getBalance",
+    params: [address, { commitment: "confirmed" }],
+  });
+  if (data?.error) throw new Error("Solana balance request was rejected");
+  const lamports = Number(data?.result?.value);
+  const amount = lamports / 1e9;
+  if (!Number.isFinite(amount) || amount < 0) throw new Error("Invalid confirmed Solana balance response");
+  return amount;
+}
+
+async function liveWalletBalance(asset: string, network: string, address: string): Promise<number> {
+  if (asset === "TRX" && network === "TRON") return tronBalance(address, "TRX");
+  if (asset === "USDT" && network === "TRC20") return tronBalance(address, "USDT");
+  if ((asset === "ETH" && network === "ETHEREUM") ||
+      (asset === "USDT" && (network === "ERC20" || network === "BEP20"))) {
+    return evmBalance(address, network as "ETHEREUM" | "ERC20" | "BEP20", asset);
+  }
+  if (asset === "BTC" && network === "BITCOIN") return bitcoinBalance(address);
+  if (asset === "DOGE" && network === "DOGECOIN") return dogecoinBalance(address);
+  if (asset === "SOL" && network === "SOLANA") return solanaBalance(address);
+  throw new Error("This asset/network is not supported by the live treasury reader");
+}
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  mapper: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  async function worker() {
+    while (true) {
+      const index = nextIndex++;
+      if (index >= items.length) return;
+      results[index] = await mapper(items[index]);
+    }
+  }
+  const count = Math.min(Math.max(1, concurrency), Math.max(1, items.length));
+  await Promise.all(Array.from({ length: count }, () => worker()));
+  return results;
 }
 
 Deno.serve(async (req: Request) => {
@@ -138,14 +267,13 @@ Deno.serve(async (req: Request) => {
     }
 
     const addressRows = await readJson(
-      "user_deposit_addresses?asset_network_id=in.(trx-tron,usdt-trc20)" +
-      "&address_status=in.(active,legacy)" +
-      "&select=id,user_id,asset_code,network_code,address,address_status" +
+      "user_deposit_addresses?address_status=in.(active,legacy)" +
+      "&select=id,user_id,asset_network_id,asset_code,network_code,address,address_status,created_at" +
       "&order=user_id.asc,created_at.asc&limit=1000",
     );
-    if (!Array.isArray(addressRows)) throw new Error("Could not read TRON treasury wallet records");
+    if (!Array.isArray(addressRows)) throw new Error("Could not read active and legacy treasury wallet records");
 
-    const wallets = await Promise.all(addressRows.map(async (row: any) => {
+    const wallets = await mapWithConcurrency(addressRows, 12, async (row: any) => {
       const asset = String(row.asset_code || "").toUpperCase();
       const network = String(row.network_code || "").toUpperCase();
       const status = String(row.address_status || "").toLowerCase();
@@ -153,6 +281,7 @@ Deno.serve(async (req: Request) => {
       const base = {
         address_id: String(row.id || ""),
         user_id: String(row.user_id || ""),
+        asset_network_id: String(row.asset_network_id || ""),
         asset_code: asset,
         network_code: network,
         address_status: status,
@@ -160,18 +289,25 @@ Deno.serve(async (req: Request) => {
         unit: asset,
       };
 
-      if (!address || !["active", "legacy"].includes(status) ||
-          !((asset === "TRX" && network === "TRON") || (asset === "USDT" && network === "TRC20"))) {
+      if (!address || !["active", "legacy"].includes(status)) {
         return { ...base, ok: false, balance: null, error: "Wallet record is incomplete" };
       }
 
       try {
-        const balance = await tronBalance(address, asset as "TRX" | "USDT");
+        const balance = await liveWalletBalance(asset, network, address);
         return { ...base, ok: true, balance, error: null };
-      } catch {
-        return { ...base, ok: false, balance: null, error: "Live balance could not be verified from TRON" };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Live balance request failed";
+        console.error("Treasury live balance query failed", {
+          asset,
+          network,
+          status,
+          address_hint: address.slice(0, 4),
+          error: message.slice(0, 180),
+        });
+        return { ...base, ok: false, balance: null, error: "Live balance could not be verified on " + network };
       }
-    }));
+    });
 
     return response({
       ok: true,
