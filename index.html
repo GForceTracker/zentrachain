@@ -6522,7 +6522,7 @@ window.gfSavePlan=async function(event){
   root.innerHTML='<div class="zc-wallet-topbar"><button type="button" class="zc-admin-back" aria-label="Back" onclick="'+back+'"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg></button><h1 style="font-size:15px;opacity:.85">Withdraw</h1></div>'+
    '<section class="card panel" style="max-width:640px">'+
    (hasAsset?'<div class="eyebrow">'+safe(asset)+' · '+safe(network)+'</div>':'<div class="field"><label>Coin & network</label><div style="display:flex;gap:8px;flex-wrap:wrap">'+chips+'</div></div>')+
-   '<div class="field" style="margin-top:14px"><label for="zc-wd-user">Withdraw from member · current active wallet</label>'+(members.length?'<select id="zc-wd-user" onchange="zcWalletPickUser(this.value)">'+options+'</select>':'<div class="empty">No member has a current active wallet in '+safe(window.zcWalletWd.asset)+' · '+safe(window.zcWalletWd.network)+'. Legacy wallets are excluded.</div>')+'</div>'+
+   '<div class="field" style="margin-top:14px"><label for="zc-wd-user">Withdraw from member · current active wallet</label><select id="zc-wd-user" onchange="zcWalletPickUser(this.value)">'+(members.length?options:'<option value="">No active wallets on '+safe(window.zcWalletWd.asset)+' · '+safe(window.zcWalletWd.network)+'</option>')+'</select></div>'+
    '<p class="muted" style="font-size:12px;margin:8px 0 0">Only the newest active deposit wallet is eligible. Legacy addresses are excluded. Its latest on-chain token balance and network gas are checked live before withdrawal.</p>'+
    '<div class="notice" id="zc-wd-gas-est" style="margin-top:12px">Estimating network gas fee…</div>'+
    '<div id="zc-wd-fee-mode-field"></div>'+
@@ -6531,8 +6531,12 @@ window.gfSavePlan=async function(event){
    '<div class="field" style="margin-top:12px"><label for="zc-wd-note">Note (optional)</label><input id="zc-wd-note" placeholder="e.g. moved to trading wallet"></div>'+
    '<button class="btn primary" id="zc-wd-submit" style="margin-top:16px" onclick="zcWalletSubmitWithdraw()">Withdraw now</button>'+
    '<p class="muted" style="font-size:11px;margin-top:10px">Withdraw now opens a confirmation with the USD value, estimated coin amount and live network fee. The sending wallet pays the network fee; only the requested USD value is debited from the member.</p></section>';
-  window.zcWalletPickUser(window.zcWalletWd.user);
-  zcWalletPrepSend();
+  const memberSelect=$('zc-wd-user');if(memberSelect)memberSelect.disabled=!members.length;
+  if(window.zcWalletWd.user)window.zcWalletPickUser(window.zcWalletWd.user);
+  else{
+   const gas=$('zc-wd-gas-est');if(gas)gas.textContent='No current active source wallet is available. Legacy addresses are excluded.';
+   const submit=$('zc-wd-submit');if(submit)submit.disabled=true;
+  }
  };
  window.zcWalletFmtFeeUsd=function(v){const n=Math.max(0,Number(v||0));return '$'+n.toFixed(n>0&&n<0.01?6:4)};
 window.zcWalletGasUnit=function(network){return ({TRC20:'TRX',TRON:'TRX',ERC20:'ETH',ETHEREUM:'ETH',BEP20:'BNB',BITCOIN:'BTC',DOGECOIN:'DOGE',SOLANA:'SOL'})[String(network||'').toUpperCase()]||''};
