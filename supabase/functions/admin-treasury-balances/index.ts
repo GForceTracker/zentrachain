@@ -4,6 +4,10 @@ import { ethers } from "npm:ethers@6.13.5";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const TRON_USDT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+// Preserve the deployed project's existing dedicated TRON provider settings.
+const rawTronRpcBase = Deno.env.get("TRON_RPC_URL") || "https://tron-rpc.publicnode.com";
+const TRON_RPC_BASE = rawTronRpcBase.endsWith("/") ? rawTronRpcBase.slice(0, -1) : rawTronRpcBase;
+const TRON_PRO_API_KEY = (Deno.env.get("TRON_PRO_API_KEY") || "").trim();
 const EVM_RPC: Record<string,string> = {
   ETHEREUM: "https://ethereum-rpc.publicnode.com",
   ERC20: "https://ethereum-rpc.publicnode.com",
@@ -80,16 +84,22 @@ function tronAddressHex(address: string): string {
 }
 
 async function tronJson(path: string, body?: Record<string, unknown>) {
-  const result = await fetch("https://api.trongrid.io/wallet/" + path, {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (TRON_PRO_API_KEY) headers["TRON-PRO-API-KEY"] = TRON_PRO_API_KEY;
+  const cleanPath = path.startsWith("/") ? path.slice(1) : path;
+  const result = await fetch(TRON_RPC_BASE + "/wallet/" + cleanPath, {
     method: body ? "POST" : "GET",
-    headers: body ? { "Content-Type": "application/json" } : undefined,
+    headers,
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(15000),
+    cache: "no-store",
   });
   const raw = await result.text();
   let data: any = {};
   try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error("TRON RPC returned an unreadable response"); }
-  if (!result.ok) throw new Error("TRON RPC request failed (" + result.status + ")");
+  const detail = String(data?.Error || data?.error?.message || data?.error || data?.message || "");
+  if (!result.ok) throw new Error("TRON RPC request failed (" + result.status + ")" + (detail ? ": " + detail.slice(0, 180) : ""));
+  if (detail) throw new Error("TRON RPC rejected the request: " + detail.slice(0, 180));
   return data;
 }
 
@@ -286,7 +296,15 @@ Deno.serve(async (req: Request) => {
       try {
         const balance = await liveWalletBalance(asset, network, address);
         return { ...base, ok: true, balance, error: null };
-      } catch {
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Live balance request failed";
+        console.error("Treasury live balance query failed", {
+          asset,
+          network,
+          status,
+          address_hint: address.slice(0, 4),
+          error: message.slice(0, 180),
+        });
         return { ...base, ok: false, balance: null, error: "Live balance could not be verified on " + network };
       }
     });
