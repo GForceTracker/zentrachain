@@ -6286,7 +6286,7 @@ window.gfSavePlan=async function(event){
    const activeRows=stats.rows.filter(function(row){return String(row.address_status||'').toLowerCase()==='active'});
    const main=tile.querySelector('[data-zc-wallet-main]');
    const sub=tile.querySelector('[data-zc-wallet-sub]');
-   if(main)main.textContent=!activeRows.length?'No active wallet':(stats.active===null?'Unavailable':window.zcWalletFormatCoin(stats.active,parts[0]));
+   if(main)main.textContent=D&&D.liveBalanceError?'Unavailable':(!activeRows.length?'No active wallet':(stats.active===null?'Unavailable':window.zcWalletFormatCoin(stats.active,parts[0])));
    if(sub)sub.textContent='Live on-chain · active wallet only';
   });
   window.zcWalletUpdateUsdTotal(D);
@@ -6302,7 +6302,7 @@ window.gfSavePlan=async function(event){
     const user=(D.users||{})[row.user_id]||{};
     return '<div class="zc-wallet-history-row"><div style="min-width:0;flex:1"><b>'+safe(user.full_name||'Member')+'</b><small style="display:block;color:var(--muted)">'+safe(spec.asset+' · '+spec.network)+' · Legacy wallet</small><small style="display:block;color:var(--muted);overflow-wrap:anywhere">'+safe(row.address||'')+'</small></div><div style="text-align:right"><b>'+safe(row.ok?window.zcWalletFormatCoin(row.balance,spec.asset):'Unavailable')+'</b><small style="display:block;color:var(--muted)">'+(row.ok?'Live on-chain':'Balance check failed')+'</small></div></div>';
    }).join('');
-   return '<section class="card panel" style="margin:0"><h3 style="margin:0 0 7px">'+safe(spec.asset+' · '+spec.network)+' legacy wallets</h3><b style="display:block;font-size:21px;margin-bottom:8px">'+safe(!matched.length?'No legacy wallets':(complete?window.zcWalletFormatCoin(total,spec.asset):'Unavailable'))+'</b>'+(entries||'<div class="empty">No legacy wallets found for this network.</div>')+'</section>';
+   return '<section class="card panel" style="margin:0"><h3 style="margin:0 0 7px">'+safe(spec.asset+' · '+spec.network)+' legacy wallets</h3><b style="display:block;font-size:21px;margin-bottom:8px">'+safe(D&&D.liveBalanceError?'Unavailable':(!matched.length?'No legacy wallets':(complete?window.zcWalletFormatCoin(total,spec.asset):'Unavailable')))+'</b>'+(entries||'<div class="empty">No legacy wallets found for this network.</div>')+'</section>';
   }).join('');
   const checked=D&&D.liveBalanceCheckedAt?new Date(D.liveBalanceCheckedAt).toLocaleString():'Not checked yet';
   const error=D&&D.liveBalanceError?'<div class="notice warn" style="margin-top:10px">'+safe(D.liveBalanceError)+'</div>':'';
@@ -6322,7 +6322,7 @@ window.gfSavePlan=async function(event){
   window.__zcWalletLiveRefreshing=true;
   document.querySelectorAll('[data-zc-wallet-refresh]').forEach(function(button){button.disabled=true;});
   try{
-   const D=window.zcWalletData||await zcWalletLoad(true);
+   const D=await zcWalletLoad(true);
    const priceRefresh=zcLoadPriceMap().catch(function(error){zcPriceMap={};console.warn('Treasury USD price refresh failed:',error);});
    await Promise.all([window.zcWalletRefreshLiveBalances(D),priceRefresh]);
    window.zcWalletRenderLiveBalances(D);
@@ -6367,7 +6367,7 @@ window.gfSavePlan=async function(event){
     const liveTron=zcWalletIsLiveTron(n.asset_code,n.network_code);
     const liveStats=liveTron?zcWalletLiveStats(D,n.asset_code,n.network_code):null;
     const activeLiveRows=liveTron?liveStats.rows.filter(function(row){return String(row.address_status||'').toLowerCase()==='active'}):[];
-    const poolValue=liveTron?(!activeLiveRows.length?'No active wallet':(liveStats.active===null?'Unavailable':zcWalletFormatCoin(liveStats.active,n.asset_code))):fmtUSD(pool);
+    const poolValue=liveTron?(D.liveBalanceError?'Unavailable':(!activeLiveRows.length?'No active wallet':(liveStats.active===null?'Unavailable':zcWalletFormatCoin(liveStats.active,n.asset_code)))):fmtUSD(pool);
     const poolSub=liveTron?'Live on-chain · active wallet only':('On-chain credited '+fmtUSD(credited));
     return '<div class="deposit-network zc-wallet-tile" data-zc-wallet-key="'+safe(key)+'" role="button" tabindex="0" onclick="zcWalletCoinPage(\''+key+'\')">'+networkLogo(n)+'<div class="network-meta"><b>'+safe(n.asset_code)+' <span class="zc-network-chip">'+safe(n.network_code)+'</span></b><small>'+meta+'</small></div><div style="text-align:right"><b data-zc-wallet-main>'+poolValue+'</b><small data-zc-wallet-sub style="display:block;color:var(--muted)">'+poolSub+'</small></div><span class="zc-wallet-chevron">›</span></div>';
   }).join('');
