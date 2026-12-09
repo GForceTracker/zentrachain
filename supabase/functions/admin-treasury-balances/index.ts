@@ -173,7 +173,8 @@ async function bitcoinBalance(address: string): Promise<number> {
 
 async function dogecoinBalance(address: string): Promise<number> {
   const data = await publicJson(DOGE_API + "/address/" + encodeURIComponent(address));
-  const amount = Number(data?.balance ?? NaN);
+  // Blockbook reports DOGE balances in koinus (1 DOGE = 100,000,000 koinus).
+  const amount = Number(data?.balance ?? NaN) / 1e8;
   if (!Number.isFinite(amount) || amount < 0) throw new Error("Invalid confirmed Dogecoin balance response");
   return amount;
 }
