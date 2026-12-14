@@ -69,6 +69,7 @@ const menuKeyboard = {
   keyboard: [
     [{ text: "📊 Dashboard" }, { text: "👥 New Users" }],
     [{ text: "💬 Support Inbox" }, { text: "👥 Group Chat" }],
+    [{ text: "🏧 Withdrawals" }],
     [{ text: "🔄 Refresh" }],
   ],
   resize_keyboard: true,
@@ -128,7 +129,7 @@ async function dashboard(config: Record<string, any>) {
   const results = await Promise.all([
     count("profiles?select=id"),
     count("deposit_requests?select=id&status=eq.pending"),
-    count("withdrawal_requests?select=id&status=eq.pending"),
+    count("withdrawal_requests?select=id&status=in.(pending,under_review,approved)"),
     count("support_conversations?select=id&status=eq.open"),
   ]);
   await send(config,
@@ -199,6 +200,114 @@ async function groupChat(config: Record<string, any>) {
     "\n\nUse the button below to reply to the website group chat.",
     { inline_keyboard: [[{ text: "↩ Reply to Group Chat", callback_data: "group_reply" }]] });
 }
+async function withdrawalQueue(config: Record<string, any>, offset = 0) {
+  const pageSize = 5;
+  const safeOffset = Math.max(0, Math.min(1000000, Math.trunc(offset)));
+  const rows = await rest(
+    "withdrawal_requests?select=id,user_id,amount,asset,network,destination_address,status,created_at,crypto_amount,payout_reference" +
+    "&status=in.(pending,under_review,approved)&order=created_at.asc&limit=" + pageSize + "&offset=" + safeOffset
+  ) as Array<Record<string, any>>;
+
+  if (!rows?.length) {
+    await send(config, "🏧 <b>WITHDRAWAL REVIEW</b>\n\nThere are no pending or approved withdrawal requests waiting for action.", menuKeyboard);
+    return;
+  }
+
+  const userIds = Array.from(new Set(rows.map(row => String(row.user_id || "")).filter(Boolean)));
+  const userFilter = "in.(" + userIds.join(",") + ")";
+  const userRows = userIds.length
+    ? (await rest("profiles?select=id,full_name,email&id=" + encodeURIComponent(userFilter))) as Array<Record<string, any>>
+    : [];
+  const users = Object.fromEntries((userRows || []).map(user => [String(user.id), user]));
+
+  const details = rows.map((row, index) => {
+    const user = users[String(row.user_id)] || {};
+    const asset = String(row.asset || "USDT").toUpperCase();
+    const cryptoAmount = Number(row.crypto_amount);
+    const quote = Number.isFinite(cryptoAmount) && cryptoAmount > 0
+      ? "\nPayout quote: <b>" + esc(cryptoAmount.toLocaleString("en-US", { maximumFractionDigits: 8 })) + " " + esc(asset) + "</b>"
+      : "";
+    const reference = row.payout_reference
+      ? "\nPayout reference: <code>" + esc(row.payout_reference) + "</code>"
+      : "";
+    return (
+      "<b>" + (safeOffset + index + 1) + ". " + esc(user.full_name || user.email || ("Member " + String(row.user_id || "").slice(0, 8))) + "</b>\n" +
+      "Request: <code>" + esc(row.id) + "</code>\n" +
+      "Amount: <b>" + esc(fmtMoney(row.amount)) + " USD</b>" + quote + "\n" +
+      "Network: <b>" + esc(row.network || "—") + "</b> · Asset: <b>" + esc(asset) + "</b>\n" +
+      "Destination: <code>" + esc(row.destination_address || "—") + "</code>\n" +
+      "Status: <b>" + esc(String(row.status || "pending").replace(/_/g, " ")) + "</b>\n" +
+      "Requested: " + esc(fmtDate(row.created_at)) + reference
+    );
+  });
+
+  const buttons: Array<Array<{ text: string; callback_data: string }>> = [];
+  rows.forEach(row => {
+    const id = String(row.id || "");
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+    buttons.push([
+      { text: "✅ Approve", callback_data: "wd:approve:" + id },
+      { text: "❌ Decline", callback_data: "wd:decline:" + id },
+      { text: "🚫 Ignore", callback_data: "wd:ignore:" + id },
+    ]);
+  });
+  if (safeOffset > 0) {
+    buttons.push([{ text: "← Previous", callback_data: "withdrawals:" + Math.max(0, safeOffset - pageSize) }]);
+  }
+  if (rows.length === pageSize) {
+    buttons.push([{ text: "Next →", callback_data: "withdrawals:" + (safeOffset + pageSize) }]);
+  }
+
+  await send(
+    config,
+    "🏧 <b>WITHDRAWAL REVIEW</b>\n" +
+    "Showing requests " + (safeOffset + 1) + "–" + (safeOffset + rows.length) + ".\n\n" +
+    details.join("\n\n──────────────\n\n") +
+    "\n\n<b>Actions</b>\n" +
+    "✅ Approve creates a payout reference and changes the status to Approved. It does not send crypto or mark the request Paid.\n" +
+    "❌ Decline releases the reserved amount to the customer's Available Funds.\n" +
+    "🚫 Ignore voids the request and does not return the reserved amount.",
+    { inline_keyboard: buttons }
+  );
+}
+
+async function reviewTelegramWithdrawal(
+  config: Record<string, any>,
+  telegramUserId: string,
+  requestId: string,
+  action: "approve" | "decline" | "ignore"
+) {
+  const result = await rpc("zc_telegram_review_withdrawal", {
+    p_telegram_user_id: telegramUserId,
+    p_request_id: requestId,
+    p_action: action,
+  }) as Record<string, any>;
+
+  if (!result || result.ok !== true) throw new Error("The withdrawal action was not confirmed by the database.");
+
+  if (action === "approve") {
+    const reference = str(result.payout_reference, 120);
+    if (!reference) throw new Error("The request was approved, but no payout reference was returned. Refresh the queue and check its status.");
+    await send(
+      config,
+      "✅ <b>Withdrawal approved</b>\nPayout reference: <code>" + esc(reference) + "</code>\nStatus: <b>Approved</b>. No cryptocurrency has been sent and the request is not marked Paid.",
+      menuKeyboard
+    );
+  } else if (action === "decline") {
+    await send(
+      config,
+      "❌ <b>Withdrawal declined</b>\nThe request status is now Declined. The reserved amount has been released back to the customer's Available Funds.",
+      menuKeyboard
+    );
+  } else {
+    await send(
+      config,
+      "🚫 <b>Withdrawal ignored</b>\nThe request is now voided. The reserved amount has not been returned to the customer's Available Funds.",
+      menuKeyboard
+    );
+  }
+}
+
 async function processDirectReply(config: Record<string, any>, conversationId: string, adminId: string, text: string) {
   const conversations = await rest("support_conversations?select=id,user_id&id=eq." + encodeURIComponent(conversationId) + "&limit=1") as Array<Record<string, any>>;
   if (!conversations?.[0]) throw new Error("That support conversation no longer exists.");
@@ -296,6 +405,21 @@ Deno.serve(async (req: Request) => {
       } else if (data === "group_reply") {
         await setMode(chatId, "group", null);
         await send(config, "↩ <b>Group reply mode enabled</b>\nYour next text message will be published in the website Group Chat as an administrator.\n\nSend /cancel to leave reply mode.", menuKeyboard);
+      } else if (data === "withdrawals") {
+        await setMode(chatId, "idle", null);
+        await withdrawalQueue(config, 0);
+      } else if (data.startsWith("withdrawals:")) {
+        await setMode(chatId, "idle", null);
+        await withdrawalQueue(config, Number(data.slice(12)) || 0);
+      } else if (data.startsWith("wd:")) {
+        const match = data.match(/^wd:(approve|decline|ignore):([0-9a-f-]{36})$/i);
+        if (!match) {
+          await send(config, "⚠️ Invalid withdrawal action. Open the withdrawal queue and try again.", menuKeyboard);
+        } else {
+          await setMode(chatId, "idle", null);
+          await reviewTelegramWithdrawal(config, senderId, match[2], match[1].toLowerCase() as "approve" | "decline" | "ignore");
+          await withdrawalQueue(config, 0);
+        }
       } else if (data.startsWith("users:")) {
         await newUsers(config, Number(data.slice(6)) || 0);
       } else if (data.startsWith("inbox:")) {
@@ -331,6 +455,9 @@ Deno.serve(async (req: Request) => {
     }
     if (text === "💬 Support Inbox" || lower === "/inbox") {
       await setMode(chatId, "idle", null); await supportInbox(config, 0); return json({ ok: true });
+    }
+    if (text === "🏧 Withdrawals" || lower === "/withdrawals" || lower === "/withdraw") {
+      await setMode(chatId, "idle", null); await withdrawalQueue(config, 0); return json({ ok: true });
     }
     if (text === "👥 Group Chat" || lower === "/group") {
       await setMode(chatId, "idle", null); await groupChat(config); return json({ ok: true });
