@@ -16834,181 +16834,113 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
  if(window.__zcTelegramAdminIntegrationV1)return;
  window.__zcTelegramAdminIntegrationV1=true;
  const $=id=>document.getElementById(id);
- const pageRoot=()=>$('app-content');
-
- async function invokeTelegram(action,payload={}){
-  const result=await db.functions.invoke('telegram-admin-config',{body:{action,...payload}});
-  if(result.error){
-   let message='';
-   const response=result.error.context;
-   if(response&&typeof response.clone==='function'){
-    try{
-     const body=await response.clone().json();
-     message=String(body?.error||body?.message||'');
-    }catch(_){
-     try{message=(await response.clone().text()).slice(0,500)}catch(__){}
-    }
-   }
-   throw new Error(message||result.error.message||'Telegram request failed. Please try again.');
+ async function call(action,payload={}){
+  const r=await db.functions.invoke('telegram-admin-config',{body:{action,...payload}});
+  if(r.error){
+   let message='';const c=r.error.context;
+   if(c&&typeof c.clone==='function'){try{const b=await c.clone().json();message=String(b?.error||b?.message||'')}catch(_){try{message=(await c.clone().text()).slice(0,400)}catch(__){}}}
+   throw new Error(message||r.error.message||'Telegram request failed.');
   }
-  if(result.data?.error)throw new Error(String(result.data.error));
-  return result.data||{};
+  if(r.data?.error)throw new Error(String(r.data.error));
+  return r.data||{};
  }
-
- function ensureTelegramMenuItem(){
-  const sub=$('zc-admin-access-subnav');
-  if(!sub||sub.querySelector('[data-zc-admin-section="telegram-bot"]'))return;
-  const button=document.createElement('button');
-  button.type='button';
-  button.dataset.zcAdminSection='telegram-bot';
-  button.textContent='✈ Telegram Bot';
-  button.addEventListener('click',()=>window.zcOpenAdminSection('telegram-bot'));
-  const support=sub.querySelector('[data-zc-admin-section="support-settings"]');
-  if(support&&support.nextSibling)sub.insertBefore(button,support.nextSibling);
-  else sub.appendChild(button);
+ function ensureMenu(){
+  const sub=$('zc-admin-access-subnav');if(!sub||sub.querySelector('[data-zc-admin-section="telegram-bot"]'))return;
+  const b=document.createElement('button');b.type='button';b.dataset.zcAdminSection='telegram-bot';b.textContent='✈ Telegram Bot';
+  b.addEventListener('click',()=>window.zcOpenAdminSection('telegram-bot'));
+  const s=sub.querySelector('[data-zc-admin-section="support-settings"]');if(s&&s.nextSibling)sub.insertBefore(b,s.nextSibling);else sub.appendChild(b);
  }
-
- async function loadTelegramStatus(){
-  const status=$('zc-telegram-connection-status');
-  const details=$('zc-telegram-connection-details');
-  const test=$('zc-telegram-test');
-  const disconnect=$('zc-telegram-disconnect');
-  const tokenInput=$('zc-telegram-token');
-  const adminIdInput=$('zc-telegram-admin-id');
-  const saveButton=$('zc-telegram-save');
+ function renderIds(rows){
+  const list=$('zc-telegram-admin-id-list');if(!list)return;list.replaceChildren();
+  if(!rows.length){const p=document.createElement('p');p.className='muted';p.textContent='No Telegram User IDs are connected.';list.appendChild(p);return}
+  rows.forEach(item=>{
+   const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--border,rgba(128,128,128,.2));flex-wrap:wrap';
+   const left=document.createElement('div');left.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap';
+   const id=document.createElement('strong');id.textContent=String(item.telegram_user_id||'');id.style.fontVariantNumeric='tabular-nums';left.appendChild(id);
+   const tag=document.createElement('span');tag.className='zc-admin-status'+(item.is_owner?' good':'');tag.textContent=item.is_owner?'Primary':'Manager';left.appendChild(tag);
+   const rm=document.createElement('button');rm.type='button';rm.className='btn danger';rm.textContent='Remove ID';rm.onclick=()=>removeManager(String(item.telegram_user_id||''),rm);
+   row.append(left,rm);list.appendChild(row);
+  });
+ }
+ async function loadStatus(){
+  const status=$('zc-telegram-connection-status'),details=$('zc-telegram-connection-details'),api=$('zc-telegram-api-display');
+  const test=$('zc-telegram-test'),del=$('zc-telegram-disconnect'),token=$('zc-telegram-token'),primary=$('zc-telegram-admin-id'),save=$('zc-telegram-save');
   if(status)status.textContent='Checking Telegram bot status…';
   try{
-   const result=await db.rpc('zc_get_telegram_settings');
-   if(result.error)throw result.error;
-   const config=result.data||{};
-   if(!config.configured){
-    if(status)status.textContent='Not connected';
-    if(details)details.textContent='No Telegram bot is connected. Enter the new BotFather token and your Telegram User ID to connect one.';
-    if(tokenInput)tokenInput.placeholder='Paste your BotFather token';
-    if(adminIdInput)adminIdInput.value='';
-    if(saveButton)saveButton.textContent='Connect Telegram bot';
-    if(test)test.classList.add('hidden');
-    if(disconnect)disconnect.classList.add('hidden');
-    return;
+   const r=await db.rpc('zc_get_telegram_settings');if(r.error)throw r.error;const c=r.data||{};
+   if(!c.configured){
+    if(status)status.textContent='Not connected';if(details)details.textContent='No Telegram bot is registered. Enter a BotFather token and your Telegram User ID to connect one.';
+    if(api)api.textContent='No saved Bot API token';if(token){token.value='';token.placeholder='Paste your BotFather token'}if(primary)primary.value='';
+    if(save)save.textContent='Connect Telegram bot';if(test)test.classList.add('hidden');if(del)del.classList.add('hidden');
+    const p=$('zc-telegram-managers-panel');if(p)p.classList.add('hidden');renderIds([]);return;
    }
-   const savedUserId=String(config.admin_telegram_user_id||config.admin_chat_id||'');
-   if(adminIdInput)adminIdInput.value=savedUserId;
-   if(tokenInput){
-    tokenInput.value='';
-    tokenInput.placeholder='Enter a new token to replace the current bot';
-   }
-   if(status)status.textContent=config.enabled?'Connected':'Saved but not active';
-   if(details)details.textContent='Current bot: @'+(config.bot_username||'unknown')+' · Telegram User ID: '+(savedUserId||'—')+' · Token stored securely'+(config.updated_at?' · Updated '+new Date(config.updated_at).toLocaleString():'');
-   if(saveButton)saveButton.textContent='Replace Telegram bot';
-   // Keep Test visible for saved-but-disabled configs so it can repair activation.
-   if(test)test.classList.remove('hidden');
-   if(disconnect)disconnect.classList.remove('hidden');
-  }catch(error){
-   if(status)status.textContent='Could not read Telegram bot status';
-   if(details)details.textContent=error?.message||'The Telegram status could not be loaded.';
-   if(test)test.classList.add('hidden');
-   if(disconnect)disconnect.classList.add('hidden');
-  }
+   const rows=Array.isArray(c.admin_users)?c.admin_users:[];
+   if(primary)primary.value=String(c.admin_telegram_user_id||c.admin_chat_id||'');
+   if(token){token.value='';token.placeholder='Enter a new token to replace the saved bot'}
+   if(status)status.textContent=c.enabled?'Connected':'Saved but currently inactive';
+   if(details)details.textContent='Bot: @'+(c.bot_username||'unknown')+' · '+rows.length+' authorized Telegram User ID'+(rows.length===1?'':'s');
+   if(api)api.textContent='••••••••••••••••••••  (saved securely; full token is never displayed)';
+   if(save)save.textContent='Replace Telegram bot';if(test)test.classList.remove('hidden');if(del)del.classList.remove('hidden');
+   const p=$('zc-telegram-managers-panel');if(p)p.classList.remove('hidden');renderIds(rows);
+  }catch(e){if(status)status.textContent='Could not read Telegram bot status';if(details)details.textContent=e?.message||'Telegram settings could not be loaded.';if(api)api.textContent='Saved API token status unavailable';if(test)test.classList.add('hidden');if(del)del.classList.add('hidden')}
  }
-
- async function saveTelegramBot(){
-  const tokenInput=$('zc-telegram-token');
-  const adminIdInput=$('zc-telegram-admin-id');
-  const button=$('zc-telegram-save');
-  const status=$('zc-telegram-save-status');
-  const token=tokenInput?.value.trim()||'';
-  const adminId=adminIdInput?.value.trim()||'';
-  if(!/^[0-9]{4,20}$/.test(adminId)){
-   if(status)status.textContent='Enter your numeric Telegram User ID (4–20 digits).';
-   return;
-  }
-  if(button){button.disabled=true;button.textContent=token?'Replacing…':'Connecting…'}
-  if(status)status.textContent=token
-   ?'Checking the new bot, verifying your private chat and replacing the saved connection…'
-   :'Checking and reconnecting the securely saved bot…';
-  try{
-   const data=await invokeTelegram('save',{bot_token:token,admin_telegram_user_id:adminId});
-   if(tokenInput)tokenInput.value='';
-   if(status)status.textContent='Connected successfully to @'+(data.bot_username||'your bot')+'. '+(data.replaced?'The previous bot has been replaced.':'Your Telegram bot is active.');
-   if(typeof toast==='function')toast(data.replaced?'Telegram bot replaced successfully.':'Telegram bot connected successfully.');
-   await loadTelegramStatus();
-  }catch(error){
-   if(status)status.textContent=error?.message||'Telegram bot could not be connected.';
-   if(typeof toast==='function')toast(error?.message||'Telegram bot could not be connected.',true);
-  }finally{
-   if(button){button.disabled=false;button.textContent='Save Telegram settings'}
-   await loadTelegramStatus();
-  }
+ async function saveBot(){
+  const token=$('zc-telegram-token'),primary=$('zc-telegram-admin-id'),button=$('zc-telegram-save'),status=$('zc-telegram-save-status');
+  const botToken=token?.value.trim()||'',id=primary?.value.trim()||'';
+  if(!/^[0-9]{4,20}$/.test(id)){if(status)status.textContent='Enter your numeric Telegram User ID (4–20 digits).';return}
+  if(button){button.disabled=true;button.textContent=botToken?'Replacing…':'Connecting…'}
+  if(status)status.textContent=botToken?'Verifying the new bot and replacing the saved connection…':'Reconnecting the securely stored bot…';
+  try{const r=await call('save',{bot_token:botToken,admin_telegram_user_id:id});if(token)token.value='';if(status)status.textContent='Connected to @'+(r.bot_username||'your bot')+'. '+(r.replaced?'The previous bot was replaced.':'The bot is active.');if(typeof toast==='function')toast(r.replaced?'Telegram bot replaced successfully.':'Telegram bot connected successfully.')}
+  catch(e){if(status)status.textContent=e?.message||'Telegram bot could not be connected.';if(typeof toast==='function')toast(e?.message||'Telegram bot could not be connected.',true)}
+  finally{if(button){button.disabled=false;button.textContent='Save Telegram settings'}await loadStatus()}
  }
-
- async function testTelegramBot(){
-  const button=$('zc-telegram-test'),status=$('zc-telegram-connection-status');
-  if(button){button.disabled=true;button.textContent='Checking…'}
-  try{
-   const data=await invokeTelegram('test');
-   if(status)status.textContent='Connected · test message sent';
-   if(typeof toast==='function')toast(data.message||'Telegram test message sent and connection activated.');
-   await loadTelegramStatus();
-  }catch(error){
-   if(status)status.textContent=error?.message||'Telegram test failed.';
-   if(typeof toast==='function')toast(error?.message||'Telegram test failed.',true);
-  }finally{if(button){button.disabled=false;button.textContent='Send test message'}}
+ async function testBot(){
+  const b=$('zc-telegram-test'),s=$('zc-telegram-connection-status');if(b){b.disabled=true;b.textContent='Checking…'}
+  try{const r=await call('test');if(s)s.textContent='Connected · test message sent';if(typeof toast==='function')toast(r.message||'Telegram test message sent.');await loadStatus()}
+  catch(e){if(s)s.textContent=e?.message||'Telegram test failed.';if(typeof toast==='function')toast(e?.message||'Telegram test failed.',true)}
+  finally{if(b){b.disabled=false;b.textContent='Send test message'}}
  }
-
- async function disconnectTelegramBot(){
-  if(!window.confirm('Delete the current Telegram bot connection? This removes its saved encrypted token and webhook, and you can then connect a different bot.'))return;
-  const button=$('zc-telegram-disconnect'),status=$('zc-telegram-connection-status');
-  const tokenInput=$('zc-telegram-token'),adminIdInput=$('zc-telegram-admin-id');
-  if(button){button.disabled=true;button.textContent='Deleting…'}
-  try{
-   await invokeTelegram('disconnect');
-   if(tokenInput)tokenInput.value='';
-   if(adminIdInput)adminIdInput.value='';
-   if(status)status.textContent='Bot deleted · not connected';
-   if(typeof toast==='function')toast('Telegram bot deleted. You can now connect a new bot.');
-   await loadTelegramStatus();
-  }catch(error){
-   if(status)status.textContent=error?.message||'Could not delete the Telegram bot.';
-   if(typeof toast==='function')toast(error?.message||'Could not delete Telegram bot.',true);
-  }finally{if(button){button.disabled=false;button.textContent='Delete current bot'}}
+ async function addManager(){
+  const input=$('zc-telegram-add-admin-id'),b=$('zc-telegram-add-admin'),s=$('zc-telegram-manager-status'),id=input?.value.trim()||'';
+  if(!/^[0-9]{4,20}$/.test(id)){if(s)s.textContent='Enter a valid numeric Telegram User ID (4–20 digits).';return}
+  if(!window.confirm('Grant manager access to Telegram User ID '+id+'? This account will receive customer, deposit and withdrawal alerts and can use the admin keyboard to manage support chats.'))return;
+  if(b){b.disabled=true;b.textContent='Adding…'}if(s)s.textContent='Checking that this person has pressed Start on your bot…';
+  try{const r=await call('add-admin',{telegram_user_id:id});if(input)input.value='';if(s)s.textContent=r.already_exists?'This Telegram User ID is already authorized.':'Telegram User ID '+id+' was added.';if(typeof toast==='function')toast(r.already_exists?'Telegram ID is already authorized.':'Telegram manager added.');await loadStatus()}
+  catch(e){if(s)s.textContent=e?.message||'Could not add this Telegram User ID.';if(typeof toast==='function')toast(e?.message||'Could not add Telegram manager.',true)}
+  finally{if(b){b.disabled=false;b.textContent='Add manager'}}
  }
-
- async function openTelegramAdminPage(){
-  const c=pageRoot();if(!c)return;
+ async function removeManager(id,b){
+  if(!/^[0-9]{4,20}$/.test(id))return;if(!window.confirm('Remove Telegram User ID '+id+'? It will immediately lose access to the bot keyboard and notifications.'))return;
+  const s=$('zc-telegram-manager-status');if(b){b.disabled=true;b.textContent='Removing…'}if(s)s.textContent='Removing ID…';
+  try{await call('remove-admin',{telegram_user_id:id});if(s)s.textContent='Telegram User ID '+id+' removed.';if(typeof toast==='function')toast('Telegram manager removed.');await loadStatus()}
+  catch(e){if(s)s.textContent=e?.message||'Could not remove this Telegram User ID.';if(typeof toast==='function')toast(e?.message||'Could not remove Telegram manager.',true)}
+  finally{if(b){b.disabled=false;b.textContent='Remove ID'}}
+ }
+ async function deleteBot(){
+  if(!window.confirm('Delete the current Telegram bot, saved Bot API token, webhook configuration and every authorized Telegram User ID? You can connect another bot afterwards.'))return;
+  const b=$('zc-telegram-disconnect'),s=$('zc-telegram-connection-status');if(b){b.disabled=true;b.textContent='Deleting…'}if(s)s.textContent='Deleting Bot API token, webhook settings and all Telegram User IDs…';
+  try{const r=await call('disconnect');if(s)s.textContent='Bot deleted · API token and all IDs removed';if(typeof toast==='function')toast(r.message||'Telegram bot and IDs deleted.');await loadStatus()}
+  catch(e){if(s)s.textContent=e?.message||'Could not delete the Telegram bot.';if(typeof toast==='function')toast(e?.message||'Could not delete Telegram bot.',true);await loadStatus()}
+  finally{if(b){b.disabled=false;b.textContent='Delete current bot'}}
+ }
+ async function openPage(){
+  const c=$('app-content');if(!c)return;
   c.innerHTML=
-   '<div class="zc-admin-page-head"><button type="button" class="zc-admin-back" aria-label="Back to Admin Access" onclick="zcAdminBackToMenu()"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg></button><div class="zc-admin-page-copy"><div class="eyebrow">ADMIN ACCESS</div><h1>Telegram Bot</h1><p class="muted">Connect a new bot, replace the current one, test the connection or delete it.</p></div><span class="zc-admin-status good">Administrator</span></div>'+
-   '<section class="card panel zc-admin-settings-card" style="margin-top:18px">'+
-    '<div class="eyebrow">BOT CONNECTION</div><h3 style="margin:6px 0 8px">Telegram admin notifications</h3>'+
-    '<p class="muted" style="line-height:1.6">Create your bot with <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">BotFather</a>. Open the new bot in Telegram and press <b>Start</b> once. Enter its token and your numeric Telegram User ID below. You do not need a separate Chat ID. The token is encrypted on the server and never shown again.</p>'+
-    '<div class="notice" style="margin:14px 0"><b>Connection status:</b> <span id="zc-telegram-connection-status">Checking…</span><div id="zc-telegram-connection-details" class="muted" style="margin-top:5px">Loading connection details…</div></div>'+
-    '<div class="field" style="margin-top:18px"><label for="zc-telegram-token">Bot token from BotFather</label><input id="zc-telegram-token" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Paste your BotFather token"><small class="muted">Enter a different token to replace the current bot. Leave it blank only to reconnect the already saved bot.</small></div>'+
-    '<div class="field" style="margin-top:12px"><label for="zc-telegram-admin-id">Your Telegram User ID</label><input id="zc-telegram-admin-id" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Enter your numeric Telegram User ID"><small class="muted">This is your personal numeric Telegram User ID. The app uses it as your private chat destination.</small></div>'+
-    '<div class="zc-admin-settings-actions"><button class="btn primary" type="button" id="zc-telegram-save">Connect Telegram bot</button></div>'+
-    '<div id="zc-telegram-save-status" class="muted" style="margin-top:10px" aria-live="polite"></div>'+
-   '</section>'+
-   '<section class="card panel" style="margin-top:14px"><div class="eyebrow">BOT CONTROLS</div><h3 style="margin:6px 0">Test or delete</h3><p class="muted">Test also repairs a saved-but-inactive connection. Delete removes the current webhook and encrypted token so another bot can be connected.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn primary hidden" type="button" id="zc-telegram-test">Send test message</button><button class="btn danger hidden" type="button" id="zc-telegram-disconnect">Delete current bot</button></div></section>'+
-   '<section class="card panel" style="margin-top:14px"><div class="eyebrow">WHAT THE BOT CAN DO</div><div style="display:grid;gap:9px;margin-top:10px"><div><b>Notifications</b><div class="muted">New signups, deposits, withdrawals, direct support messages, group chat messages, plan purchases and free plan claims.</div></div><div><b>Telegram keyboard</b><div class="muted">Dashboard, New Users, Support Inbox, Group Chat and Refresh buttons.</div></div><div><b>Chat replies</b><div class="muted">Reply to direct support chats and Group Chat messages from Telegram.</div></div></div></section>';
-
-  $('zc-telegram-save').onclick=saveTelegramBot;
-  $('zc-telegram-test').onclick=testTelegramBot;
-  $('zc-telegram-disconnect').onclick=disconnectTelegramBot;
-  await loadTelegramStatus();
+   '<div class="zc-admin-page-head"><button type="button" class="zc-admin-back" aria-label="Back to Admin Access" onclick="zcAdminBackToMenu()"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg></button><div class="zc-admin-page-copy"><div class="eyebrow">ADMIN ACCESS</div><h1>Telegram Bot</h1><p class="muted">Manage the Bot API connection and every Telegram account allowed to operate it.</p></div><span class="zc-admin-status good">Administrator</span></div>'+
+   '<section class="card panel zc-admin-settings-card" style="margin-top:18px"><div class="eyebrow">BOT API</div><h3 style="margin:6px 0 8px">Telegram bot connection</h3><p class="muted" style="line-height:1.6">Create your bot with <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">BotFather</a>. Open the bot and press <b>Start</b> before connecting it. The saved API token is encrypted and shown only as a masked value.</p><div class="notice" style="margin:14px 0"><b>Connection status:</b> <span id="zc-telegram-connection-status">Checking…</span><div id="zc-telegram-connection-details" class="muted" style="margin-top:5px">Loading connection details…</div></div><div class="field" style="margin-top:14px"><label>Saved Bot API token</label><div id="zc-telegram-api-display" class="notice" style="font-family:monospace;overflow-wrap:anywhere">Checking…</div><small class="muted">The full token is never sent back to the browser. Delete the current bot to erase it, or enter a new token below to replace it.</small></div><div class="field" style="margin-top:14px"><label for="zc-telegram-token">New Bot API token from BotFather</label><input id="zc-telegram-token" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Paste your BotFather token"><small class="muted">Leave blank to keep the saved bot. Enter a different token to replace it.</small></div><div class="field" style="margin-top:12px"><label for="zc-telegram-admin-id">Primary Telegram User ID</label><input id="zc-telegram-admin-id" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Enter your numeric Telegram User ID"><small class="muted">Your primary private Telegram account. Additional IDs are listed below.</small></div><div class="zc-admin-settings-actions"><button class="btn primary" type="button" id="zc-telegram-save">Connect Telegram bot</button></div><div id="zc-telegram-save-status" class="muted" style="margin-top:10px" aria-live="polite"></div></section>'+
+   '<section id="zc-telegram-managers-panel" class="card panel hidden" style="margin-top:14px"><div class="eyebrow">AUTHORIZED TELEGRAM USER IDs</div><h3 style="margin:6px 0 8px">Bot managers</h3><p class="muted" style="line-height:1.6">Every ID listed here can use the Telegram admin keyboard, receive account alerts, view new users and reply to direct and group chats. Each person must open the bot and press Start before being added.</p><div id="zc-telegram-admin-id-list" style="margin-top:12px"></div><div class="field" style="margin-top:16px"><label for="zc-telegram-add-admin-id">Add another Telegram User ID</label><input id="zc-telegram-add-admin-id" type="text" inputmode="numeric" autocomplete="off" placeholder="Enter numeric Telegram User ID"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn primary" type="button" id="zc-telegram-add-admin">Add manager</button></div><div id="zc-telegram-manager-status" class="muted" style="margin-top:10px" aria-live="polite"></div></section>'+
+   '<section class="card panel" style="margin-top:14px"><div class="eyebrow">BOT CONTROLS</div><h3 style="margin:6px 0">Test or delete</h3><p class="muted">Test repairs a saved-but-inactive connection. Delete removes the Bot API token, webhook configuration and every authorized Telegram User ID.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn primary hidden" type="button" id="zc-telegram-test">Send test message</button><button class="btn danger hidden" type="button" id="zc-telegram-disconnect">Delete current bot</button></div></section>'+
+   '<section class="card panel" style="margin-top:14px"><div class="eyebrow">BOT FEATURES</div><div style="display:grid;gap:9px;margin-top:10px"><div><b>Notifications</b><div class="muted">New signups, deposits, withdrawals, direct support messages, group chat messages, plan purchases and free plan claims go to every authorized manager.</div></div><div><b>Telegram keyboard</b><div class="muted">Dashboard, New Users, Support Inbox, Group Chat and Refresh.</div></div><div><b>Chat replies</b><div class="muted">Each manager receives bot responses in their own private Telegram chat. Website replies are posted as the ZentraChain administrator.</div></div></div></section>';
+  $('zc-telegram-save').onclick=saveBot;$('zc-telegram-test').onclick=testBot;$('zc-telegram-disconnect').onclick=deleteBot;$('zc-telegram-add-admin').onclick=addManager;await loadStatus();
  }
-
- const originalOpen=window.zcOpenAdminSection;
+ const original=window.zcOpenAdminSection;
  window.zcOpenAdminSection=async function(id){
-  if(id!=='telegram-bot')return typeof originalOpen==='function'?originalOpen.apply(this,arguments):undefined;
+  if(id!=='telegram-bot')return typeof original==='function'?original.apply(this,arguments):undefined;
   if(typeof profile==='undefined'||profile?.role!=='admin'){if(typeof toast==='function')toast('Administrator access required.',true);return}
-  ensureTelegramMenuItem();
-  document.querySelectorAll('[data-zc-admin-section]').forEach(button=>button.classList.toggle('active',button.dataset.zcAdminSection==='telegram-bot'));
-  if(typeof closeDrawer==='function')closeDrawer();
-  return openTelegramAdminPage();
+  ensureMenu();document.querySelectorAll('[data-zc-admin-section]').forEach(b=>b.classList.toggle('active',b.dataset.zcAdminSection==='telegram-bot'));
+  if(typeof closeDrawer==='function')closeDrawer();return openPage();
  };
-
- ensureTelegramMenuItem();
- if(document.body&&window.MutationObserver){
-  new MutationObserver(ensureTelegramMenuItem).observe(document.body,{childList:true,subtree:true});
- }
+ ensureMenu();if(document.body&&window.MutationObserver)new MutationObserver(ensureMenu).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 <script src="js/zentrachain-language.js?v=8"></script>

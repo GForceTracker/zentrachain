@@ -1,0 +1,373 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") ?? "").trim();
+const SERVICE_KEY = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+function str(value: unknown, max = 500): string {
+  return String(value ?? "").trim().slice(0, max);
+}
+function esc(value: unknown): string {
+  return str(value, 3500).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c] ?? c));
+}
+function sameSecret(a: string, b: string): boolean {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+async function rpc(name: string, body: Record<string, unknown>) {
+  const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + name, {
+    method: "POST",
+    headers: {
+      apikey: SERVICE_KEY,
+      Authorization: "Bearer " + SERVICE_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(12000),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(str(data?.message || data?.details || data?.hint, 350) || name + " failed (" + response.status + ")");
+  return data;
+}
+async function rest(path: string, init: RequestInit = {}) {
+  const response = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+    ...init,
+    headers: {
+      apikey: SERVICE_KEY,
+      Authorization: "Bearer " + SERVICE_KEY,
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+    },
+    signal: init.signal ?? AbortSignal.timeout(12000),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error("Database request failed (" + response.status + "): " + text.slice(0, 250));
+  if (!text) return null;
+  try { return JSON.parse(text); } catch { return text; }
+}
+async function telegram(token: string, method: string, body: Record<string, unknown> = {}) {
+  const response = await fetch("https://api.telegram.org/bot" + token + "/" + method, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(12000),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data?.ok !== true) throw new Error(str(data?.description, 300) || "Telegram API returned HTTP " + response.status);
+  return data.result;
+}
+const menuKeyboard = {
+  keyboard: [
+    [{ text: "📊 Dashboard" }, { text: "👥 New Users" }],
+    [{ text: "💬 Support Inbox" }, { text: "👥 Group Chat" }],
+    [{ text: "🔄 Refresh" }],
+  ],
+  resize_keyboard: true,
+  is_persistent: true,
+  input_field_placeholder: "Choose an admin action or reply to a chat",
+};
+async function send(config: Record<string, any>, text: string, replyMarkup?: Record<string, unknown>) {
+  return await telegram(config.bot_token, "sendMessage", {
+    chat_id: config.admin_chat_id,
+    text,
+    parse_mode: "HTML",
+    disable_web_page_preview: true,
+    ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+  });
+}
+async function answerCallback(config: Record<string, any>, id: string, text = "") {
+  try { await telegram(config.bot_token, "answerCallbackQuery", { callback_query_id: id, text: str(text, 180) }); }
+  catch (error) { console.warn("Could not answer Telegram callback:", str((error as Error)?.message || error, 150)); }
+}
+async function setMode(chatId: string, mode: "idle" | "support" | "group", conversationId: string | null = null) {
+  await rpc("zc_telegram_set_session", {
+    p_chat_id: chatId,
+    p_mode: mode,
+    p_conversation_id: conversationId,
+  });
+}
+async function getMode(chatId: string) {
+  return await rpc("zc_telegram_get_session", { p_chat_id: chatId });
+}
+function fmtDate(value: unknown) {
+  const date = new Date(String(value ?? ""));
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-US", { timeZone: "UTC" }) + " UTC";
+}
+function fmtMoney(value: unknown) {
+  const n = Number(value ?? 0);
+  return "$" + (Number.isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00");
+}
+async function sendMenu(config: Record<string, any>) {
+  await send(config, "🤖 <b>ZentraChain Admin Bot</b>\nChoose an action below. When you open a customer chat or Group Chat, your next message will be sent as an administrator reply.", menuKeyboard);
+}
+async function dashboard(config: Record<string, any>) {
+  const count = async (path: string) => {
+    const response = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+      method: "HEAD",
+      headers: {
+        apikey: SERVICE_KEY,
+        Authorization: "Bearer " + SERVICE_KEY,
+        Prefer: "count=exact",
+        Range: "0-0",
+      },
+    });
+    if (!response.ok) throw new Error("Could not read admin counts (" + response.status + ")");
+    const contentRange = response.headers.get("content-range") ?? "";
+    const match = contentRange.match(/\/(\d+)$/);
+    return match ? Number(match[1]) : 0;
+  };
+  const results = await Promise.all([
+    count("profiles?select=id"),
+    count("deposit_requests?select=id&status=eq.pending"),
+    count("withdrawal_requests?select=id&status=eq.pending"),
+    count("support_conversations?select=id&status=eq.open"),
+  ]);
+  await send(config,
+    "📊 <b>ZENTRACHAIN ADMIN OVERVIEW</b>\n\n" +
+    "👥 Registered users: <b>" + results[0] + "</b>\n" +
+    "💰 Pending deposits: <b>" + results[1] + "</b>\n" +
+    "🏧 Pending withdrawals: <b>" + results[2] + "</b>\n" +
+    "💬 Open support chats: <b>" + results[3] + "</b>",
+    menuKeyboard
+  );
+}
+async function newUsers(config: Record<string, any>, offset = 0) {
+  const safeOffset = Math.max(0, Math.min(1000000, Math.trunc(offset)));
+  const rows = await rest(
+    "profiles?select=id,full_name,email,created_at&order=created_at.desc&limit=10&offset=" + safeOffset
+  ) as Array<Record<string, any>>;
+  if (!rows?.length) {
+    await send(config, "👥 <b>NEW USERS</b>\n\nNo users were found on this page.", menuKeyboard);
+    return;
+  }
+  const text = rows.map((user, i) =>
+    "<b>" + (safeOffset + i + 1) + ". " + esc(user.full_name || "Member") + "</b>\n" +
+    "✉ " + esc(user.email || "No email") + "\n" +
+    "🕒 " + esc(fmtDate(user.created_at))
+  ).join("\n\n");
+  const nav: Array<Array<{ text: string; callback_data: string }>> = [];
+  if (safeOffset > 0) nav.push([{ text: "← Previous", callback_data: "users:" + Math.max(0, safeOffset - 10) }]);
+  if (rows.length === 10) nav.push([{ text: "Next →", callback_data: "users:" + (safeOffset + 10) }]);
+  await send(config, "👥 <b>NEW USERS</b>\nShowing users " + (safeOffset + 1) + "–" + (safeOffset + rows.length) + "\n\n" + text,
+    nav.length ? { inline_keyboard: nav } : menuKeyboard);
+}
+async function supportInbox(config: Record<string, any>, offset = 0) {
+  const safeOffset = Math.max(0, Math.min(1000000, Math.trunc(offset)));
+  const rows = await rest(
+    "support_conversations?select=id,user_id,status,last_message_preview,last_message_at&order=last_message_at.desc&limit=8&offset=" + safeOffset
+  ) as Array<Record<string, any>>;
+  if (!rows?.length) {
+    await send(config, "💬 <b>SUPPORT INBOX</b>\n\nNo customer conversations were found.", menuKeyboard);
+    return;
+  }
+  const ids = rows.map(x => String(x.user_id)).filter(Boolean);
+  const idFilter = "in.(" + ids.join(",") + ")";
+  const userRows = await rest("profiles?select=id,full_name,email&id=" + encodeURIComponent(idFilter)) as Array<Record<string, any>>;
+  const users = Object.fromEntries((userRows || []).map(x => [x.id, x]));
+  const buttons = rows.map(conversation => {
+    const user = users[conversation.user_id] || {};
+    const label = String(user.full_name || user.email || "Customer").slice(0, 45);
+    const newMessage = String(conversation.last_message_preview || "").slice(0, 70);
+    return [{ text: "↩ " + label, callback_data: "reply:" + conversation.id }];
+  });
+  buttons.push([{ text: "Refresh inbox", callback_data: "inbox:" + safeOffset }]);
+  await send(config, "💬 <b>SUPPORT INBOX</b>\nSelect a customer to open the reply mode.\n\n" +
+    rows.map((conversation, i) => {
+      const user = users[conversation.user_id] || {};
+      return "<b>" + (safeOffset + i + 1) + ". " + esc(user.full_name || user.email || "Customer") + "</b>\n" +
+        esc(conversation.last_message_preview || "No message preview") + "\n" +
+        "Status: " + esc(conversation.status || "open") + " · " + esc(fmtDate(conversation.last_message_at));
+    }).join("\n\n"),
+    { inline_keyboard: buttons });
+}
+async function groupChat(config: Record<string, any>) {
+  const rows = await rest("community_messages?select=id,sender_id,author_name,body,created_at,deleted_at&deleted_at=is.null&order=created_at.desc&limit=8") as Array<Record<string, any>>;
+  const body = (rows || []).reverse().map(row =>
+    "<b>" + esc(row.author_name || "Member") + "</b> · " + esc(fmtDate(row.created_at)) + "\n" +
+    esc(row.body || "[Photo or attachment]")
+  ).join("\n\n");
+  await send(config, "👥 <b>GROUP CHAT</b>\n\n" + (body || "No group messages yet.") +
+    "\n\nUse the button below to reply to the website group chat.",
+    { inline_keyboard: [[{ text: "↩ Reply to Group Chat", callback_data: "group_reply" }]] });
+}
+async function processDirectReply(config: Record<string, any>, conversationId: string, adminId: string, text: string) {
+  const conversations = await rest("support_conversations?select=id,user_id&id=eq." + encodeURIComponent(conversationId) + "&limit=1") as Array<Record<string, any>>;
+  if (!conversations?.[0]) throw new Error("That support conversation no longer exists.");
+  const now = new Date().toISOString();
+  await rest("support_messages", {
+    method: "POST",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ conversation_id: conversationId, sender_id: adminId, body: text }),
+  });
+  const updateResponse = await fetch(SUPABASE_URL + "/rest/v1/support_conversations?id=eq." + encodeURIComponent(conversationId), {
+    method: "PATCH",
+    headers: {
+      apikey: SERVICE_KEY,
+      Authorization: "Bearer " + SERVICE_KEY,
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    },
+    body: JSON.stringify({
+      status: "open",
+      last_message_preview: text.slice(0, 160),
+      last_message_at: now,
+      last_message_sender_id: adminId,
+      admin_last_read_at: now,
+      updated_at: now,
+    }),
+  });
+  if (!updateResponse.ok) throw new Error("The reply was saved but the support thread could not be refreshed.");
+}
+async function processGroupReply(config: Record<string, any>, adminId: string, adminName: string, text: string) {
+  await rest("community_messages", {
+    method: "POST",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({
+      sender_id: adminId,
+      author_name: adminName,
+      body: text,
+      language_code: "en",
+    }),
+  });
+}
+async function adminProfile(adminId: string) {
+  const rows = await rest("profiles?select=full_name,email&id=eq." + encodeURIComponent(adminId) + "&limit=1") as Array<Record<string, any>>;
+  return rows?.[0] ?? {};
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") return json({ ok: true });
+  if (!SUPABASE_URL || !SERVICE_KEY) return json({ error: "Server configuration is missing" }, 503);
+  let errorConfig: Record<string, any> | null = null;
+  let errorChatId = "";
+  try {
+    const config = await rpc("zc_telegram_runtime_config", {});
+    errorConfig = config;
+    const suppliedSecret = req.headers.get("x-telegram-bot-api-secret-token") ?? "";
+    if (!config?.configured || !config?.enabled || !config?.bot_token ||
+        !sameSecret(suppliedSecret, str(config.webhook_secret, 128))) {
+      return json({ ok: true });
+    }
+
+    const update = await req.json().catch(() => ({}));
+    const message = update?.message;
+    const callback = update?.callback_query;
+    const sourceChat = callback?.message?.chat ?? message?.chat;
+    const sender = callback?.from ?? message?.from;
+    const chatId = str(sourceChat?.id, 40);
+    const senderId = str(sender?.id, 40);
+    errorChatId = chatId;
+    const allowedAdmins = Array.isArray(config.admin_users) && config.admin_users.length
+      ? config.admin_users
+      : [{ telegram_user_id: config.admin_telegram_user_id, chat_id: config.admin_chat_id }];
+    const authorizedChat = allowedAdmins.some((item: Record<string, unknown>) =>
+      String(item?.telegram_user_id ?? "") === senderId &&
+      String(item?.chat_id ?? "") === chatId
+    );
+    if (!chatId || !senderId || chatId !== senderId || !authorizedChat) {
+      return json({ ok: true });
+    }
+
+    // All replies and keyboard responses in this update must go back to the
+    // manager who sent it, not always to the original/primary manager.
+    config.admin_chat_id = chatId;
+    config.admin_telegram_user_id = senderId;
+
+    const admin = await adminProfile(str(config.admin_user_id, 80));
+    const adminName = str(admin.full_name, 100) || "ZentraChain Admin";
+
+    if (callback?.id) {
+      const data = str(callback.data, 64);
+      await answerCallback(config, str(callback.id, 100));
+      if (data.startsWith("reply:")) {
+        const conversationId = data.slice(6);
+        if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return json({ ok: true });
+        await setMode(chatId, "support", conversationId);
+        await send(config, "↩ <b>Reply mode enabled</b>\nYour next text message will be sent to that customer in the website's direct support chat.\n\nSend /cancel to leave reply mode.", menuKeyboard);
+      } else if (data === "group_reply") {
+        await setMode(chatId, "group", null);
+        await send(config, "↩ <b>Group reply mode enabled</b>\nYour next text message will be published in the website Group Chat as an administrator.\n\nSend /cancel to leave reply mode.", menuKeyboard);
+      } else if (data.startsWith("users:")) {
+        await newUsers(config, Number(data.slice(6)) || 0);
+      } else if (data.startsWith("inbox:")) {
+        await supportInbox(config, Number(data.slice(6)) || 0);
+      } else if (data === "dashboard") {
+        await dashboard(config);
+      } else if (data === "menu") {
+        await setMode(chatId, "idle", null);
+        await sendMenu(config);
+      }
+      return json({ ok: true });
+    }
+
+    if (!message?.text) return json({ ok: true });
+    const text = str(message.text, 3000);
+    const lower = text.toLowerCase();
+
+    if (lower === "/start" || lower.startsWith("/start@") || lower === "/menu" || lower === "menu") {
+      await setMode(chatId, "idle", null);
+      await sendMenu(config);
+      return json({ ok: true });
+    }
+    if (lower === "/cancel" || lower === "cancel") {
+      await setMode(chatId, "idle", null);
+      await send(config, "Reply mode cancelled. Use the keyboard to choose another action.", menuKeyboard);
+      return json({ ok: true });
+    }
+    if (text === "📊 Dashboard" || lower === "/dashboard") {
+      await setMode(chatId, "idle", null); await dashboard(config); return json({ ok: true });
+    }
+    if (text === "👥 New Users" || lower === "/newusers" || lower === "/users") {
+      await setMode(chatId, "idle", null); await newUsers(config, 0); return json({ ok: true });
+    }
+    if (text === "💬 Support Inbox" || lower === "/inbox") {
+      await setMode(chatId, "idle", null); await supportInbox(config, 0); return json({ ok: true });
+    }
+    if (text === "👥 Group Chat" || lower === "/group") {
+      await setMode(chatId, "idle", null); await groupChat(config); return json({ ok: true });
+    }
+    if (text === "🔄 Refresh") {
+      await setMode(chatId, "idle", null); await dashboard(config); return json({ ok: true });
+    }
+
+    const session = await getMode(chatId);
+    if (session?.mode === "support" && session?.conversation_id) {
+      await processDirectReply(config, str(session.conversation_id, 80), str(config.admin_user_id, 80), text);
+      await setMode(chatId, "idle", null);
+      await send(config, "✅ Reply sent to the customer.", menuKeyboard);
+      return json({ ok: true });
+    }
+    if (session?.mode === "group") {
+      await processGroupReply(config, str(config.admin_user_id, 80), adminName, text);
+      await setMode(chatId, "idle", null);
+      await send(config, "✅ Your message was published in the website Group Chat.", menuKeyboard);
+      return json({ ok: true });
+    }
+
+    await send(config, "Choose an option from the admin keyboard, or open a support notification and tap Reply.", menuKeyboard);
+    return json({ ok: true });
+  } catch (error) {
+    const message = str((error as Error)?.message || error, 320);
+    console.error("telegram-bot-webhook error:", message);
+    // Make unexpected admin-action errors visible instead of silently leaving the
+    // Telegram keyboard appearing unresponsive. Ignore a secondary delivery error.
+    if (errorConfig?.bot_token && errorChatId === str(errorConfig.admin_chat_id, 40)) {
+      try {
+        await send(errorConfig, "⚠️ <b>That bot action could not be completed.</b>\\n" + esc(message), menuKeyboard);
+      } catch (sendError) {
+        console.warn("Could not send Telegram admin error notice:", str((sendError as Error)?.message || sendError, 180));
+      }
+    }
+    // Always acknowledge valid Telegram webhook requests to prevent repeated delivery loops.
+    return json({ ok: true });
+  }
+});

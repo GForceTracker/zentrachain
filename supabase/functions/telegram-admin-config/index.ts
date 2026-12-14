@@ -316,15 +316,98 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, message: "Webhook verified, test message sent and Telegram bot activated.", webhook_url: webhookUrl });
     }
 
+    if (action === "add-admin") {
+      const telegramUserId = str(body?.telegram_user_id, 32);
+      if (!/^[0-9]{4,20}$/.test(telegramUserId)) {
+        return json({ error: "Enter a numeric Telegram User ID (4–20 digits)." }, 400);
+      }
+      const config = await rpc("zc_telegram_runtime_config", {}, "Bearer " + SERVICE_KEY, SERVICE_KEY);
+      if (!config?.configured || !config?.bot_token || config.admin_user_id !== admin.userId) {
+        return json({ error: "Connect your Telegram bot before adding managers." }, 409);
+      }
+      const existing = Array.isArray(config.admin_users) ? config.admin_users : [];
+      if (existing.some((item: Record<string, unknown>) => String(item.telegram_user_id) === telegramUserId)) {
+        return json({ ok: true, already_exists: true, telegram_user_id: telegramUserId });
+      }
+
+      // This confirms the Telegram user has opened the private bot chat and can
+      // receive admin messages before their ID is added to the allow-list.
+      try {
+        await telegram(config.bot_token, "sendChatAction", { chat_id: telegramUserId, action: "typing" });
+      } catch (error) {
+        throw new Error(
+          "Telegram cannot contact this User ID yet. Ask the person to open @" +
+          str(config.bot_username, 32) + " and press Start, then add the ID again. " +
+          str((error as Error)?.message || error, 180)
+        );
+      }
+
+      const saved = await rpc("zc_add_telegram_admin", {
+        p_telegram_user_id: telegramUserId,
+      }, authorization, admin.apiKey);
+
+      try {
+        await telegram(config.bot_token, "sendMessage", {
+          chat_id: telegramUserId,
+          text: "✅ <b>You have been added as a ZentraChain Telegram bot manager.</b>\n\nYou can now use the admin keyboard to view dashboard information, new users, support inbox and Group Chat.",
+          parse_mode: "HTML",
+          reply_markup: {
+            keyboard: [
+              [{ text: "📊 Dashboard" }, { text: "👥 New Users" }],
+              [{ text: "💬 Support Inbox" }, { text: "👥 Group Chat" }],
+              [{ text: "🔄 Refresh" }],
+            ],
+            resize_keyboard: true,
+            is_persistent: true,
+          },
+        });
+      } catch (error) {
+        // Do not leave a manager entry behind if the invitation message cannot
+        // be delivered after the private-chat preflight.
+        try {
+          await rpc("zc_remove_telegram_admin", { p_telegram_user_id: telegramUserId }, authorization, admin.apiKey);
+        } catch { /* best-effort rollback */ }
+        throw new Error("The User ID was not added because the welcome message could not be delivered: " +
+          str((error as Error)?.message || error, 180));
+      }
+
+      return json({ ok: true, added: true, telegram_user_id: telegramUserId, saved });
+    }
+
+    if (action === "remove-admin") {
+      const telegramUserId = str(body?.telegram_user_id, 32);
+      if (!/^[0-9]{4,20}$/.test(telegramUserId)) {
+        return json({ error: "Select a valid Telegram User ID to remove." }, 400);
+      }
+      const removed = await rpc("zc_remove_telegram_admin", {
+        p_telegram_user_id: telegramUserId,
+      }, authorization, admin.apiKey);
+      return json({ ok: true, removed: Boolean(removed?.removed), telegram_user_id: telegramUserId });
+    }
+
     if (action === "disconnect") {
       const config = await rpc("zc_telegram_runtime_config", {}, "Bearer " + SERVICE_KEY, SERVICE_KEY);
-      if (config?.configured && config.admin_user_id !== admin.userId) return json({ error: "Only the administrator who connected this bot can disconnect it." }, 403);
-      if (config?.configured && config?.bot_token) {
-        try { await telegram(config.bot_token, "deleteWebhook", { drop_pending_updates: false }); }
-        catch (error) { console.warn("Telegram deleteWebhook reported an issue:", str((error as Error)?.message || error, 180)); }
+      if (config?.configured && config.admin_user_id !== admin.userId) {
+        return json({ error: "Only the administrator who connected this bot can delete it." }, 403);
       }
+
+      // Delete the database row, every authorized Telegram User ID, saved sessions
+      // and the encrypted Vault token in one database transaction. The SQL function
+      // uses an explicit WHERE predicate when clearing sessions (required by the
+      // project's database safety guard).
       await rpc("zc_delete_telegram_config", {}, authorization, admin.apiKey);
-      return json({ ok: true, message: "Telegram bot disconnected and its saved token removed." });
+
+      // The saved config is already removed. Webhook cleanup is best-effort and
+      // cannot leave the bot's token or IDs in the database if Telegram is offline.
+      if (config?.configured && config?.bot_token) {
+        try {
+          await telegram(config.bot_token, "deleteWebhook", { drop_pending_updates: false });
+        } catch (error) {
+          console.warn("Telegram webhook cleanup after deletion reported an issue:", str((error as Error)?.message || error, 180));
+        }
+      }
+
+      return json({ ok: true, deleted: true, message: "Telegram bot, saved API token and all authorized User IDs were deleted." });
     }
 
     return json({ error: "Unsupported Telegram configuration action." }, 400);
