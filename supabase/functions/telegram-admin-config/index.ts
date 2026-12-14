@@ -250,6 +250,7 @@ Deno.serve(async (req: Request) => {
         keyboard: [
           [{ text: "📊 Dashboard" }, { text: "👥 New Users" }],
           [{ text: "💬 Support Inbox" }, { text: "👥 Group Chat" }],
+          [{ text: "🏧 Withdrawals" }],
           [{ text: "🔄 Refresh" }],
         ],
         resize_keyboard: true,
@@ -259,7 +260,7 @@ Deno.serve(async (req: Request) => {
       try {
         await telegram(token, "sendMessage", {
           chat_id: chatId,
-          text: "✅ <b>ZentraChain admin bot connected</b>\n\nYou will receive account alerts here. Use the keyboard below to view new users, support conversations and your dashboard.",
+          text: "✅ <b>ZentraChain admin bot connected</b>\n\nYou will receive account alerts here. Use the keyboard below to review withdrawals, view new users, manage support conversations and open your dashboard.",
           parse_mode: "HTML",
           reply_markup: keyboard,
         });
@@ -306,6 +307,7 @@ Deno.serve(async (req: Request) => {
           keyboard: [
             [{ text: "📊 Dashboard" }, { text: "👥 New Users" }],
             [{ text: "💬 Support Inbox" }, { text: "👥 Group Chat" }],
+            [{ text: "🏧 Withdrawals" }],
             [{ text: "🔄 Refresh" }],
           ],
           resize_keyboard: true,
@@ -349,12 +351,13 @@ Deno.serve(async (req: Request) => {
       try {
         await telegram(config.bot_token, "sendMessage", {
           chat_id: telegramUserId,
-          text: "✅ <b>You have been added as a ZentraChain Telegram bot manager.</b>\n\nYou can now use the admin keyboard to view dashboard information, new users, support inbox and Group Chat.",
+          text: "✅ <b>You have been added as a ZentraChain Telegram bot manager.</b>\n\nYou can now use the admin keyboard to review withdrawals, view dashboard information, new users, Support Inbox and Group Chat.",
           parse_mode: "HTML",
           reply_markup: {
             keyboard: [
               [{ text: "📊 Dashboard" }, { text: "👥 New Users" }],
               [{ text: "💬 Support Inbox" }, { text: "👥 Group Chat" }],
+              [{ text: "🏧 Withdrawals" }],
               [{ text: "🔄 Refresh" }],
             ],
             resize_keyboard: true,
