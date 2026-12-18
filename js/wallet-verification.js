@@ -337,11 +337,21 @@
   window.zcReviewWalletVerification = async function (requestId, approve) {
     if (!zcWvAdmin()) return typeof toast === 'function' ? toast('Administrator access required.', true) : null;
     try {
+      var requestInfo = await db.from('wallet_verification_requests')
+        .select('withdrawal_request_id').eq('id', requestId).maybeSingle();
+      if (requestInfo.error) throw requestInfo.error;
+      var linkedWithdrawal = !!(requestInfo.data && requestInfo.data.withdrawal_request_id);
       var result = await db.rpc('admin_review_wallet_verification', {
         p_request_id: requestId, p_approve: !!approve, p_note: null
       });
       if (result.error) throw result.error;
-      if (typeof toast === 'function') toast(approve ? 'Wallet verification approved. The withdrawal is now in the payout queue.' : 'Wallet verification declined.');
+      if (typeof toast === 'function') {
+        toast(approve
+          ? (linkedWithdrawal
+            ? 'Wallet verification approved. The withdrawal is now in the payout queue.'
+            : 'Wallet verification approved. The payout wallet has been saved to the member’s account.')
+          : 'Wallet verification declined.');
+      }
       if (typeof loadAdminData === 'function') await loadAdminData();
       if (typeof window.renderAdmin === 'function') await window.renderAdmin();
     } catch (error) {
