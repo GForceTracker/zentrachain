@@ -17303,13 +17303,18 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
       var submit = document.getElementById('wd-submit');
       if (submit) { submit.disabled = true; submit.textContent = 'Preparing verification…'; }
       try {
-        var minimumResult = await db.from('site_settings').select('numeric_value')
-          .eq('setting_key', 'wallet_verification_min_usd').maybeSingle();
-        var minimum = minimumResult.data ? Number(minimumResult.data.numeric_value) : 25;
+        var minimumResult = await db.from('site_settings').select('setting_key,numeric_value')
+          .in('setting_key', ['wallet_verification_min_usd','minimum_deposit_usd']);
+        var minimum = 25, depositMinimum = 0.01;
+        (minimumResult.data || []).forEach(function (setting) {
+          if (setting.setting_key === 'wallet_verification_min_usd') minimum = Number(setting.numeric_value);
+          if (setting.setting_key === 'minimum_deposit_usd') depositMinimum = Number(setting.numeric_value);
+        });
         if (!Number.isFinite(minimum) || minimum <= 0) minimum = 25;
+        if (!Number.isFinite(depositMinimum) || depositMinimum <= 0) depositMinimum = 0.01;
 
         var addressResult = await db.functions.invoke('generate-deposit-address', {
-          body: {asset_network_id: networkId, amount_usd: minimum}
+          body: {asset_network_id: networkId, amount_usd: Math.max(minimum, depositMinimum)}
         });
         if (addressResult.error || !addressResult.data || !addressResult.data.address) {
           throw new Error((addressResult.data && addressResult.data.error) || (addressResult.error && addressResult.error.message) || 'Could not prepare your personal verification deposit address.');
