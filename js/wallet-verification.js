@@ -109,11 +109,14 @@
       if (!value) return;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(value).then(function () {
+          copy.textContent = 'Copied';
+          copy.setAttribute('aria-label', 'Deposit address copied');
+          copy.setAttribute('title', 'Deposit address copied');
           if (typeof toast === 'function') toast('Deposit address copied.');
         }).catch(function () {
           if (typeof toast === 'function') toast('Copy failed. Select and copy the address manually.', true);
         });
-      } else if (typeof toast === 'function') toast('Select and copy the address manually.', true);
+      } else if (typeof toast === 'function') toast('Copy is unavailable in this browser. Select and copy the address manually.', true);
     });
     var refresh = overlay.querySelector('#zc-wv-refresh');
     if (refresh) refresh.addEventListener('click', function () {
