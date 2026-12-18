@@ -16959,7 +16959,7 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   }
   function zcWvMoney(value) {
     var number = Number(value || 0);
-    return '
+    return '$' + (Number.isFinite(number) ? number : 0).toLocaleString('en-US', {
       minimumFractionDigits: 2, maximumFractionDigits: 2
     });
   }
