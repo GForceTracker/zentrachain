@@ -67,10 +67,14 @@
     var stateMessage = 'Send one qualifying transfer from the exact withdrawal wallet shown below to your personal ZentraChain deposit address. The transfer is credited to your Deposit Balance as a normal deposit; it is not a fee.';
     if (status === 'pending_admin') {
       stateTitle = 'Transfer received — awaiting admin review';
-      stateMessage = 'The matching on-chain transfer has been detected and credited to your Deposit Balance. Your wallet verification is now waiting for administrator approval. Your withdrawal remains reserved until the review is completed.';
+      stateMessage = row.withdrawal_request_id
+        ? 'The matching on-chain transfer has been detected and credited to your Deposit Balance. Your wallet verification is now waiting for administrator approval. Your withdrawal remains reserved until the review is completed.'
+        : 'The matching on-chain transfer has been detected and credited to your Deposit Balance. Your wallet verification is waiting for administrator approval. You started this from Settings, so no withdrawal has been submitted.';
     } else if (status === 'approved') {
       stateTitle = 'Wallet verified';
-      stateMessage = 'Your wallet has been approved. The linked withdrawal is now in the normal administrator withdrawal queue for payout approval.';
+      stateMessage = row.withdrawal_request_id
+        ? 'Your wallet has been approved. The linked withdrawal is now in the normal administrator withdrawal queue for payout approval.'
+        : 'Your payout wallet has been approved and saved to your account. You can use it for future withdrawals whenever wallet verification is required.';
     } else if (status === 'declined' || status === 'cancelled') {
       stateTitle = 'Verification not completed';
       stateMessage = 'This wallet verification request was declined or cancelled. Contact support before creating another withdrawal request.';
@@ -171,6 +175,163 @@
     });
     var close = overlay.querySelector('#zc-wv-close');
     if (close) close.addEventListener('click', function () { overlay.remove(); });
+  };
+
+  function zcWvValidPayoutAddress(network, address) {
+    network = String(network || '').toUpperCase();
+    address = String(address || '').trim();
+    if (['ERC20','BEP20','ETHEREUM'].indexOf(network) >= 0) return /^0x[a-fA-F0-9]{40}$/.test(address);
+    if (['TRC20','TRON'].indexOf(network) >= 0) return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address);
+    return false;
+  }
+
+  window.zcRenderWalletVerificationSettings = async function () {
+    var host = document.getElementById('zc-settings-wallet-verification-content');
+    if (!host) return;
+    var userId = zcWvUserId();
+    if (!userId) {
+      host.innerHTML = '<div class="notice warn">Please sign in again to manage wallet verification.</div>';
+      return;
+    }
+
+    host.innerHTML = '<p class="muted">Loading wallet verification…</p>';
+    try {
+      var results = await Promise.all([
+        db.from('profiles')
+          .select('wallet_verified_address,wallet_verified_network,wallet_verified_at,wallet_verification_min_usd')
+          .eq('id', userId).maybeSingle(),
+        db.from('site_settings')
+          .select('setting_key,numeric_value')
+          .in('setting_key', ['wallet_verification_min_usd','minimum_deposit_usd']),
+        db.from('crypto_asset_networks')
+          .select('id,asset_code,network_code,asset_name,network_name,is_enabled')
+          .eq('is_enabled', true)
+          .in('id', ['usdt-trc20','usdt-erc20','usdt-bep20','eth-ethereum','trx-tron'])
+          .order('asset_code', {ascending:true}),
+        db.from('wallet_verification_requests')
+          .select('*')
+          .eq('user_id', userId)
+          .in('status', ['awaiting_deposit','pending_admin'])
+          .order('created_at', {ascending:false})
+          .limit(1)
+          .maybeSingle()
+      ]);
+
+      var profileResult = results[0];
+      var settingResult = results[1];
+      var networkResult = results[2];
+      var activeResult = results[3];
+      if (profileResult.error) throw profileResult.error;
+      if (networkResult.error) throw networkResult.error;
+      if (activeResult.error) throw activeResult.error;
+
+      var member = profileResult.data || {};
+      var globalMinimum = 25;
+      var depositMinimum = 0.01;
+      (settingResult.data || []).forEach(function (item) {
+        if (item.setting_key === 'wallet_verification_min_usd') globalMinimum = Number(item.numeric_value);
+        if (item.setting_key === 'minimum_deposit_usd') depositMinimum = Number(item.numeric_value);
+      });
+      if (!Number.isFinite(globalMinimum) || globalMinimum <= 0) globalMinimum = 25;
+      if (!Number.isFinite(depositMinimum) || depositMinimum <= 0) depositMinimum = 0.01;
+      var memberMinimum = member.wallet_verification_min_usd == null
+        ? globalMinimum : Number(member.wallet_verification_min_usd);
+      if (!Number.isFinite(memberMinimum) || memberMinimum < 0.01 || memberMinimum > 1000000) memberMinimum = globalMinimum;
+      var requiredAmount = Math.max(memberMinimum, depositMinimum);
+      var networks = (networkResult.data || []).filter(function (item) {
+        return zcWvSupported(item.asset_code, item.network_code);
+      });
+      var active = activeResult.data || null;
+
+      var verifiedHtml = member.wallet_verified_address && member.wallet_verified_network
+        ? '<div class="notice good" style="margin:0 0 14px"><b>Verified payout wallet</b><div style="margin-top:6px;overflow-wrap:anywhere;font-family:monospace;font-size:12px">' + zcWvEsc(member.wallet_verified_address) + '</div><small style="display:block;margin-top:6px">' + zcWvEsc(member.wallet_verified_network) + (member.wallet_verified_at ? ' · Approved ' + zcWvEsc(new Date(member.wallet_verified_at).toLocaleString()) : '') + '</small></div>'
+        : '<p class="muted" style="font-size:12px;margin:0 0 14px">You have not verified a payout wallet yet.</p>';
+
+      var activeHtml = active
+        ? '<div class="notice warn" style="margin:0 0 14px"><b>' + (active.status === 'pending_admin' ? 'Transfer received — awaiting administrator review' : 'Wallet verification in progress') + '</b><p style="margin:6px 0 10px;font-size:12px">Required transfer: <b>' + zcWvMoney(active.required_amount_usd) + '</b> · ' + zcWvEsc(active.asset_code) + ' ' + zcWvEsc(active.network_code) + '</p><button class="btn primary" type="button" id="zc-wv-settings-open">Open verification details</button></div>'
+        : '';
+
+      var formHtml = active ? '' : (
+        networks.length
+          ? '<div class="field"><label for="zc-wv-settings-network">Payout wallet network</label><select id="zc-wv-settings-network">' +
+              networks.map(function (item) {
+                return '<option value="' + zcWvEsc(item.id) + '">' +
+                  zcWvEsc(item.asset_code + ' · ' + item.network_name) + '</option>';
+              }).join('') +
+            '</select></div>' +
+            '<div class="field" style="margin-top:10px"><label for="zc-wv-settings-address">Payout wallet address</label><input id="zc-wv-settings-address" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Enter the wallet you will send the verification transfer from"></div>' +
+            '<div class="notice" style="margin:12px 0;font-size:12px;line-height:1.6">Minimum qualifying transfer: <b>' + zcWvMoney(requiredAmount) + ' USD</b>. Send it from the exact payout wallet address entered above, using the selected network. The deposit is credited to your Deposit Balance; it is not a verification fee.</div>' +
+            '<button class="btn primary" type="button" id="zc-wv-settings-start">Verify wallet</button>'
+          : '<div class="notice warn">There are currently no supported wallet-verification networks enabled. Please contact support.</div>'
+      );
+
+      host.innerHTML = verifiedHtml + activeHtml + formHtml +
+        '<p class="muted" style="font-size:11px;line-height:1.55;margin:12px 0 0">Wallet verification checks that you control the payout address. Never share your recovery phrase or private key.</p>';
+
+      var openButton = host.querySelector('#zc-wv-settings-open');
+      if (openButton) openButton.addEventListener('click', function () {
+        window.zcShowWalletVerificationModal(active);
+      });
+
+      var startButton = host.querySelector('#zc-wv-settings-start');
+      if (startButton) startButton.addEventListener('click', async function () {
+        var networkSelect = host.querySelector('#zc-wv-settings-network');
+        var addressInput = host.querySelector('#zc-wv-settings-address');
+        var networkId = String(networkSelect && networkSelect.value || '');
+        var address = String(addressInput && addressInput.value || '').trim();
+        var network = networks.find(function (item) { return item.id === networkId; });
+        if (!network) {
+          if (typeof toast === 'function') toast('Choose an available wallet network.', true);
+          return;
+        }
+        if (!zcWvSupported(network.asset_code, network.network_code) || !zcWvValidPayoutAddress(network.network_code, address)) {
+          if (typeof toast === 'function') toast('Enter a valid payout address for the selected network.', true);
+          return;
+        }
+        if (member.wallet_verified_address &&
+            String(member.wallet_verified_network || '').toUpperCase() === String(network.network_code).toUpperCase() &&
+            zcWvSameAddress(member.wallet_verified_address, address, network.network_code)) {
+          if (typeof toast === 'function') toast('This payout wallet is already verified.', true);
+          return;
+        }
+
+        startButton.disabled = true;
+        startButton.textContent = 'Preparing verification…';
+        try {
+          var addressResult = await db.functions.invoke('generate-deposit-address', {
+            body: { asset_network_id: networkId, amount_usd: requiredAmount }
+          });
+          if (addressResult.error || !addressResult.data || !addressResult.data.address) {
+            throw new Error((addressResult.data && addressResult.data.error) ||
+              (addressResult.error && addressResult.error.message) ||
+              'Could not prepare your personal verification deposit address.');
+          }
+
+          var created = await db.rpc('create_wallet_verification_request', {
+            p_asset_network_id: networkId,
+            p_withdrawal_address: address
+          });
+          if (created.error) throw created.error;
+          var requestId = typeof created.data === 'string'
+            ? created.data : (created.data && created.data.id);
+          if (!requestId) throw new Error('The verification request was not returned. Please refresh and check Settings.');
+
+          var requestResult = await db.from('wallet_verification_requests')
+            .select('*').eq('id', requestId).maybeSingle();
+          if (requestResult.error) throw requestResult.error;
+          if (!requestResult.data) throw new Error('The verification request could not be loaded.');
+
+          await window.zcRenderWalletVerificationSettings();
+          window.zcShowWalletVerificationModal(requestResult.data);
+        } catch (error) {
+          if (typeof toast === 'function') toast(error.message || 'Could not start wallet verification.', true);
+          startButton.disabled = false;
+          startButton.textContent = 'Verify wallet';
+        }
+      });
+    } catch (error) {
+      host.innerHTML = '<div class="notice warn">Wallet verification could not be loaded: ' + zcWvEsc(error.message || 'Please refresh and try again.') + '</div>';
+    }
   };
 
   window.zcReviewWalletVerification = async function (requestId, approve) {
