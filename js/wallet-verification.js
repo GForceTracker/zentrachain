@@ -241,7 +241,7 @@
       var modal = document.getElementById('zc-user-edit-modal');
       if (!modal || modal.querySelector('#zc-ue-wallet-verification')) return result;
       var profileResult = await db.from('profiles')
-        .select('wallet_verification_required,wallet_verified_address,wallet_verified_network,wallet_verified_at')
+        .select('wallet_verification_required,wallet_verification_min_usd,wallet_verified_address,wallet_verified_network,wallet_verified_at')
         .eq('id', userId).maybeSingle();
       if (profileResult.error || !profileResult.data) {
         if (typeof toast === 'function') toast('Could not load wallet verification settings for this member.', true);
@@ -254,6 +254,8 @@
       block.style.cssText = 'margin:14px 0 0;padding:13px';
       block.innerHTML = '<div class="eyebrow">WITHDRAWAL SECURITY</div><h4 style="margin:5px 0 7px">Wallet verification requirement</h4>' +
         '<label style="display:flex;align-items:center;gap:10px;font-size:13px"><input id="zc-ue-wallet-required" type="checkbox" style="width:18px;height:18px;accent-color:var(--mint)"> Require this member to verify their payout wallet before withdrawing</label>' +
+        '<div class="field" style="margin-top:12px"><label for="zc-ue-wallet-amount">Verification amount for this member (USD)</label><input id="zc-ue-wallet-amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" placeholder="Use global default" value="' + (record.wallet_verification_min_usd == null ? '' : zcWvEsc(record.wallet_verification_min_usd)) + '"></div>' +
+        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn primary" type="button" id="zc-ue-wallet-amount-save">Save verification amount</button><span id="zc-ue-wallet-amount-note" class="muted" style="font-size:11px"></span></div>' +
         '<p id="zc-ue-wallet-verified" class="muted" style="font-size:11px;line-height:1.55;margin:8px 0 0"></p>';
       var save = modal.querySelector('#zc-ue-save');
       if (save && save.parentNode) save.parentNode.insertBefore(block, save);
@@ -261,6 +263,41 @@
       var toggle = block.querySelector('#zc-ue-wallet-required');
       toggle.checked = !!record.wallet_verification_required;
       var verified = block.querySelector('#zc-ue-wallet-verified');
+      var amountInput = block.querySelector('#zc-ue-wallet-amount');
+      var amountSave = block.querySelector('#zc-ue-wallet-amount-save');
+      var amountNote = block.querySelector('#zc-ue-wallet-amount-note');
+      function renderMemberAmountNote() {
+        amountNote.textContent = record.wallet_verification_min_usd == null
+          ? 'Uses the global verification amount.'
+          : 'Custom amount: ' + zcWvMoney(record.wallet_verification_min_usd) + '.';
+      }
+      renderMemberAmountNote();
+      amountSave.addEventListener('click', async function () {
+        var rawAmount = String(amountInput.value || '').trim();
+        var amount = rawAmount === '' ? null : Number(rawAmount);
+        if (amount !== null && (!Number.isFinite(amount) || amount < 0.01 || amount > 1000000)) {
+          if (typeof toast === 'function') toast('Enter an amount between $0.01 and $1,000,000, or leave it blank to use the global amount.', true);
+          return;
+        }
+        amountSave.disabled = true;
+        amountSave.textContent = 'Saving…';
+        try {
+          var savedAmount = await db.rpc('admin_set_wallet_verification_amount', {
+            p_user_id: userId, p_amount: amount
+          });
+          if (savedAmount.error) throw savedAmount.error;
+          record.wallet_verification_min_usd = amount;
+          renderMemberAmountNote();
+          if (typeof toast === 'function') toast(amount === null
+            ? 'This member now uses the global wallet verification amount.'
+            : 'Member wallet verification amount updated to ' + zcWvMoney(amount) + '.');
+        } catch (error) {
+          if (typeof toast === 'function') toast(error.message || 'Could not save the member verification amount.', true);
+        } finally {
+          amountSave.disabled = false;
+          amountSave.textContent = 'Save verification amount';
+        }
+      });
       if (record.wallet_verified_address && record.wallet_verified_network) {
         verified.textContent = 'Last approved wallet: ' + record.wallet_verified_address + ' · ' + record.wallet_verified_network + (record.wallet_verified_at ? ' · ' + new Date(record.wallet_verified_at).toLocaleString() : '');
       } else {
@@ -296,7 +333,7 @@
       if (!userId) return previousSubmitWithdrawal.call(this, event);
 
       var profileResult = await db.from('profiles')
-        .select('wallet_verification_required,wallet_verified_address,wallet_verified_network')
+        .select('wallet_verification_required,wallet_verification_min_usd,wallet_verified_address,wallet_verified_network')
         .eq('id', userId).maybeSingle();
       if (profileResult.error || !profileResult.data) {
         return previousSubmitWithdrawal.call(this, event);
@@ -356,12 +393,15 @@
       try {
         var minimumResult = await db.from('site_settings').select('setting_key,numeric_value')
           .in('setting_key', ['wallet_verification_min_usd','minimum_deposit_usd']);
-        var minimum = 25, depositMinimum = 0.01;
+        var globalMinimum = 25, depositMinimum = 0.01;
         (minimumResult.data || []).forEach(function (setting) {
-          if (setting.setting_key === 'wallet_verification_min_usd') minimum = Number(setting.numeric_value);
+          if (setting.setting_key === 'wallet_verification_min_usd') globalMinimum = Number(setting.numeric_value);
           if (setting.setting_key === 'minimum_deposit_usd') depositMinimum = Number(setting.numeric_value);
         });
-        if (!Number.isFinite(minimum) || minimum <= 0) minimum = 25;
+        if (!Number.isFinite(globalMinimum) || globalMinimum <= 0) globalMinimum = 25;
+        var minimum = member.wallet_verification_min_usd == null
+          ? globalMinimum : Number(member.wallet_verification_min_usd);
+        if (!Number.isFinite(minimum) || minimum < 0.01 || minimum > 1000000) minimum = globalMinimum;
         if (!Number.isFinite(depositMinimum) || depositMinimum <= 0) depositMinimum = 0.01;
 
         var addressResult = await db.functions.invoke('generate-deposit-address', {
