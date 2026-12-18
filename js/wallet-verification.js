@@ -104,20 +104,57 @@
     }
     overlay.innerHTML = zcWvModalContent(row);
     var copy = overlay.querySelector('#zc-wv-copy');
-    if (copy) copy.addEventListener('click', function () {
-      var value = String(row.deposit_address || '');
-      if (!value) return;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(value).then(function () {
-          copy.textContent = 'Copied';
-          copy.setAttribute('aria-label', 'Deposit address copied');
-          copy.setAttribute('title', 'Deposit address copied');
-          if (typeof toast === 'function') toast('Deposit address copied.');
-        }).catch(function () {
-          if (typeof toast === 'function') toast('Copy failed. Select and copy the address manually.', true);
-        });
-      } else if (typeof toast === 'function') toast('Copy is unavailable in this browser. Select and copy the address manually.', true);
-    });
+    if (copy) {
+      var originalCopyLabel = copy.textContent || 'Copy deposit address';
+      var copyResetTimer = null;
+      function showCopyButtonState(label) {
+        copy.textContent = label;
+        copy.setAttribute('aria-label', label === 'Copied' ? 'Deposit address copied' : label);
+        copy.setAttribute('title', label === 'Copied' ? 'Deposit address copied' : label);
+        if (copyResetTimer) clearTimeout(copyResetTimer);
+        copyResetTimer = setTimeout(function () {
+          if (!document.body.contains(copy)) return;
+          copy.textContent = originalCopyLabel;
+          copy.setAttribute('aria-label', originalCopyLabel);
+          copy.removeAttribute('title');
+        }, 2000);
+      }
+      function fallbackCopyAddress(value) {
+        var field = document.createElement('textarea');
+        field.value = value;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        field.style.pointerEvents = 'none';
+        document.body.appendChild(field);
+        field.focus();
+        field.select();
+        field.setSelectionRange(0, field.value.length);
+        var copied = false;
+        try { copied = document.execCommand('copy'); } catch (_) {}
+        field.remove();
+        return copied;
+      }
+      copy.addEventListener('click', function () {
+        var value = String(row.deposit_address || '');
+        if (!value) {
+          showCopyButtonState('Copy failed');
+          return;
+        }
+        function copied() { showCopyButtonState('Copied'); }
+        function failed() { showCopyButtonState('Copy failed'); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(value).then(copied).catch(function () {
+            if (fallbackCopyAddress(value)) copied();
+            else failed();
+          });
+        } else if (fallbackCopyAddress(value)) {
+          copied();
+        } else {
+          failed();
+        }
+      });
+    }
     var refresh = overlay.querySelector('#zc-wv-refresh');
     if (refresh) refresh.addEventListener('click', function () {
       refresh.disabled = true;
