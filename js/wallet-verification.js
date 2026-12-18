@@ -222,6 +222,7 @@
       var networkResult = results[2];
       var activeResult = results[3];
       if (profileResult.error) throw profileResult.error;
+      if (settingResult.error) throw settingResult.error;
       if (networkResult.error) throw networkResult.error;
       if (activeResult.error) throw activeResult.error;
 
