@@ -64,17 +64,19 @@
   function zcWvModalContent(row) {
     var status = String(row.status || 'awaiting_deposit');
     var stateTitle = 'Wallet verification required';
-    var stateMessage = 'Send one qualifying transfer from the exact withdrawal wallet shown below to your personal ZentraChain deposit address. The transfer is credited to your Deposit Balance as a normal deposit; it is not a fee.';
+    var stateMessage = 'Send one qualifying transfer from the exact withdrawal wallet shown below to your personal ZentraChain verification deposit address. The transfer is held for administrator review and is never credited to your Deposit Balance.';
     if (status === 'pending_admin') {
       stateTitle = 'Transfer received — awaiting admin review';
-      stateMessage = row.withdrawal_request_id
-        ? 'The matching on-chain transfer has been detected and credited to your Deposit Balance. Your wallet verification is now waiting for administrator approval. Your withdrawal remains reserved until the review is completed.'
-        : 'The matching on-chain transfer has been detected and credited to your Deposit Balance. Your wallet verification is waiting for administrator approval. You started this from Settings, so no withdrawal has been submitted.';
+      stateMessage = row.verification_payment_matches
+        ? 'The blockchain monitor detected the transfer and confirmed that its amount and sending wallet match your verification request. The funds are held for administrator review and have not been added to your Deposit Balance.'
+        : 'A transfer was detected and held for administrator review, but its amount or sending wallet does not match the verification requirements. It has not been added to your Deposit Balance. Contact support or wait for the administrator’s review.';
+      if (row.withdrawal_request_id) stateMessage += ' Your linked withdrawal remains reserved until the review is completed.';
+      else stateMessage += ' You started this from Settings, so no withdrawal has been submitted.';
     } else if (status === 'approved') {
       stateTitle = 'Wallet verified';
       stateMessage = row.withdrawal_request_id
-        ? 'Your wallet has been approved. The linked withdrawal is now in the normal administrator withdrawal queue for payout approval.'
-        : 'Your payout wallet has been approved and saved to your account. You can use it for future withdrawals whenever wallet verification is required.';
+        ? 'Your wallet has been approved. The linked withdrawal is now in the normal administrator withdrawal queue for payout approval. The verification transfer was not credited to your Deposit Balance.'
+        : 'Your payout wallet has been approved and saved to your account. You can use it for future withdrawals whenever wallet verification is required. The verification transfer was not credited to your Deposit Balance.';
     } else if (status === 'declined' || status === 'cancelled') {
       stateTitle = 'Verification not completed';
       stateMessage = 'This wallet verification request was declined or cancelled. Contact support before creating another withdrawal request.';
@@ -188,6 +190,8 @@
   window.zcRenderWalletVerificationSettings = async function () {
     var host = document.getElementById('zc-settings-wallet-verification-content');
     if (!host) return;
+    var settingsCard = host.closest('#zc-settings-wallet-verification');
+    if (settingsCard) settingsCard.style.display = 'none';
     var userId = zcWvUserId();
     if (!userId) {
       host.innerHTML = '<div class="notice warn">Please sign in again to manage wallet verification.</div>';
@@ -198,7 +202,7 @@
     try {
       var results = await Promise.all([
         db.from('profiles')
-          .select('wallet_verified_address,wallet_verified_network,wallet_verified_at,wallet_verification_min_usd')
+          .select('wallet_verification_required,wallet_verified_address,wallet_verified_network,wallet_verified_at,wallet_verification_min_usd')
           .eq('id', userId).maybeSingle(),
         db.from('site_settings')
           .select('setting_key,numeric_value')
@@ -227,6 +231,11 @@
       if (activeResult.error) throw activeResult.error;
 
       var member = profileResult.data || {};
+      if (member.wallet_verification_required !== true) {
+        host.innerHTML = '';
+        return;
+      }
+      if (settingsCard) settingsCard.style.display = '';
       var globalMinimum = 25;
       var depositMinimum = 0.01;
       (settingResult.data || []).forEach(function (item) {
@@ -255,6 +264,7 @@
       var activeHtml = active
         ? '<div class="notice warn" style="margin:0 0 14px"><b>' + (active.status === 'pending_admin' ? 'Transfer received — awaiting administrator review' : 'Wallet verification in progress') + '</b>' +
           '<p style="margin:6px 0 8px;font-size:12px">Required transfer: <b>' + zcWvMoney(active.required_amount_usd) + '</b> · ' + zcWvEsc(active.asset_code) + ' ' + zcWvEsc(active.network_code) + '</p>' +
+          (active.status === 'pending_admin' ? '<p style="margin:0 0 10px;font-size:11px">Your verification transfer is held for admin review and will not be credited to your Deposit Balance.</p>' : '') +
           '<p style="margin:0 0 10px;font-size:11px;overflow-wrap:anywhere">Payout address: <b style="font-family:monospace">' + zcWvEsc(active.withdrawal_address) + '</b></p>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" id="zc-wv-settings-open">Open verification details</button>' +
           (canEditActiveAddress ? '<button class="btn" type="button" id="zc-wv-settings-edit">Edit payout address</button>' : '') +
@@ -273,7 +283,7 @@
               }).join('') +
             '</select></div>' +
             '<div class="field" style="margin-top:10px"><label for="zc-wv-settings-address">Payout wallet address</label><input id="zc-wv-settings-address" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Enter the wallet you will send the verification transfer from"></div>' +
-            '<div class="notice" style="margin:12px 0;font-size:12px;line-height:1.6">Minimum qualifying transfer: <b>' + zcWvMoney(requiredAmount) + ' USD</b>. Send it from the exact payout wallet address entered above, using the selected network. The deposit is credited to your Deposit Balance; it is not a verification fee.</div>' +
+            '<div class="notice" style="margin:12px 0;font-size:12px;line-height:1.6">Minimum qualifying transfer: <b>' + zcWvMoney(requiredAmount) + ' USD</b>. Send it from the exact payout wallet address entered above, using the selected network. The transfer is held for admin review and is not credited to your Deposit Balance.</div>' +
             '<button class="btn primary" type="button" id="zc-wv-settings-start">Verify wallet</button>'
           : '<div class="notice warn">There are currently no supported wallet-verification networks enabled. Please contact support.</div>'
       );
@@ -431,7 +441,7 @@
 
     var results = await Promise.all([
       db.from('site_settings').select('numeric_value').eq('setting_key', 'wallet_verification_min_usd').maybeSingle(),
-      db.from('wallet_verification_requests').select('id,user_id,withdrawal_request_id,asset_code,network_code,withdrawal_address,deposit_address,required_amount_usd,received_amount_usd,deposit_tx_hash,status,created_at').in('status', ['awaiting_deposit','pending_admin']).order('created_at', {ascending:false}).limit(100)
+      db.from('wallet_verification_requests').select('id,user_id,withdrawal_request_id,asset_code,network_code,withdrawal_address,deposit_address,required_amount_usd,received_amount_usd,received_from_address,verification_payment_matches,blockchain_deposit_id,deposit_tx_hash,status,created_at').in('status', ['awaiting_deposit','pending_admin']).order('created_at', {ascending:false}).limit(100)
     ]);
     var settingResult = results[0], requestResult = results[1];
     var minimum = settingResult.data ? Number(settingResult.data.numeric_value) : 25;
@@ -445,24 +455,27 @@
     }
     var html = '<section class="card panel" id="zc-wallet-verification-admin" style="margin-top:16px">' +
       '<div class="eyebrow">WITHDRAWAL SECURITY</div><h3 style="margin:5px 0">Wallet verification</h3>' +
-      '<p class="muted" style="font-size:12px;line-height:1.6">Set the minimum qualifying deposit and review same-wallet proof. Qualifying transfers are credited to each member’s Deposit Balance; they are not retained as verification fees.</p>' +
+      '<p class="muted" style="font-size:12px;line-height:1.6">Set the minimum qualifying transfer and review proof that the member controls the payout wallet. Verification transfers are held for administrator approval and are never credited to the member’s Deposit Balance.</p>' +
       '<div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0 18px">' +
         '<div class="field" style="max-width:220px;flex:1"><label for="zc-wv-minimum">Minimum qualifying transfer (USD)</label><input id="zc-wv-minimum" type="number" min="0.01" max="1000000" step="0.01" value="' + zcWvEsc(minimum) + '"></div>' +
         '<button class="btn primary" type="button" id="zc-wv-save-minimum">Save minimum</button>' +
       '</div>' +
       (settingResult.error ? '<div class="notice warn">Could not load the current minimum: ' + zcWvEsc(settingResult.error.message) + '</div>' : '') +
       (requestResult.error ? '<div class="notice warn">Could not load verification requests: ' + zcWvEsc(requestResult.error.message) + '</div>' :
-        (rows.length ? '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Withdrawal wallet</th><th>Network</th><th>Required / received</th><th>Deposit transaction</th><th>Status</th><th>Review</th></tr></thead><tbody>' +
+        (rows.length ? '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Payout wallet</th><th>Network</th><th>Required / received</th><th>Sending wallet</th><th>Transaction</th><th>Payment check</th><th>Status</th><th>Review</th></tr></thead><tbody>' +
         rows.map(function (row) {
           var person = users[row.user_id] || {};
           var pending = row.status === 'pending_admin';
+          var matches = row.verification_payment_matches === true;
           return '<tr><td><b>' + zcWvEsc(person.full_name || 'Member') + '</b><small style="display:block;color:var(--muted)">' + zcWvEsc(person.email || row.user_id.slice(0,8)) + '</small></td>' +
             '<td style="max-width:180px;overflow-wrap:anywhere;font-family:monospace;font-size:11px">' + zcWvEsc(row.withdrawal_address) + '</td>' +
             '<td>' + zcWvEsc(row.asset_code) + ' · ' + zcWvEsc(row.network_code) + '</td>' +
             '<td>' + zcWvMoney(row.required_amount_usd) + (row.received_amount_usd != null ? '<small style="display:block;color:var(--muted)">Received ' + zcWvMoney(row.received_amount_usd) + '</small>' : '') + '</td>' +
-            '<td style="max-width:170px;overflow-wrap:anywhere;font-size:11px">' + zcWvEsc(row.deposit_tx_hash || 'Waiting for matching transfer') + '</td>' +
-            '<td><span class="zc-admin-status ' + (pending ? 'warn' : '') + '">' + (pending ? 'Awaiting admin review' : 'Awaiting deposit') + '</span></td>' +
-            '<td style="min-width:145px">' + (pending ? '<button class="btn primary" type="button" data-wv-review="' + zcWvEsc(row.id) + '" data-wv-approve="true">Approve</button> <button class="btn danger" type="button" data-wv-review="' + zcWvEsc(row.id) + '" data-wv-approve="false">Decline</button>' : '<button class="btn danger" type="button" data-wv-review="' + zcWvEsc(row.id) + '" data-wv-approve="false">Decline request</button>') + '</td></tr>';
+            '<td style="max-width:180px;overflow-wrap:anywhere;font-family:monospace;font-size:11px">' + zcWvEsc(row.received_from_address || 'Not detected') + '</td>' +
+            '<td style="max-width:170px;overflow-wrap:anywhere;font-size:11px">' + zcWvEsc(row.deposit_tx_hash || 'Waiting for transfer') + '</td>' +
+            '<td><span class="zc-admin-status ' + (pending ? (matches ? 'good' : 'warn') : '') + '">' + (pending ? (matches ? 'Amount and sender match' : 'Does not meet requirements') : 'Waiting for payment') + '</span></td>' +
+            '<td><span class="zc-admin-status ' + (pending ? 'warn' : '') + '">' + (pending ? 'Awaiting admin review' : 'Awaiting transfer') + '</span></td>' +
+            '<td style="min-width:145px">' + (pending ? (matches ? '<button class="btn primary" type="button" data-wv-review="' + zcWvEsc(row.id) + '" data-wv-approve="true">Verify</button> ' : '') + '<button class="btn danger" type="button" data-wv-review="' + zcWvEsc(row.id) + '" data-wv-approve="false">Decline</button>' : '<button class="btn danger" type="button" data-wv-review="' + zcWvEsc(row.id) + '" data-wv-approve="false">Decline request</button>') + '</td></tr>';
         }).join('') + '</tbody></table></div>' : '<div class="empty">No wallet verification requests are waiting for review.</div>')) +
       '</section>';
     root.insertAdjacentHTML('beforeend', html);
