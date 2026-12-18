@@ -248,8 +248,20 @@
         ? '<div class="notice good" style="margin:0 0 14px"><b>Verified payout wallet</b><div style="margin-top:6px;overflow-wrap:anywhere;font-family:monospace;font-size:12px">' + zcWvEsc(member.wallet_verified_address) + '</div><small style="display:block;margin-top:6px">' + zcWvEsc(member.wallet_verified_network) + (member.wallet_verified_at ? ' · Approved ' + zcWvEsc(new Date(member.wallet_verified_at).toLocaleString()) : '') + '</small></div>'
         : '<p class="muted" style="font-size:12px;margin:0 0 14px">You have not verified a payout wallet yet.</p>';
 
+      var canEditActiveAddress = !!active &&
+        active.status === 'awaiting_deposit' &&
+        !active.blockchain_deposit_id &&
+        active.received_amount_usd == null;
       var activeHtml = active
-        ? '<div class="notice warn" style="margin:0 0 14px"><b>' + (active.status === 'pending_admin' ? 'Transfer received — awaiting administrator review' : 'Wallet verification in progress') + '</b><p style="margin:6px 0 10px;font-size:12px">Required transfer: <b>' + zcWvMoney(active.required_amount_usd) + '</b> · ' + zcWvEsc(active.asset_code) + ' ' + zcWvEsc(active.network_code) + '</p><button class="btn primary" type="button" id="zc-wv-settings-open">Open verification details</button></div>'
+        ? '<div class="notice warn" style="margin:0 0 14px"><b>' + (active.status === 'pending_admin' ? 'Transfer received — awaiting administrator review' : 'Wallet verification in progress') + '</b>' +
+          '<p style="margin:6px 0 8px;font-size:12px">Required transfer: <b>' + zcWvMoney(active.required_amount_usd) + '</b> · ' + zcWvEsc(active.asset_code) + ' ' + zcWvEsc(active.network_code) + '</p>' +
+          '<p style="margin:0 0 10px;font-size:11px;overflow-wrap:anywhere">Payout address: <b style="font-family:monospace">' + zcWvEsc(active.withdrawal_address) + '</b></p>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" id="zc-wv-settings-open">Open verification details</button>' +
+          (canEditActiveAddress ? '<button class="btn" type="button" id="zc-wv-settings-edit">Edit payout address</button>' : '') +
+          '</div></div>' +
+          (canEditActiveAddress
+            ? '<div class="card panel" id="zc-wv-settings-edit-panel" style="margin:0 0 14px;display:none"><h4 style="margin:0 0 8px">Edit payout address</h4><p class="muted" style="font-size:11px;line-height:1.5">You can change this address until a matching verification transfer is detected. Keep the same network and send from the updated address.</p><div class="field"><label for="zc-wv-settings-edit-address">New payout address</label><input id="zc-wv-settings-edit-address" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + zcWvEsc(active.withdrawal_address) + '"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn primary" type="button" id="zc-wv-settings-edit-save">Save new address</button><button class="btn" type="button" id="zc-wv-settings-edit-cancel">Cancel</button></div></div>'
+            : (active.status === 'pending_admin' ? '<p class="muted" style="font-size:11px;margin:0 0 14px">The payout address is locked because the matching transfer has already been detected and is awaiting review.</p>' : ''))
         : '';
 
       var formHtml = active ? '' : (
@@ -272,6 +284,56 @@
       var openButton = host.querySelector('#zc-wv-settings-open');
       if (openButton) openButton.addEventListener('click', function () {
         window.zcShowWalletVerificationModal(active);
+      });
+
+      var editButton = host.querySelector('#zc-wv-settings-edit');
+      var editPanel = host.querySelector('#zc-wv-settings-edit-panel');
+      var editInput = host.querySelector('#zc-wv-settings-edit-address');
+      var editSave = host.querySelector('#zc-wv-settings-edit-save');
+      var editCancel = host.querySelector('#zc-wv-settings-edit-cancel');
+      if (editButton && editPanel) {
+        editButton.addEventListener('click', function () {
+          editPanel.style.display = editPanel.style.display === 'none' ? 'block' : 'none';
+          if (editPanel.style.display !== 'none' && editInput) {
+            editInput.focus();
+            editInput.select();
+          }
+        });
+      }
+      if (editCancel && editPanel) editCancel.addEventListener('click', function () {
+        editPanel.style.display = 'none';
+        if (editInput) editInput.value = active.withdrawal_address || '';
+      });
+      if (editSave) editSave.addEventListener('click', async function () {
+        var nextAddress = String(editInput && editInput.value || '').trim();
+        if (!zcWvValidPayoutAddress(active.network_code, nextAddress)) {
+          if (typeof toast === 'function') toast('Enter a valid payout address for ' + active.network_code + '.', true);
+          return;
+        }
+        if (zcWvSameAddress(active.withdrawal_address, nextAddress, active.network_code)) {
+          if (typeof toast === 'function') toast('The payout address has not changed.', true);
+          return;
+        }
+        editSave.disabled = true;
+        editSave.textContent = 'Saving…';
+        try {
+          var updated = await db.rpc('update_wallet_verification_address', {
+            p_request_id: active.id,
+            p_new_address: nextAddress
+          });
+          if (updated.error) throw updated.error;
+          var refreshed = await db.from('wallet_verification_requests')
+            .select('*').eq('id', active.id).maybeSingle();
+          if (refreshed.error) throw refreshed.error;
+          if (!refreshed.data) throw new Error('The updated verification request could not be loaded.');
+          if (typeof toast === 'function') toast('Payout verification address updated.');
+          await window.zcRenderWalletVerificationSettings();
+          window.zcShowWalletVerificationModal(refreshed.data);
+        } catch (error) {
+          if (typeof toast === 'function') toast(error.message || 'Could not update the payout address.', true);
+          editSave.disabled = false;
+          editSave.textContent = 'Save new address';
+        }
       });
 
       var startButton = host.querySelector('#zc-wv-settings-start');
