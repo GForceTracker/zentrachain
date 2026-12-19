@@ -17173,3 +17173,110 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
   animation-iteration-count:1!important;
 }
 </style>
+
+
+<style id="zc-home-motion-restoration-v2">
+/* Visitor homepage only: restore the animations intentionally designed for
+   the global network, market, block activity and blockchain visual cards. */
+#public .zc-visitor-edge-glow::before{
+  animation:zcBalanceEdgeSweep 6.2s linear infinite!important;
+  animation-duration:6.2s!important;
+  animation-iteration-count:infinite!important;
+  animation-play-state:running!important;
+  opacity:1!important;
+}
+#public .zc-visitor-edge-glow::after{
+  animation:zcBalanceAmbientLight 10s ease-in-out infinite alternate!important;
+  animation-duration:10s!important;
+  animation-iteration-count:infinite!important;
+  animation-play-state:running!important;
+}
+#public .hero-card.zc-market-edge-glow{
+  animation:zcFloat 7s ease-in-out infinite!important;
+}
+#public .hero-card.zc-market-edge-glow::before{
+  animation:zcShimmer 8s ease-in-out infinite!important;
+}
+#public .hero-card.zc-market-edge-glow::after{
+  animation:zcBalanceEdgeSweep 6.2s linear infinite!important;
+  animation-duration:6.2s!important;
+  animation-iteration-count:infinite!important;
+  opacity:1!important;
+}
+#public .ticker-track{
+  animation:zcTickerMove 32s linear infinite!important;
+}
+#public .reveal{
+  transition:opacity .7s ease,transform .7s cubic-bezier(.2,.75,.25,1)!important;
+}
+#public .reveal:not(.is-visible){
+  opacity:0!important;
+  transform:translateY(22px)!important;
+}
+#public .reveal.is-visible{
+  opacity:1!important;
+  transform:translateY(0)!important;
+}
+/* Block Activity: visible heartbeat and smooth row movement. */
+#public #zc-public-activity .zc-activity-node{
+  animation:zc-node-pulse 1.6s ease-in-out infinite!important;
+  animation-duration:1.6s!important;
+  animation-iteration-count:infinite!important;
+  opacity:1!important;
+}
+#public #zc-public-activity .zc-activity-live-dot{
+  animation:zc-node-pulse 1.6s ease-in-out infinite!important;
+  animation-duration:1.6s!important;
+  animation-iteration-count:infinite!important;
+}
+#public #zc-public-activity .zc-activity-list{
+  scroll-behavior:smooth!important;
+}
+/* Blockchain Technology: restore each existing travelling signal and moving node. */
+#public #zc-blockchain-pulse .zc-pulse-meta-title i{
+  animation:zcBlockchainPulseBeacon 1.9s ease-in-out infinite!important;
+}
+#public #zc-blockchain-pulse .zc-pulse-particles circle{
+  animation:zcBlockchainPulseParticle 4.8s ease-in-out infinite!important;
+}
+#public #zc-blockchain-pulse .zc-pulse-particles circle:nth-child(2n){
+  animation-delay:-1.3s!important;
+}
+#public #zc-blockchain-pulse .zc-pulse-particles circle:nth-child(3n){
+  animation-delay:-2.7s!important;
+}
+#public #zc-blockchain-pulse .zc-pulse-trace{
+  animation:zcBlockchainPulseSignal 2.7s linear infinite!important;
+}
+#public #zc-blockchain-pulse .zc-pulse-trace-delay{
+  animation-delay:-1.35s!important;
+}
+#public #zc-blockchain-pulse .zc-pulse-junction{
+  animation:zcBlockchainPulseBeacon 2.4s ease-in-out infinite!important;
+}
+#public #zc-blockchain-pulse .zc-pulse-orbit{
+  animation:zcBlockchainPulseOrbit 18s linear infinite!important;
+}
+#public #zc-blockchain-pulse .zc-pulse-orbit-b{
+  animation:zcBlockchainPulseOrbit 22s linear infinite reverse!important;
+}
+#public #zc-blockchain-pulse .zc-pulse-cube-float{
+  animation:zcBlockchainPulseFloat 5.6s ease-in-out infinite!important;
+}
+#public #zc-blockchain-pulse .zc-pulse-cube-float-b{
+  animation:zcBlockchainPulseFloat 6.4s ease-in-out -1.8s infinite!important;
+}
+#public #zc-blockchain-pulse .zc-pulse-cube-float-c{
+  animation:zcBlockchainPulseFloat 5.9s ease-in-out -3.1s infinite!important;
+}
+#public #zc-blockchain-pulse .zc-pulse-cube-halo,
+#public #zc-blockchain-pulse .zc-pulse-cube-core{
+  animation:zcBlockchainPulseCore 2.7s ease-in-out infinite!important;
+}
+#public #zc-blockchain-pulse .zc-pulse-floating-nodes circle{
+  animation:zcBlockchainPulseBeacon 2.1s ease-in-out infinite!important;
+}
+#public #zc-blockchain-pulse .zc-pulse-floating-nodes circle:nth-child(even){
+  animation-delay:-1s!important;
+}
+</style>
