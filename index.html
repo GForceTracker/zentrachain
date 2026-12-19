@@ -17104,3 +17104,22 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
 </script>
 <script src="js/zentrachain-language.js?v=8"></script>
 <script src="js/plan-user-minimums.js?v=1"></script>
+
+<style id="zc-visitor-plan-motion-final-v2">
+/* Final visitor-only override: keep the homepage plan-card runner alive.
+   This is deliberately outside reduced-motion media rules because the visitor
+   card animation is an explicitly requested site feature. */
+#public-plan-cards>.gf-plan-compact-card.zc-plan-selected::after{
+  opacity:1!important;
+  animation:zc-theme-edge-run 2.15s linear infinite!important;
+}
+#public-plan-cards>.gf-plan-compact-card.zc-plan-selected .gf-plan-select-button{
+  animation:zcVisitorPlanButtonGlowV4 2.2s ease-in-out infinite!important;
+}
+#public-plan-cards .gf-plan-days-circle{
+  animation:zcPlanDaysHaloPulseV1 2.8s ease-in-out infinite!important;
+}
+#public-plan-cards .gf-plan-days-circle::before{
+  animation:zcPlanDaysRingRunV1 2.4s linear infinite!important;
+}
+</style>
