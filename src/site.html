@@ -1277,7 +1277,45 @@ html body .modal-head .brand{white-space:nowrap!important;min-width:0!important}
 .zc-otp-box:focus{border-color:var(--primary,var(--green,#20b981));box-shadow:0 0 0 3px rgba(32,185,129,.16)}
 .zc-otp-boxes:focus-within .zc-otp-box{caret-color:var(--primary,var(--green,#20b981))}
 @media(max-width:390px){.zc-otp-boxes{gap:6px}.zc-otp-box{height:52px;font-size:22px;border-radius:10px}}
-</style></head><body><script>try{var __zcT=localStorage.getItem('zentrachain-theme')||'blue';document.body.setAttribute('data-zc-theme',__zcT)}catch(__zcE){}</script><div class="zc-particle-field" aria-hidden="true"></div>
+</style>
+<style id="zc-mobile-render-stability-v1">
+/* Keep the mobile compositor stable without changing desktop motion or layouts. */
+@media screen and (max-width:760px) {
+  html, body {
+    scroll-behavior:auto!important;
+    overflow-anchor:none!important;
+  }
+  html body *, html body *::before, html body *::after {
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+  html body.zc-motion-ready .zc-motion-reveal,
+  html body.zc-motion-ready .zc-motion-reveal:not(.zc-motion-visible),
+  html body .zc-motion-reveal {
+    opacity:1!important;
+    transform:none!important;
+    transition:none!important;
+  }
+  html body .side,
+  html body .appbar,
+  html body .drawer-scrim,
+  html body .hero-card,
+  html body .card,
+  html body .plan-card,
+  html body .metric,
+  html body .feature,
+  html body .calc-shell,
+  html body .market-glass,
+  html body .market-panel,
+  html body #public-plan-cards>.gf-plan-compact-card,
+  html body #dash-cards>.gf-plan-compact-card {
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}
+</style>
+</head><body><script>try{var __zcT=localStorage.getItem('zentrachain-theme')||'blue';document.body.setAttribute('data-zc-theme',__zcT)}catch(__zcE){}</script><div class="zc-particle-field" aria-hidden="true"></div>
 <div id="public">
 <header class="wrap topbar"><div class="brand"><div class="logo zc-brand-mark"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true" focusable="false"><defs><linearGradient id="zcLogoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--mint)"/><stop offset=".48" style="stop-color:var(--green)"/><stop offset="1" style="stop-color:var(--green)"/></linearGradient></defs><path d="M20 2.8 35.2 11.4v17.2L20 37.2 4.8 28.6V11.4L20 2.8Z" fill="none" stroke="url(#zcLogoGrad)" stroke-width="2.2"/><path d="M12 13.1h16L15.4 26.9H28" fill="none" stroke="url(#zcLogoGrad)" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.1" cy="13.1" r="2.1" style="fill:var(--mint)"/><circle cx="12" cy="26.9" r="2.1" style="fill:var(--green)"/></svg></div>ZENTRACHAIN </div><nav class="nav"><a href="#network">Network</a><a href="#how">How it works</a><a href="#markets">Markets</a><a href="#faq">FAQs</a><a href="#risk">Risk</a></nav><div id="public-account-actions" style="display:flex;gap:9px"><button class="btn ghost" id="public-login-button" onclick="showAuth('login')">Log in</button><button class="btn primary" id="public-signup-button" onclick="showAuth('signup')">Create account</button><button class="btn primary hidden" id="public-dashboard-button" onclick="zcGoDashboard()">Dashboard</button></div></header>
 <div class="ticker" id="ticker"><div class="wrap" style="display:flex;gap:28px"><span>Loading live market prices…</span></div></div>
@@ -7781,7 +7819,7 @@ body #app-content #zc-deposit-options .deposit-asset-option.selected>.btn{
 </style>
 <script id="zc-plan-scroll-focus-all-pages-v4">
 (function(){
- const selector='#public-plan-cards, #dash-cards';
+ const selector='#public-plan-cards'; // Dashboard highlighting is handled by zc-member-plan-auto-scroll-v9.
  function init(){
   function attach(rail){
    if(!rail||(rail.id==='public-plan-cards'&&window.__zcVisitorPlanFlowV2Controller)||rail.dataset.zcFocusAllReady==='1')return;
@@ -10541,7 +10579,8 @@ var notificationDialogReady=false;
 </style>
 <script id="zc-visitor-plan-selection-and-glow-v4">
 (function(){
- if(window.__zcVisitorPlanSelectionGlowV4)return;
+ // The V2 controller is the single owner of the visitor plan rail.
+ if(window.__zcVisitorPlanSelectionGlowV4 || window.__zcVisitorPlanFlowV2Controller)return;
  window.__zcVisitorPlanSelectionGlowV4=true;
 
  var RAIL_ID='public-plan-cards';
