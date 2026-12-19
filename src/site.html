@@ -10567,7 +10567,90 @@ var notificationDialogReady=false;
   }
  };
 })();
-</script></body>
+</script>
+<style id="zc-requested-running-motion-restore-v1">
+/* Keep the selected visitor plan's travelling perimeter active. */
+#public-plan-cards>.gf-plan-compact-card.zc-plan-selected::after{
+ opacity:1!important;
+ animation:zc-theme-edge-run 2.15s linear infinite!important;
+}
+#public-plan-cards>.gf-plan-compact-card.zc-plan-selected .gf-plan-select-button{
+ animation:zcVisitorPlanButtonGlowV4 2.2s ease-in-out infinite!important;
+}
+/* Keep the active dashboard plan's moving perimeter active. */
+#app-content #dash-cards>.gf-plan-compact-card.zc-plan-auto-active-v9::after,
+#app-content #dash-cards>.gf-plan-compact-card.is-tap-selected::after{
+ opacity:1!important;
+ animation:zc-theme-edge-run 2.15s linear infinite!important;
+}
+/* Animated duration rings on visitor and member plan cards. */
+#public-plan-cards .gf-plan-days-circle,
+#dash-cards .gf-plan-days-circle{
+ animation:zcPlanDaysHaloPulseV1 2.8s ease-in-out infinite!important;
+}
+#public-plan-cards .gf-plan-days-circle::before,
+#dash-cards .gf-plan-days-circle::before{
+ animation:zcPlanDaysRingRunV1 2.4s linear infinite!important;
+}
+/* Other account-card perimeter lights. */
+#application #app-content .zc-stat-edge-glow::before,
+#application #app-content .zc-dashboard-support-stats>.app-stat::before{
+ opacity:1!important;
+ animation:zcBalanceEdgeSweep 6.2s linear infinite!important;
+}
+#application #app-content .zc-stat-edge-glow::after,
+#application #app-content .zc-dashboard-support-stats>.app-stat::after{
+ opacity:1!important;
+ animation:zcBalanceAmbientLight 10s ease-in-out infinite alternate!important;
+}
+#application[data-zc-dashboard-style="5"] #app-content .zc-mobile-balance::before{
+ opacity:1!important;
+ animation:zcBalanceEdgeSweep 6.2s linear infinite!important;
+}
+#application[data-zc-dashboard-style="5"] #app-content .zc-mobile-balance::after{
+ animation:zcBalanceAmbientLight 10s ease-in-out infinite alternate!important;
+}
+#zc-support-dock .zc-support-main::before{
+ opacity:1!important;
+ animation:zcBalanceEdgeSweep 6.2s linear infinite!important;
+}
+#application #app-content .zc-mobile-bitcoin-emblem:before,
+body[data-zc-theme] #application #app-content .zc-mobile-bitcoin-emblem:before{
+ animation:zcBitcoinRingEdgeRun 2.6s linear infinite!important;
+}
+/* Restore the full dashboard-entry / logout transition animation. */
+#zc-transition-splash{transition:opacity .42s ease,visibility .42s ease!important}
+#zc-transition-splash .zc-transition-particles i{
+ animation:zcTransitionParticle 5s ease-in-out infinite!important;
+}
+#zc-transition-splash .zc-radar-sweep,
+#zc-transition-splash .zc-radar-beam{
+ animation:zcRadarSweep 3.8s linear infinite!important;
+}
+#zc-transition-splash .zc-radar-ring{
+ animation:zcRadarRing 3.2s ease-out infinite!important;
+}
+#zc-transition-splash .zc-radar-node{
+ animation:zcRadarNode 2.1s ease-in-out infinite!important;
+}
+#zc-transition-splash .zc-radar-node::after{
+ animation:zcRadarNodeRing 2.1s ease-out infinite!important;
+}
+#zc-transition-splash .zc-transition-progress i{
+ width:38%!important;opacity:1!important;
+ animation:zcTransitionProgress 1.55s ease-in-out infinite!important;
+}
+#zc-transition-splash .zc-exit-orbit{
+ animation:zcExitOrbit 12s linear infinite!important;
+}
+#zc-transition-splash .zc-exit-ring{
+ animation:zcExitCollapse 2.1s ease-in-out infinite!important;
+}
+#zc-transition-splash .zc-exit-streams i{
+ animation:zcExitStream 1.6s ease-in-out infinite!important;
+}
+</style>
+</body>
 
 <style id="zc-visitor-plan-card-height-reduction-v1">
 /* Visitor page only: set plan card artwork height to 150px. */
@@ -10615,8 +10698,8 @@ var notificationDialogReady=false;
 </style>
 <script id="zc-visitor-plan-selection-and-glow-v4">
 (function(){
- // The V2 controller is the single owner of the visitor plan rail.
- if(window.__zcVisitorPlanSelectionGlowV4 || window.__zcVisitorPlanFlowV2Controller)return;
+ // This controller owns visitor plan selection; early legacy flags keep older competing handlers disabled.
+ if(window.__zcVisitorPlanSelectionGlowV4)return;
  window.__zcVisitorPlanSelectionGlowV4=true;
 
  var RAIL_ID='public-plan-cards';
