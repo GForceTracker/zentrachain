@@ -383,3 +383,11 @@
     new MutationObserver(ensureMenuItem).observe(document.body, { childList: true, subtree: true });
   }
 })();
+
+/* Load the shared running-edge repair after the page's legacy plan styles/controllers. */
+(function(){
+  var s=document.createElement('script');
+  s.src='js/plan-running-edge-repair.js?v=1';
+  s.async=false;
+  document.head.appendChild(s);
+})();
