@@ -70,6 +70,7 @@ const menuKeyboard = {
     [{ text: "📊 Dashboard" }, { text: "👥 New Users" }],
     [{ text: "💬 Support Inbox" }, { text: "👥 Group Chat" }],
     [{ text: "🏧 Withdrawals" }],
+    [{ text: "💳 Load User Account" }],
     [{ text: "🔄 Refresh" }],
   ],
   resize_keyboard: true,
@@ -106,6 +107,180 @@ function fmtDate(value: unknown) {
 function fmtMoney(value: unknown) {
   const n = Number(value ?? 0);
   return "$" + (Number.isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00");
+}
+
+async function telegramBalanceAction(
+  telegramUserId: string,
+  chatId: string,
+  action: string,
+  extra: Record<string, unknown> = {}
+) {
+  return await rpc("zc_telegram_balance_action", {
+    p_telegram_user_id: telegramUserId,
+    p_chat_id: chatId,
+    p_action: action,
+    ...extra,
+  }) as Record<string, any>;
+}
+function parseBalanceAmount(input: string): number {
+  const value = String(input || "").trim();
+  if (!/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(value)) {
+    throw new Error("Enter a normal number such as 100, +100 or -100. Commas and up to 2 decimal places are allowed.");
+  }
+  const amount = Number(value.replace(/,/g, ""));
+  if (!Number.isFinite(amount) || amount === 0 || !Number.isSafeInteger(Math.round(Math.abs(amount) * 100))) {
+    throw new Error("Enter a non-zero amount with no more than 2 decimal places.");
+  }
+  return amount;
+}
+function balanceBucketLabel(bucket: string): string {
+  return bucket === "deposit" ? "Deposit Balance" : "Available Funds (withdrawal balance)";
+}
+async function startTelegramBalanceFlow(
+  config: Record<string, any>,
+  telegramUserId: string,
+  chatId: string,
+  memberCode = ""
+) {
+  await setMode(chatId, "idle", null);
+  if (memberCode) {
+    const result = await telegramBalanceAction(telegramUserId, chatId, "lookup", {
+      p_member_code: memberCode,
+    });
+    await sendTelegramBalanceAccount(config, result);
+    return;
+  }
+  const result = await telegramBalanceAction(telegramUserId, chatId, "begin");
+  await send(
+    config,
+    "💳 <b>LOAD USER ACCOUNT</b>\n\n" +
+    "Send the member's unique Member ID.\n\n" +
+    "Example: <code>ZC-12AB34CD56EF</code>\n\n" +
+    "You can copy the ID from the user's ZentraChain profile menu or from New Users.\n\n" +
+    "Send /cancel to stop.",
+    menuKeyboard
+  );
+}
+async function sendTelegramBalanceAccount(config: Record<string, any>, result: Record<string, any>) {
+  const token = str(result.session_token, 80);
+  if (!token) throw new Error("The account was found, but a secure adjustment session could not be created.");
+  const text =
+    "👤 <b>USER ACCOUNT FOUND</b>\n\n" +
+    "<b>Name:</b> " + esc(result.full_name || "Member") + "\n" +
+    "<b>Email:</b> " + esc(result.email || "Not available") + "\n" +
+    "<b>Member ID:</b> <code>" + esc(result.member_code || "") + "</code>\n\n" +
+    "<b>Deposit Balance:</b> " + esc(fmtMoney(result.deposit_balance)) + "\n" +
+    "<b>Available Funds:</b> " + esc(fmtMoney(result.available_funds)) + "\n" +
+    "<b>Bonus Balance:</b> " + esc(fmtMoney(result.bonus_balance)) + "\n\n" +
+    "Choose which balance you want to adjust.";
+  await send(config, text, {
+    inline_keyboard: [
+      [{ text: "💰 Deposit Balance", callback_data: "bal:bucket:deposit:" + token }],
+      [{ text: "🏧 Available Funds (withdrawals)", callback_data: "bal:bucket:available:" + token }],
+      [{ text: "✖ Cancel", callback_data: "bal:cancel:" + token }],
+    ],
+  });
+}
+async function sendTelegramBalanceAmountPrompt(config: Record<string, any>, result: Record<string, any>) {
+  const token = str(result.session_token, 80);
+  await send(
+    config,
+    "💳 <b>" + esc(balanceBucketLabel(str(result.bucket, 20))) + "</b>\n\n" +
+    "<b>Member:</b> " + esc(result.full_name || "Member") + "\n" +
+    "<b>Member ID:</b> <code>" + esc(result.member_code || "") + "</code>\n" +
+    "<b>Current balance:</b> " + esc(fmtMoney(result.current_balance)) + "\n\n" +
+    "Now send the amount:\n" +
+    "• <code>100</code> or <code>+100</code> = add $100\n" +
+    "• <code>-100</code> = subtract $100\n\n" +
+    "You may use decimals, e.g. <code>+25.50</code> or <code>-10.25</code>.\n" +
+    "Send /cancel to stop.",
+    { inline_keyboard: [[{ text: "✖ Cancel", callback_data: "bal:cancel:" + token }]] }
+  );
+}
+async function sendTelegramBalancePreview(config: Record<string, any>, result: Record<string, any>) {
+  const token = str(result.session_token, 80);
+  const amount = Number(result.amount);
+  const addition = amount > 0;
+  const direction = addition ? "ADD" : "SUBTRACT";
+  const text =
+    "⚠️ <b>CONFIRM BALANCE ADJUSTMENT</b>\n\n" +
+    "<b>Member:</b> " + esc(result.full_name || "Member") + "\n" +
+    "<b>Member ID:</b> <code>" + esc(result.member_code || "") + "</code>\n" +
+    "<b>Balance:</b> " + esc(balanceBucketLabel(str(result.bucket, 20))) + "\n" +
+    "<b>Action:</b> " + direction + "\n" +
+    "<b>Amount:</b> " + (addition ? "+" : "−") + esc(fmtMoney(Math.abs(amount))) + "\n" +
+    "<b>Balance before:</b> " + esc(fmtMoney(result.current_balance)) + "\n" +
+    "<b>Balance after:</b> <b>" + esc(fmtMoney(result.new_balance)) + "</b>\n\n" +
+    "<b>Deposit Balance after:</b> " + esc(fmtMoney(result.deposit_balance)) + "\n" +
+    "<b>Available Funds after:</b> " + esc(fmtMoney(result.available_funds)) + "\n\n" +
+    "No funds have changed yet. Confirm only if the member, balance type and amount are correct.";
+  await send(config, text, {
+    inline_keyboard: [
+      [{ text: "✅ Confirm adjustment", callback_data: "bal:confirm:" + token }],
+      [{ text: "✖ Cancel adjustment", callback_data: "bal:cancel:" + token }],
+    ],
+  });
+}
+async function finishTelegramBalanceAdjustment(
+  config: Record<string, any>,
+  telegramUserId: string,
+  chatId: string,
+  token: string
+) {
+  const result = await telegramBalanceAction(telegramUserId, chatId, "confirm", {
+    p_session_token: token,
+  });
+  const amount = Number(result.amount);
+  const operation = amount > 0 ? "added to" : "subtracted from";
+  await setMode(chatId, "idle", null);
+  await send(
+    config,
+    (result.already_applied ? "ℹ️ <b>This adjustment was already applied.</b>" : "✅ <b>BALANCE UPDATED SUCCESSFULLY</b>") +
+    "\n\n<b>Member:</b> " + esc(result.full_name || "Member") +
+    "\n<b>Member ID:</b> <code>" + esc(result.member_code || "") + "</code>" +
+    "\n<b>Change:</b> " + esc(fmtMoney(Math.abs(amount))) + " " + operation + " " + esc(balanceBucketLabel(str(result.bucket, 20))) +
+    "\n\n<b>Deposit Balance:</b> " + esc(fmtMoney(result.deposit_balance)) +
+    "\n<b>Available Funds:</b> " + esc(fmtMoney(result.available_funds)) +
+    "\n<b>Bonus Balance:</b> " + esc(fmtMoney(result.bonus_balance)) +
+    "\n\nThe adjustment is recorded in the account ledger and administrator audit log.",
+    menuKeyboard
+  );
+}
+async function handleTelegramBalanceCallback(
+  data: string,
+  config: Record<string, any>,
+  telegramUserId: string,
+  chatId: string
+) {
+  const bucketMatch = data.match(/^bal:bucket:(deposit|available):([0-9a-f-]{36})$/i);
+  if (bucketMatch) {
+    const result = await telegramBalanceAction(telegramUserId, chatId, "bucket", {
+      p_bucket: bucketMatch[1].toLowerCase(),
+      p_session_token: bucketMatch[2],
+    });
+    await sendTelegramBalanceAmountPrompt(config, result);
+    return;
+  }
+  const confirmMatch = data.match(/^bal:confirm:([0-9a-f-]{36})$/i);
+  if (confirmMatch) {
+    await finishTelegramBalanceAdjustment(config, telegramUserId, chatId, confirmMatch[1]);
+    return;
+  }
+  const cancelMatch = data.match(/^bal:cancel:([0-9a-f-]{36})$/i);
+  if (cancelMatch) {
+    await telegramBalanceAction(telegramUserId, chatId, "cancel", {
+      p_session_token: cancelMatch[1],
+    });
+    await setMode(chatId, "idle", null);
+    await send(config, "✖ <b>Balance adjustment cancelled.</b>\nNo balance was changed.", menuKeyboard);
+    return;
+  }
+  const lookupMatch = data.match(/^bal:lookup:(ZC-[0-9A-F]{12})$/i);
+  if (lookupMatch) {
+    await startTelegramBalanceFlow(config, telegramUserId, chatId, lookupMatch[1].toUpperCase());
+    return;
+  }
+  await send(config, "⚠️ That balance action is not valid. Start again with /balance.", menuKeyboard);
 }
 async function sendMenu(config: Record<string, any>) {
   await send(config, "🤖 <b>ZentraChain Admin Bot</b>\nChoose an action below. When you open a customer chat or Group Chat, your next message will be sent as an administrator reply.", menuKeyboard);
@@ -144,7 +319,7 @@ async function dashboard(config: Record<string, any>) {
 async function newUsers(config: Record<string, any>, offset = 0) {
   const safeOffset = Math.max(0, Math.min(1000000, Math.trunc(offset)));
   const rows = await rest(
-    "profiles?select=id,full_name,email,created_at&order=created_at.desc&limit=10&offset=" + safeOffset
+    "profiles?select=id,member_code,full_name,email,created_at&order=created_at.desc&limit=10&offset=" + safeOffset
   ) as Array<Record<string, any>>;
   if (!rows?.length) {
     await send(config, "👥 <b>NEW USERS</b>\n\nNo users were found on this page.", menuKeyboard);
@@ -153,9 +328,15 @@ async function newUsers(config: Record<string, any>, offset = 0) {
   const text = rows.map((user, i) =>
     "<b>" + (safeOffset + i + 1) + ". " + esc(user.full_name || "Member") + "</b>\n" +
     "✉ " + esc(user.email || "No email") + "\n" +
+    "🆔 Member ID: <code>" + esc(user.member_code || "Not assigned") + "</code>\n" +
     "🕒 " + esc(fmtDate(user.created_at))
   ).join("\n\n");
   const nav: Array<Array<{ text: string; callback_data: string }>> = [];
+  rows.forEach(user => {
+    if (/^ZC-[0-9A-F]{12}$/i.test(String(user.member_code || ""))) {
+      nav.push([{ text: "💳 Load " + String(user.full_name || user.email || "Member").slice(0, 28), callback_data: "bal:lookup:" + String(user.member_code).toUpperCase() }]);
+    }
+  });
   if (safeOffset > 0) nav.push([{ text: "← Previous", callback_data: "users:" + Math.max(0, safeOffset - 10) }]);
   if (rows.length === 10) nav.push([{ text: "Next →", callback_data: "users:" + (safeOffset + 10) }]);
   await send(config, "👥 <b>NEW USERS</b>\nShowing users " + (safeOffset + 1) + "–" + (safeOffset + rows.length) + "\n\n" + text,
@@ -397,7 +578,9 @@ Deno.serve(async (req: Request) => {
     if (callback?.id) {
       const data = str(callback.data, 64);
       await answerCallback(config, str(callback.id, 100));
-      if (data.startsWith("reply:")) {
+      if (data.startsWith("bal:")) {
+        await handleTelegramBalanceCallback(data, config, senderId, chatId);
+      } else if (data.startsWith("reply:")) {
         const conversationId = data.slice(6);
         if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return json({ ok: true });
         await setMode(chatId, "support", conversationId);
@@ -443,8 +626,21 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true });
     }
     if (lower === "/cancel" || lower === "cancel") {
+      const balanceSession = await telegramBalanceAction(senderId, chatId, "status");
+      if (balanceSession?.state && balanceSession.state !== "idle") {
+        await telegramBalanceAction(senderId, chatId, "cancel", {
+          p_session_token: balanceSession.session_token,
+        });
+      }
       await setMode(chatId, "idle", null);
-      await send(config, "Reply mode cancelled. Use the keyboard to choose another action.", menuKeyboard);
+      await send(config, "Reply or balance adjustment mode cancelled. No pending balance change was applied.", menuKeyboard);
+      return json({ ok: true });
+    }
+
+    const balanceCommand = text.match(/^\/balance(?:@\w+)?(?:\s+(ZC-[0-9A-F]{12}))?$/i);
+    if (balanceCommand || text === "💳 Load User Account") {
+      const memberCode = balanceCommand?.[1] ? balanceCommand[1].toUpperCase() : "";
+      await startTelegramBalanceFlow(config, senderId, chatId, memberCode);
       return json({ ok: true });
     }
     if (text === "📊 Dashboard" || lower === "/dashboard") {
@@ -480,7 +676,46 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true });
     }
 
-    await send(config, "Choose an option from the admin keyboard, or open a support notification and tap Reply.", menuKeyboard);
+    const balanceSession = await telegramBalanceAction(senderId, chatId, "status");
+    if (balanceSession?.state === "awaiting_member_code") {
+      const code = text.trim().toUpperCase();
+      if (!/^ZC-[0-9A-F]{12}$/.test(code)) {
+        await send(config, "⚠️ Enter the exact Member ID, for example <code>ZC-12AB34CD56EF</code>. Send /cancel to stop.");
+        return json({ ok: true });
+      }
+      const account = await telegramBalanceAction(senderId, chatId, "lookup", { p_member_code: code });
+      await sendTelegramBalanceAccount(config, account);
+      return json({ ok: true });
+    }
+    if (balanceSession?.state === "awaiting_amount") {
+      let amount: number;
+      try {
+        amount = parseBalanceAmount(text);
+      } catch (error) {
+        await send(config, "⚠️ " + esc((error as Error)?.message || "Enter a valid amount.") + "\n\nExamples: <code>100</code>, <code>+100</code>, <code>-100</code>.");
+        return json({ ok: true });
+      }
+      try {
+        const preview = await telegramBalanceAction(senderId, chatId, "prepare", {
+          p_amount: amount,
+          p_session_token: balanceSession.session_token,
+        });
+        await sendTelegramBalancePreview(config, preview);
+      } catch (error) {
+        await send(config, "⚠️ " + esc((error as Error)?.message || "That amount could not be prepared.") + "\n\nYour selected account and balance type are still active. Enter another amount or send /cancel.");
+      }
+      return json({ ok: true });
+    }
+    if (balanceSession?.state === "awaiting_confirmation") {
+      await send(config, "⚠️ This adjustment is waiting for confirmation. Use the Confirm or Cancel button on the preview before starting another adjustment.");
+      return json({ ok: true });
+    }
+    if (balanceSession?.state === "completed") {
+      await send(config, "This balance adjustment is complete. Start another with /balance or choose Load User Account.", menuKeyboard);
+      return json({ ok: true });
+    }
+
+    await send(config, "Choose an option from the admin keyboard, or use /balance to load a user account.", menuKeyboard);
     return json({ ok: true });
   } catch (error) {
     const message = str((error as Error)?.message || error, 320);
