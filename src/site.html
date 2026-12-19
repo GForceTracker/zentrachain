@@ -1404,7 +1404,7 @@ html body .modal-head .brand{white-space:nowrap!important;min-width:0!important}
     });
   }
   var order=MARKERS.slice().sort(function(a,b){return b.m-a.m});
-  var at=0,reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var at=0,reduceMotion=false; // Keep the homepage world-map scan active; it is an explicitly requested visual feature.
   var scopePos={x:-100,y:-100},scopeAnim=null;
   function moveScope(x,y){
     if(!scope)return;
@@ -8225,8 +8225,8 @@ body[data-zc-theme] #app-content #dash-cards>.gf-plan-compact-card.is-tap-select
  const compact=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:0});
  const finalValue=el=>el.dataset.zcPrefix+compact.format(Number(el.dataset.zcCount))+el.dataset.zcSuffix;
  const showFinal=()=>counters.forEach(el=>el.textContent=finalValue(el));
- const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- if(reduced||!('IntersectionObserver'in window)){showFinal();return;}
+ // Keep the visible homepage milestone count-up active even when device-level Reduce Motion is enabled.
+ if(!('IntersectionObserver'in window)){showFinal();return;}
  section.classList.add('zc-milestones-ready');
  let active=false;
  let frameId=0;
@@ -16420,5 +16420,55 @@ body[data-zc-theme="metallic"] #app-drawer .zc-theme-choice[data-theme="metallic
 }
 #public-plan-cards .gf-plan-days-circle::before{
   animation:zcPlanDaysRingRunV1 2.4s linear infinite!important;
+}
+</style>
+
+
+<style id="zc-home-motion-three-cards-v1">
+/* Keep only the three requested homepage features animated. This narrowly
+   overrides the global reduced-motion reset without changing other site UI. */
+#public #network .zc-map-shell.zc-visitor-edge-glow::before,
+#public .zc-milestone-card.zc-visitor-edge-glow::before{
+  animation:zcBalanceEdgeSweep 6.2s linear infinite!important;
+  animation-duration:6.2s!important;
+  animation-iteration-count:infinite!important;
+  opacity:1!important;
+}
+#public #network .zc-map-shell.zc-visitor-edge-glow::after,
+#public .zc-milestone-card.zc-visitor-edge-glow::after{
+  animation:zcBalanceAmbientLight 10s ease-in-out infinite alternate!important;
+  animation-duration:10s!important;
+  animation-iteration-count:infinite!important;
+}
+#public .hero-card.zc-market-edge-glow::after{
+  animation:zcBalanceEdgeSweep 6.2s linear infinite!important;
+  animation-duration:6.2s!important;
+  animation-iteration-count:infinite!important;
+  opacity:1!important;
+}
+#public #network #zc-world-svg #zc-map-view{
+  animation:zc-map-breathe 26s ease-in-out infinite!important;
+  animation-duration:26s!important;
+  animation-iteration-count:infinite!important;
+}
+#public #network #zc-world-svg .zc-marker-pulse{
+  animation:zc-marker-blink 2.8s ease-out infinite!important;
+  animation-duration:2.8s!important;
+  animation-iteration-count:infinite!important;
+}
+#public #network #zc-world-svg .zc-arc{
+  animation:zc-arc-flow 3.2s linear infinite!important;
+  animation-duration:3.2s!important;
+  animation-iteration-count:infinite!important;
+}
+#public #network #zc-world-svg .zc-scope-ring.spin{
+  animation:zc-scope-spin 9s linear infinite!important;
+  animation-duration:9s!important;
+  animation-iteration-count:infinite!important;
+}
+#public .zc-milestones.zc-milestones-animated .zc-milestone-card strong{
+  animation:zcMilestoneGlow 1.5s ease-out both!important;
+  animation-duration:1.5s!important;
+  animation-iteration-count:1!important;
 }
 </style>
