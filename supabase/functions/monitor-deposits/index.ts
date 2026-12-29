@@ -884,6 +884,41 @@ Deno.serve(async (req: Request) => {
       console.warn("Could not load all active native TRX addresses; using the current rotating batch");
     }
 
+    // While verification is awaiting payment, scan its configured destination
+    // instead of the member's usual deposit address. Keep the original wallet
+    // row ID so blockchain_deposits.address_id and the quarantine RPC stay valid.
+    const verificationAddressRes = await rest(
+      "wallet_verification_requests?status=eq.awaiting_deposit&select=user_id,asset_network_id,asset_code,network_code,deposit_address_id,deposit_address&order=created_at.asc&limit=1000",
+      { method: "GET" },
+    );
+    if (!verificationAddressRes.ok) {
+      throw new Error("Could not load active wallet-verification payment addresses");
+    }
+    const verificationRows = await verificationAddressRes.json() as Array<{
+      user_id: string;
+      asset_network_id: string;
+      asset_code: string;
+      network_code: string;
+      deposit_address_id: string;
+      deposit_address: string;
+    }>;
+    if (verificationRows.length) {
+      const overriddenKeys = new Set(
+        verificationRows.map(row => String(row.user_id) + "|" + String(row.asset_network_id)),
+      );
+      scanAddresses = scanAddresses.filter(row =>
+        !overriddenKeys.has(String(row.user_id) + "|" + String(row.asset_network_id))
+      );
+      scanAddresses.push(...verificationRows.map(row => ({
+        id: row.deposit_address_id,
+        user_id: row.user_id,
+        asset_network_id: row.asset_network_id,
+        asset_code: row.asset_code,
+        network_code: row.network_code,
+        address: row.deposit_address,
+      })));
+    }
+
     const prices = await loadPrices();
     const minimumRes = await rest("site_settings?setting_key=eq.minimum_deposit_usd&select=numeric_value&limit=1", { method: "GET" });
     if (!minimumRes.ok) throw new Error("Could not load the configured minimum deposit setting");
@@ -905,9 +940,9 @@ Deno.serve(async (req: Request) => {
       for (const { row, candidates } of scanned) {
         for (const c of candidates) {
           if (!c.tx_hash || !Number.isFinite(c.amount) || c.amount <= 0) continue;
-          const find = await rest(`blockchain_deposits?network_code=eq.${encodeURIComponent(row.network_code)}&tx_hash=eq.${encodeURIComponent(c.tx_hash)}&event_index=eq.${c.event_index}&select=id,deposit_status,user_id,asset_code,network_code,tx_hash,amount`, { method: "GET" });
+          const find = await rest(`blockchain_deposits?network_code=eq.${encodeURIComponent(row.network_code)}&tx_hash=eq.${encodeURIComponent(c.tx_hash)}&event_index=eq.${c.event_index}&select=id,deposit_status,user_id,address_id,asset_code,network_code,tx_hash,amount`, { method: "GET" });
           if (find.ok) {
-            const existing = (await find.json()) as Array<{ id: string; deposit_status: string; user_id: string; asset_code: string; network_code: string; tx_hash: string; amount: string }>;
+            const existing = (await find.json()) as Array<{ id: string; deposit_status: string; user_id: string; address_id: string; asset_code: string; network_code: string; tx_hash: string; amount: string }>;
             if (existing.length) {
               // Already recorded. Promote confirming rows to confirmed once enough confirmations are reached.
               const ex = existing[0];
@@ -945,7 +980,7 @@ Deno.serve(async (req: Request) => {
     }
 
     // 2. Backlog: rows confirmed earlier but not credited yet (e.g. price feed was down).
-    const backlog = await rest("blockchain_deposits?deposit_status=eq.confirmed&select=id,user_id,asset_code,network_code,tx_hash,amount", { method: "GET" });
+    const backlog = await rest("blockchain_deposits?deposit_status=eq.confirmed&select=id,user_id,address_id,asset_code,network_code,tx_hash,amount", { method: "GET" });
     if (backlog.ok) for (const row of (await backlog.json()) as Array<Record<string, unknown>>) {
       if (!pendingRows.some(p => p.id === row.id)) pendingRows.push(row);
     }
@@ -954,13 +989,27 @@ Deno.serve(async (req: Request) => {
     // The RPC deduplicates by blockchain_deposit_id, reuses a matching manual
     // deposit request where possible, and purchases only the plan linked to
     // the member's active plan-deposit intent when the credited USD is in range.
+    const verificationRequestsRes = await rest(
+      "wallet_verification_requests?status=eq.awaiting_deposit&select=user_id,deposit_address_id",
+      { method: "GET" },
+    );
+    if (!verificationRequestsRes.ok) throw new Error("Could not load active wallet-verification requests");
+    const activeVerificationRequests = await verificationRequestsRes.json() as Array<{ user_id: string; deposit_address_id: string }>;
+    const verificationAddressKeys = new Set(activeVerificationRequests.map(item => item.user_id + ":" + item.deposit_address_id));
+
     const credited: Array<{ user_id: string; amount_usd: number; asset: string; network: string; tx_hash: string; auto_purchase_status?: string }> = [];
+    const verificationPending: Array<{ user_id: string; amount_usd: number; asset: string; network: string; tx_hash: string; request_id?: string; payment_matches?: boolean }> = [];
     for (const row of pendingRows) {
       const asset = String(row.asset_code || "").toUpperCase(), network = String(row.network_code || "");
       const price = prices[asset];
       if (!Number.isFinite(price) || price <= 0) continue; // stays in backlog until a price is available
       const usd = Math.round(Number(row.amount) * price * 1e6) / 1e6;
-      if (!Number.isFinite(usd) || usd < minimumUsd || usd > 10000000) continue;
+      if (!Number.isFinite(usd) || usd <= 0 || usd > 10000000) continue;
+      const hasActiveVerification = verificationAddressKeys.has(String(row.user_id) + ":" + String(row.address_id));
+      // Even an under-minimum transfer at an active verification address must
+      // be held for admin review rather than credited as an ordinary deposit.
+      if (usd < minimumUsd && !hasActiveVerification) continue;
+
       const processedRes = await rest("rpc/process_confirmed_monitored_deposit", {
         method: "POST",
         body: JSON.stringify({ p_blockchain_deposit_id: row.id, p_amount_usd: usd }),
@@ -972,12 +1021,29 @@ Deno.serve(async (req: Request) => {
       const processed = await processedRes.json() as {
         ok?: boolean;
         already_credited?: boolean;
+        below_minimum?: boolean;
+        verification_pending?: boolean;
+        verification_payment_matches?: boolean;
+        wallet_verification_request_id?: string;
         user_id?: string;
         amount_usd?: number;
         auto_purchase?: { status?: string };
       };
       if (processed?.ok !== true) {
         console.warn("confirmed deposit RPC returned an unexpected response", processed);
+        continue;
+      }
+      if (processed.below_minimum) continue;
+      if (processed.verification_pending) {
+        verificationPending.push({
+          user_id: String(row.user_id),
+          amount_usd: Number(processed.amount_usd ?? usd),
+          asset,
+          network,
+          tx_hash: String(row.tx_hash ?? ""),
+          request_id: processed.wallet_verification_request_id,
+          payment_matches: processed.verification_payment_matches === true,
+        });
         continue;
       }
       credited.push({
@@ -991,7 +1057,16 @@ Deno.serve(async (req: Request) => {
     }
 
     const mine = requesterId ? credited.filter(c => c.user_id === requesterId) : credited;
-    return response({ ok: true, scanned: scanAddresses.length, credited: mine, creditedTotal: credited.length, minimum_usd: minimumUsd });
+    const mineVerification = requesterId ? verificationPending.filter(c => c.user_id === requesterId) : verificationPending;
+    return response({
+      ok: true,
+      scanned: scanAddresses.length,
+      credited: mine,
+      creditedTotal: credited.length,
+      verification_pending: mineVerification,
+      verificationPendingTotal: verificationPending.length,
+      minimum_usd: minimumUsd
+    });
   } catch (e) {
     console.error("deposit monitor failed", e);
     return response({ error: "Deposit monitoring failed. Please try again later." }, 500);

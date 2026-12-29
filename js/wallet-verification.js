@@ -64,7 +64,7 @@
   function zcWvModalContent(row) {
     var status = String(row.status || 'awaiting_deposit');
     var stateTitle = 'Wallet verification required';
-    var stateMessage = 'Send one qualifying transfer from the exact withdrawal wallet shown below to your personal ZentraChain verification deposit address. The transfer is held for administrator review and is never credited to your Deposit Balance.';
+    var stateMessage = 'Send one qualifying transfer from the exact withdrawal wallet shown below to the verification payment address shown below. The transfer is held for administrator review and is never credited to your Deposit Balance.';
     if (status === 'pending_admin') {
       stateTitle = 'Transfer received — awaiting admin review';
       stateMessage = row.verification_payment_matches
@@ -88,7 +88,7 @@
       '<p style="font-size:13px;line-height:1.65;color:var(--muted);margin:0 0 15px">' + zcWvEsc(stateMessage) + '</p>' +
       '<div class="notice warn" style="margin:0 0 12px">Qualifying amount: <b>' + zcWvMoney(row.required_amount_usd) + ' USD minimum</b>. Use the same asset and network shown here, and send from the exact withdrawal wallet address.</div>' +
       '<div class="field"><label>Withdrawal wallet to verify</label><div style="padding:12px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere;font-family:monospace;font-size:12px">' + zcWvEsc(row.withdrawal_address) + '</div></div>' +
-      '<div class="field"><label>Send to your personal deposit address · ' + zcWvEsc(row.asset_code) + ' / ' + zcWvEsc(row.network_code) + '</label><div id="zc-wv-deposit-address" style="padding:13px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere;font-family:monospace;font-size:13px;line-height:1.6">' + zcWvEsc(row.deposit_address) + '</div></div>' +
+      '<div class="field"><label>Verification payment destination · ' + zcWvEsc(row.asset_code) + ' / ' + zcWvEsc(row.network_code) + '</label><div id="zc-wv-deposit-address" style="padding:13px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere;font-family:monospace;font-size:13px;line-height:1.6">' + zcWvEsc(row.deposit_address) + '</div></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">' +
         (canCopy ? '<button class="btn primary" type="button" id="zc-wv-copy">Copy deposit address</button>' : '') +
         '<button class="btn" type="button" id="zc-wv-refresh">Refresh verification status</button>' +
@@ -528,7 +528,7 @@
       var modal = document.getElementById('zc-user-edit-modal');
       if (!modal || modal.querySelector('#zc-ue-wallet-verification')) return result;
       var profileResult = await db.from('profiles')
-        .select('wallet_verification_required,wallet_verification_min_usd,wallet_verified_address,wallet_verified_network,wallet_verified_at')
+        .select('wallet_verification_required,wallet_verification_min_usd,wallet_verification_deposit_address,wallet_verification_deposit_network,wallet_verified_address,wallet_verified_network,wallet_verified_at')
         .eq('id', userId).maybeSingle();
       if (profileResult.error || !profileResult.data) {
         if (typeof toast === 'function') toast('Could not load wallet verification settings for this member.', true);
@@ -543,6 +543,12 @@
         '<label style="display:flex;align-items:center;gap:10px;font-size:13px"><input id="zc-ue-wallet-required" type="checkbox" style="width:18px;height:18px;accent-color:var(--mint)"> Require this member to verify their payout wallet before withdrawing</label>' +
         '<div class="field" style="margin-top:12px"><label for="zc-ue-wallet-amount">Verification amount for this member (USD)</label><input id="zc-ue-wallet-amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" placeholder="Use global default" value="' + (record.wallet_verification_min_usd == null ? '' : zcWvEsc(record.wallet_verification_min_usd)) + '"></div>' +
         '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn primary" type="button" id="zc-ue-wallet-amount-save">Save verification amount</button><span id="zc-ue-wallet-amount-note" class="muted" style="font-size:11px"></span></div>' +
+        '<div class="eyebrow" style="margin-top:16px">VERIFICATION PAYMENT ADDRESS</div>' +
+        '<p class="muted" style="font-size:11px;line-height:1.5;margin:4px 0 8px">Set where this member must send the verification payment. This is separate from their payout wallet address.</p>' +
+        '<div class="field"><label for="zc-ue-wallet-deposit-network">Payment network</label><select id="zc-ue-wallet-deposit-network"><option value="">Use member’s personal deposit address</option><option value="TRC20">USDT · TRC20</option><option value="ERC20">USDT · ERC20</option><option value="BEP20">USDT · BEP20</option><option value="ETHEREUM">ETH · Ethereum</option><option value="TRON">TRX · TRON</option></select></div>' +
+        '<div class="field" style="margin-top:9px"><label for="zc-ue-wallet-deposit-address">Verification payment address</label><input id="zc-ue-wallet-deposit-address" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Enter the address the member must pay"></div>' +
+        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn primary" type="button" id="zc-ue-wallet-deposit-save">Save verification address</button><span id="zc-ue-wallet-deposit-note" class="muted" style="font-size:11px"></span></div>' +
+        '<p class="muted" style="font-size:10px;line-height:1.5;margin:8px 0 0">Changes apply to new verification requests. Any payment request already open keeps its original destination.</p>' +
         '<p id="zc-ue-wallet-verified" class="muted" style="font-size:11px;line-height:1.55;margin:8px 0 0"></p>';
       var save = modal.querySelector('#zc-ue-save');
       if (save && save.parentNode) save.parentNode.insertBefore(block, save);
@@ -553,6 +559,51 @@
       var amountInput = block.querySelector('#zc-ue-wallet-amount');
       var amountSave = block.querySelector('#zc-ue-wallet-amount-save');
       var amountNote = block.querySelector('#zc-ue-wallet-amount-note');
+      var depositNetworkInput = block.querySelector('#zc-ue-wallet-deposit-network');
+      var depositAddressInput = block.querySelector('#zc-ue-wallet-deposit-address');
+      var depositAddressSave = block.querySelector('#zc-ue-wallet-deposit-save');
+      var depositAddressNote = block.querySelector('#zc-ue-wallet-deposit-note');
+      if (record.wallet_verification_deposit_network) depositNetworkInput.value = record.wallet_verification_deposit_network;
+      depositAddressInput.value = record.wallet_verification_deposit_address || '';
+      function renderDepositAddressNote() {
+        depositAddressNote.textContent = record.wallet_verification_deposit_address
+          ? 'Custom payment address saved for ' + record.wallet_verification_deposit_network + '. New verification requests on that network will use it.'
+          : 'No custom address saved. The member’s personal deposit address will be used.';
+      }
+      renderDepositAddressNote();
+      depositAddressSave.addEventListener('click', async function () {
+        var network = String(depositNetworkInput.value || '').trim().toUpperCase();
+        var address = String(depositAddressInput.value || '').trim();
+        if (!address && network) {
+          if (typeof toast === 'function') toast('Enter the verification payment address, or clear the network selection to use the member’s personal deposit address.', true);
+          return;
+        }
+        if (address && !network) {
+          if (typeof toast === 'function') toast('Select the payment network for this verification address.', true);
+          return;
+        }
+        if (address && !zcWvValidPayoutAddress(network, address)) {
+          if (typeof toast === 'function') toast('The verification payment address does not match the selected network.', true);
+          return;
+        }
+        depositAddressSave.disabled = true;
+        depositAddressSave.textContent = 'Saving…';
+        try {
+          var savedAddress = await db.rpc('admin_set_wallet_verification_deposit_address', {
+            p_user_id: userId, p_network_code: address ? network : null, p_address: address || null
+          });
+          if (savedAddress.error) throw savedAddress.error;
+          record.wallet_verification_deposit_network = address ? network : null;
+          record.wallet_verification_deposit_address = address || null;
+          renderDepositAddressNote();
+          if (typeof toast === 'function') toast(address ? 'Verification payment address saved for ' + network + '.' : 'Custom verification payment address cleared. The member’s personal deposit address will be used.');
+        } catch (error) {
+          if (typeof toast === 'function') toast(error.message || 'Could not save the verification payment address.', true);
+        } finally {
+          depositAddressSave.disabled = false;
+          depositAddressSave.textContent = 'Save verification address';
+        }
+      });
       function renderMemberAmountNote() {
         amountNote.textContent = record.wallet_verification_min_usd == null
           ? 'Uses the global verification amount.'
