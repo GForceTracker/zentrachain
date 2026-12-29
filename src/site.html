@@ -2812,7 +2812,54 @@ async function zcUploadAvatar(input){
  }
 }
 async function zcChangePassword(){const cur=($('zc-pw-old')&&$('zc-pw-old').value)||'',nw=($('zc-pw-new')&&$('zc-pw-new').value)||'',cf=($('zc-pw-confirm')&&$('zc-pw-confirm').value)||'';if(!cur||!nw||!cf)return toast('Fill in all three password fields.',true);if(nw.length<6)return toast('New password must be at least 6 characters.',true);if(nw===cur)return toast('The new password must be different from the old one.',true);if(nw!==cf)return toast('New password and confirmation do not match.',true);const btn=$('zc-pw-save');if(btn){btn.disabled=true;btn.textContent='Updating…'}try{const chk=await db.auth.signInWithPassword({email:currentUser.email,password:cur});if(chk.error){toast('Old password is incorrect.',true);return}const r=await db.auth.updateUser({password:nw});if(r.error)throw r.error;toast('Password updated. Use the new one next time you log in.');['zc-pw-old','zc-pw-new','zc-pw-confirm'].forEach(id=>{if($(id))$(id).value=''})}catch(e){toast('Could not update password: '+(e.message||'please try again.'),true)}finally{if(btn){btn.disabled=false;btn.textContent='Update password'}}}
-async function zcLoadSavedAddresses(){const box=$('zc-saved-list');if(!box)return;try{const r=await db.from('saved_withdrawal_addresses').select('*').order('created_at',{ascending:false});if(r.error)throw r.error;const rows=r.data||[];if(!rows.length){box.innerHTML='<p class="muted">No saved addresses yet.</p>';return}box.innerHTML='<div class="zc-saved-rows">'+rows.map(a=>'<div class="zc-saved-row"><div style="min-width:0"><b>'+esc(a.label)+'</b> <span class="zc-network-chip">'+esc(a.network_code)+'</span><div class="zc-tx-hash">'+esc(a.address)+'</div></div><div style="display:flex;gap:6px;flex:0 0 auto">'+(a.is_default?'<span class="pill">Default</span>':'<button class="btn" style="padding:6px 9px;font-size:11px" onclick="zcSetDefaultAddress(\''+a.id+'\')">Default</button>')+'<button class="btn" style="padding:6px 9px;font-size:11px" onclick="zcDeleteSavedAddress(\''+a.id+'\')">Delete</button></div></div>').join('')+'</div>'}catch(e){box.innerHTML='<p class="muted">Could not load saved addresses.</p>'}}
+function zcBindSavedAddressActions(box){
+ if(!box||box.dataset.zcSavedAddressActionsBound==='1')return;
+ box.addEventListener('click',async function(event){
+  const button=event.target&&event.target.closest?event.target.closest('[data-zc-saved-action]'):null;
+  if(!button||!box.contains(button))return;
+  const id=button.getAttribute('data-zc-saved-id');
+  const action=button.getAttribute('data-zc-saved-action');
+  if(!id||!['default','delete'].includes(action))return;
+  event.preventDefault();
+  if(button.disabled)return;
+  button.disabled=true;
+  const oldText=button.textContent;
+  button.textContent=action==='default'?'Setting…':'Deleting…';
+  try{
+   if(action==='default')await zcSetDefaultAddress(id);
+   else await zcDeleteSavedAddress(id);
+  }finally{
+   if(button.isConnected){button.disabled=false;button.textContent=oldText}
+  }
+ });
+ box.dataset.zcSavedAddressActionsBound='1';
+}
+async function zcLoadSavedAddresses(){
+ const box=$('zc-saved-list');
+ if(!box)return;
+ zcBindSavedAddressActions(box);
+ box.innerHTML='<p class="muted">Loading saved addresses…</p>';
+ try{
+  if(!currentUser||!currentUser.id)throw new Error('Sign in again to manage saved addresses.');
+  const result=await db.from('saved_withdrawal_addresses')
+   .select('id,label,asset_code,network_code,address,is_default,created_at')
+   .eq('user_id',currentUser.id)
+   .order('is_default',{ascending:false})
+   .order('created_at',{ascending:false});
+  if(result.error)throw result.error;
+  const rows=result.data||[];
+  if(!rows.length){box.innerHTML='<p class="muted">No saved addresses yet.</p>';return}
+  box.innerHTML='<div class="zc-saved-rows">'+rows.map(a=>
+   '<div class="zc-saved-row"><div style="min-width:0"><b>'+esc(a.label||'My wallet')+'</b> <span class="zc-network-chip">'+esc(a.asset_code||'')+' · '+esc(a.network_code||'')+'</span><div class="zc-tx-hash">'+esc(a.address)+'</div></div><div style="display:flex;gap:6px;flex:0 0 auto;align-items:center">'+
+   (a.is_default?'<span class="pill">Default</span>':'<button type="button" class="btn" style="padding:6px 9px;font-size:11px" data-zc-saved-action="default" data-zc-saved-id="'+esc(a.id)+'">Make default</button>')+
+   '<button type="button" class="btn" style="padding:6px 9px;font-size:11px" data-zc-saved-action="delete" data-zc-saved-id="'+esc(a.id)+'">Delete</button></div></div>'
+  ).join('')+'</div>';
+ }catch(error){
+  box.innerHTML='<p class="muted">Could not load saved addresses: '+esc(error&&error.message||'Please retry.')+'</p><button type="button" class="btn" data-zc-saved-retry>Retry</button>';
+  const retry=box.querySelector('[data-zc-saved-retry]');
+  if(retry)retry.addEventListener('click',zcLoadSavedAddresses,{once:true});
+ }
+}
 async function zcAddSavedAddress(){
  const labelInput=$('zc-sa-label'),networkInput=$('zc-sa-network'),addressInput=$('zc-sa-address');
  const btn=$('zc-sa-save'),status=$('zc-sa-status'),originalButtonText=btn?btn.textContent:'Save address';
@@ -2853,8 +2900,38 @@ async function zcAddSavedAddress(){
   if(btn){btn.disabled=false;btn.textContent=originalButtonText}
  }
 }
-async function zcDeleteSavedAddress(id){const {error}=await db.from('saved_withdrawal_addresses').delete().eq('id',id);if(error)return toast(error.message,true);toast('Address removed.');zcLoadSavedAddresses()}
-async function zcSetDefaultAddress(id){try{await db.from('saved_withdrawal_addresses').update({is_default:false}).eq('user_id',currentUser.id);const e2=await db.from('saved_withdrawal_addresses').update({is_default:true}).eq('id',id);if(e2.error)throw e2.error;toast('Default address set.')}catch(e){toast('Could not set default.',true)}zcLoadSavedAddresses()}
+async function zcDeleteSavedAddress(id){
+ try{
+  if(!currentUser||!currentUser.id)throw new Error('Your session has expired. Sign in again.');
+  if(!id)throw new Error('Choose the saved address to delete.');
+  const result=await db.from('saved_withdrawal_addresses')
+   .delete()
+   .eq('id',id)
+   .eq('user_id',currentUser.id)
+   .select('id')
+   .maybeSingle();
+  if(result.error)throw result.error;
+  if(!result.data||!result.data.id)throw new Error('The address was not deleted. Refresh the list and try again.');
+  toast('Saved address deleted.');
+  await zcLoadSavedAddresses();
+ }catch(error){
+  toast('Could not delete saved address: '+(error&&error.message||'Please try again.'),true);
+  await zcLoadSavedAddresses();
+ }
+}
+async function zcSetDefaultAddress(id){
+ try{
+  if(!currentUser||!currentUser.id)throw new Error('Your session has expired. Sign in again.');
+  if(!id)throw new Error('Choose the address to make default.');
+  const result=await db.rpc('set_saved_withdrawal_address_default',{p_address_id:id});
+  if(result.error)throw result.error;
+  toast('Default withdrawal address updated.');
+  await zcLoadSavedAddresses();
+ }catch(error){
+  toast('Could not set default address: '+(error&&error.message||'Please try again.'),true);
+  await zcLoadSavedAddresses();
+ }
+}
 if(page==='admin'){renderAdmin();return}}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function ledgerTable(rows){if(!rows.length)return '<div class="empty">No ledger entries recorded yet.</div>';return '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Amount</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+date(x.created_at)+'</td><td>'+esc(zcCustomerLedgerType(x))+'</td><td>'+esc(zcCustomerLedgerTitle(x))+'</td><td class="'+(Number(x.amount)>=0?'green':'red')+'">'+(Number(x.amount)>0?'+':'')+fmt(x.amount)+' USDT</td></tr>').join('')+'</tbody></table></div>'}
@@ -4772,7 +4849,74 @@ body[data-zc-theme] #app-content .zc-calc-amount-input input{background:transpar
   const label=$id('wd-selected-network');if(label&&n)label.textContent=n.asset_code+' · '+n.network_code;
   quote();
  }
- window.renderWithdrawalPage=function(){
+  let savedAddressRows=[];
+ let savedAddressLoadPromise=null;
+ let savedChipsRenderSequence=0;
+ function bindSavedAddressChips(host){
+  if(!host||host.dataset.zcSavedAddressBound==='1')return;
+  host.addEventListener('click',function(event){
+   const retry=event.target&&event.target.closest?event.target.closest('[data-zc-retry-saved]'):null;
+   if(retry){event.preventDefault();savedAddressLoadPromise=null;renderSavedAddressChips(true);return}
+   const button=event.target&&event.target.closest?event.target.closest('[data-zc-withdraw-saved-id]'):null;
+   if(!button||!host.contains(button))return;
+   event.preventDefault();
+   const saved=savedAddressRows.find(row=>String(row.id)===String(button.getAttribute('data-zc-withdraw-saved-id')));
+   if(!saved)return;
+   const network=availableNetworks.find(row=>
+    String(row.asset_code||'').toUpperCase()===String(saved.asset_code||'').toUpperCase()&&
+    String(row.network_code||'').toUpperCase()===String(saved.network_code||'').toUpperCase()
+   );
+   if(!network){
+    toast('The saved '+String(saved.network_code||'')+' network is not currently available for withdrawals. Choose an enabled network.',true);
+    return;
+   }
+   select(network.id);
+   const addressInput=$id('wd-address');
+   if(addressInput){
+    addressInput.value=String(saved.address||'');
+    addressInput.dispatchEvent(new Event('input',{bubbles:true}));
+    addressInput.focus();
+   }
+   toast((saved.label||'Saved wallet')+' selected. '+saved.network_code+' was selected automatically.');
+  });
+  host.dataset.zcSavedAddressBound='1';
+ }
+ async function renderSavedAddressChips(force){
+  const host=$id('zc-saved-chips');
+  if(!host)return;
+  bindSavedAddressChips(host);
+  const renderId=savedChipsRenderSequence;
+  const userId=currentUser&&currentUser.id;
+  if(!userId){host.innerHTML='<span class="muted" style="font-size:11px">Sign in to view your saved addresses.</span>';return}
+  host.innerHTML='<span class="muted" style="font-size:11px">Loading saved addresses…</span>';
+  try{
+   if(force||!savedAddressLoadPromise){
+    savedAddressLoadPromise=db.from('saved_withdrawal_addresses')
+     .select('id,label,asset_code,network_code,address,is_default,created_at')
+     .eq('user_id',userId)
+     .order('is_default',{ascending:false})
+     .order('created_at',{ascending:false})
+     .then(function(result){
+      if(result.error)throw result.error;
+      savedAddressRows=result.data||[];
+      return savedAddressRows;
+     })
+     .catch(function(error){savedAddressLoadPromise=null;throw error});
+   }
+   const rows=await savedAddressLoadPromise;
+   if(renderId!==savedChipsRenderSequence||$id('zc-saved-chips')!==host)return;
+   if(!rows.length){host.innerHTML='<span class="muted" style="font-size:11px">No saved addresses yet. Add one in Settings.</span>';return}
+   host.innerHTML=rows.map(row=>
+    '<button type="button" class="zc-saved-chip" data-zc-withdraw-saved-id="'+safe(row.id)+'" aria-label="Use '+safe(row.label||'saved wallet')+' on '+safe(row.network_code)+'">'+
+     '<b>'+safe(row.label||'My wallet')+'</b><span style="display:block;font-size:10px;opacity:.78;margin-top:3px">'+safe(row.asset_code)+' · '+safe(row.network_code)+(row.is_default?' · Default':'')+'</span>'+
+    '</button>'
+   ).join('');
+  }catch(error){
+   if(renderId!==savedChipsRenderSequence||$id('zc-saved-chips')!==host)return;
+   host.innerHTML='<span class="muted" style="font-size:11px">Saved addresses could not load: '+safe(error&&error.message||'Please retry.')+'</span> <button type="button" class="btn" data-zc-retry-saved>Retry</button>';
+  }
+ }
+window.renderWithdrawalPage=function(){
    const renderId=++withdrawalRenderSequence;
    const c=$id('app-content');if(!c)return Promise.resolve();
    const available=availableFundsUnlocked();
@@ -4802,7 +4946,7 @@ body[data-zc-theme] #app-content .zc-calc-amount-input input{background:transpar
     if(active.length){if(sel)sel.value=selectedId;select(selectedId)}else quote();
    }
    renderRows(seed,true);
-   if(typeof zcRenderSavedChips==='function')try{zcRenderSavedChips()}catch(e){}
+   savedAddressLoadPromise=null;savedAddressRows=[];savedChipsRenderSequence++;renderSavedAddressChips()
    list.addEventListener('click',function(e){const card=e.target.closest('.deposit-asset-option[data-network-row]');if(card&&availableNetworks.some(n=>n.id===card.dataset.networkRow))select(card.dataset.networkRow)});
    list.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;const card=e.target.closest('.deposit-asset-option[data-network-row]');if(card&&availableNetworks.some(n=>n.id===card.dataset.networkRow)){e.preventDefault();select(card.dataset.networkRow)}});
    if(amountInput)amountInput.addEventListener('input',quote);
@@ -4813,7 +4957,7 @@ body[data-zc-theme] #app-content .zc-calc-amount-input input{background:transpar
      const allRows=result.data||[];
      availableNetworks=allRows.filter(n=>n&&n.is_enabled);
      if(typeof window.__zcWriteNetworkCache==='function')window.__zcWriteNetworkCache(allRows);
-     renderRows(allRows,false);
+     renderRows(allRows,false);renderSavedAddressChips()
     }).catch(function(error){
      if(renderId!==withdrawalRenderSequence)return;
      console.warn('Withdrawal network refresh failed:',error&&error.message||error);
@@ -4841,6 +4985,9 @@ body[data-zc-theme] #app-content .zc-calc-amount-input input{background:transpar
    await refreshData();navigate('withdrawals');
   }catch(err){toast(err?.message||'Withdrawal request failed.',true)}
   finally{withdrawalBusy=false;if(btn){btn.disabled=false;btn.textContent='Withdraw'}}
+ };
+})();
+lse;if(btn){btn.disabled=false;btn.textContent='Withdraw'}}
  };
 })();
 </script>
