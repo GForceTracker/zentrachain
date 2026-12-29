@@ -884,9 +884,11 @@ Deno.serve(async (req: Request) => {
       console.warn("Could not load all active native TRX addresses; using the current rotating batch");
     }
 
-    // While verification is awaiting payment, scan its configured destination
-    // instead of the member's usual deposit address. Keep the original wallet
-    // row ID so blockchain_deposits.address_id and the quarantine RPC stay valid.
+    // During wallet verification, keep scanning the member's real assigned deposit
+    // address and also scan the request's verification payment destination. If the
+    // destination is the same assigned address, use the request's address-row ID so
+    // the quarantine RPC can match it. A manual override is an additional scan only;
+    // it must never replace or disable normal deposit monitoring.
     const verificationAddressRes = await rest(
       "wallet_verification_requests?status=eq.awaiting_deposit&select=user_id,asset_network_id,asset_code,network_code,deposit_address_id,deposit_address&order=created_at.asc&limit=1000",
       { method: "GET" },
@@ -902,21 +904,29 @@ Deno.serve(async (req: Request) => {
       deposit_address_id: string;
       deposit_address: string;
     }>;
-    if (verificationRows.length) {
-      const overriddenKeys = new Set(
-        verificationRows.map(row => String(row.user_id) + "|" + String(row.asset_network_id)),
-      );
-      scanAddresses = scanAddresses.filter(row =>
-        !overriddenKeys.has(String(row.user_id) + "|" + String(row.asset_network_id))
-      );
-      scanAddresses.push(...verificationRows.map(row => ({
-        id: row.deposit_address_id,
-        user_id: row.user_id,
-        asset_network_id: row.asset_network_id,
-        asset_code: row.asset_code,
-        network_code: row.network_code,
-        address: row.deposit_address,
-      })));
+    const scanAddressKey = (row: AddressRow) => {
+      const network = String(row.network_code || "").toUpperCase();
+      const address = ["ERC20", "BEP20", "ETHEREUM"].includes(network)
+        ? String(row.address || "").toLowerCase()
+        : String(row.address || "");
+      return [String(row.user_id), String(row.asset_network_id), address].join("|");
+    };
+    for (const request of verificationRows) {
+      const verificationScanRow: AddressRow = {
+        id: request.deposit_address_id,
+        user_id: request.user_id,
+        asset_network_id: request.asset_network_id,
+        asset_code: request.asset_code,
+        network_code: request.network_code,
+        address: request.deposit_address,
+      };
+      const key = scanAddressKey(verificationScanRow);
+      const existingIndex = scanAddresses.findIndex(row => scanAddressKey(row) === key);
+      if (existingIndex >= 0) {
+        scanAddresses[existingIndex] = verificationScanRow;
+      } else {
+        scanAddresses.push(verificationScanRow);
+      }
     }
 
     const prices = await loadPrices();

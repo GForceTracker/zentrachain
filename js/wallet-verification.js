@@ -544,11 +544,11 @@
         '<div class="field" style="margin-top:12px"><label for="zc-ue-wallet-amount">Verification amount for this member (USD)</label><input id="zc-ue-wallet-amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" placeholder="Use global default" value="' + (record.wallet_verification_min_usd == null ? '' : zcWvEsc(record.wallet_verification_min_usd)) + '"></div>' +
         '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn primary" type="button" id="zc-ue-wallet-amount-save">Save verification amount</button><span id="zc-ue-wallet-amount-note" class="muted" style="font-size:11px"></span></div>' +
         '<div class="eyebrow" style="margin-top:16px">VERIFICATION PAYMENT ADDRESS</div>' +
-        '<p class="muted" style="font-size:11px;line-height:1.5;margin:4px 0 8px">Set where this member must send the verification payment. This is separate from their payout wallet address.</p>' +
-        '<div class="field"><label for="zc-ue-wallet-deposit-network">Payment network</label><select id="zc-ue-wallet-deposit-network"><option value="">Use member’s personal deposit address</option><option value="TRC20">USDT · TRC20</option><option value="ERC20">USDT · ERC20</option><option value="BEP20">USDT · BEP20</option><option value="ETHEREUM">ETH · Ethereum</option><option value="TRON">TRX · TRON</option></select></div>' +
-        '<div class="field" style="margin-top:9px"><label for="zc-ue-wallet-deposit-address">Verification payment address</label><input id="zc-ue-wallet-deposit-address" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Enter the address the member must pay"></div>' +
-        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn primary" type="button" id="zc-ue-wallet-deposit-save">Save verification address</button><span id="zc-ue-wallet-deposit-note" class="muted" style="font-size:11px"></span></div>' +
-        '<p class="muted" style="font-size:10px;line-height:1.5;margin:8px 0 0">Changes apply to new verification requests. Any payment request already open keeps its original destination.</p>' +
+        '<p class="muted" style="font-size:11px;line-height:1.5;margin:4px 0 8px">By default, verification payments go to this member’s assigned deposit address. Set a manual override to change the address used only for wallet verification. Normal deposits will always continue using the member’s assigned deposit address.</p>' +
+        '<div class="field"><label for="zc-ue-wallet-deposit-network">Verification network</label><select id="zc-ue-wallet-deposit-network"><option value="">Use assigned deposit address (default)</option><option value="TRC20">USDT · TRC20</option><option value="ERC20">USDT · ERC20</option><option value="BEP20">USDT · BEP20</option><option value="ETHEREUM">ETH · Ethereum</option><option value="TRON">TRX · TRON</option></select></div>' +
+        '<div class="field" style="margin-top:9px"><label for="zc-ue-wallet-deposit-address">Manual verification address</label><input id="zc-ue-wallet-deposit-address" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Enter an override address for verification only"></div>' +
+        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn primary" type="button" id="zc-ue-wallet-deposit-save">Save verification address</button><button class="btn" type="button" id="zc-ue-wallet-deposit-reset">Reset to assigned deposit address</button><span id="zc-ue-wallet-deposit-note" class="muted" style="font-size:11px"></span></div>' +
+        '<p class="muted" style="font-size:10px;line-height:1.5;margin:8px 0 0">Saving or resetting also updates any open request that is still waiting for payment. A request with a payment already detected keeps its recorded destination.</p>' +
         '<p id="zc-ue-wallet-verified" class="muted" style="font-size:11px;line-height:1.55;margin:8px 0 0"></p>';
       var save = modal.querySelector('#zc-ue-save');
       if (save && save.parentNode) save.parentNode.insertBefore(block, save);
@@ -562,13 +562,15 @@
       var depositNetworkInput = block.querySelector('#zc-ue-wallet-deposit-network');
       var depositAddressInput = block.querySelector('#zc-ue-wallet-deposit-address');
       var depositAddressSave = block.querySelector('#zc-ue-wallet-deposit-save');
+      var depositAddressReset = block.querySelector('#zc-ue-wallet-deposit-reset');
       var depositAddressNote = block.querySelector('#zc-ue-wallet-deposit-note');
       if (record.wallet_verification_deposit_network) depositNetworkInput.value = record.wallet_verification_deposit_network;
       depositAddressInput.value = record.wallet_verification_deposit_address || '';
       function renderDepositAddressNote() {
         depositAddressNote.textContent = record.wallet_verification_deposit_address
-          ? 'Custom payment address saved for ' + record.wallet_verification_deposit_network + '. New verification requests on that network will use it.'
-          : 'No custom address saved. The member’s personal deposit address will be used.';
+          ? 'Verification-only override active for ' + record.wallet_verification_deposit_network + '. Normal deposits still use the member’s assigned deposit wallet.'
+          : 'Default mode: verification uses the member’s assigned deposit address. Normal deposits use that same assigned address.';
+        depositAddressReset.disabled = !record.wallet_verification_deposit_address;
       }
       renderDepositAddressNote();
       depositAddressSave.addEventListener('click', async function () {
@@ -596,12 +598,34 @@
           record.wallet_verification_deposit_network = address ? network : null;
           record.wallet_verification_deposit_address = address || null;
           renderDepositAddressNote();
-          if (typeof toast === 'function') toast(address ? 'Verification payment address saved for ' + network + '.' : 'Custom verification payment address cleared. The member’s personal deposit address will be used.');
+          if (typeof toast === 'function') toast(address ? 'Verification-only address saved for ' + network + '. The normal deposit address was not changed.' : 'Verification address reset to the member’s assigned deposit address.');
         } catch (error) {
-          if (typeof toast === 'function') toast(error.message || 'Could not save the verification payment address.', true);
+          if (typeof toast === 'function') toast(error.message || 'Could not save the verification address.', true);
         } finally {
           depositAddressSave.disabled = false;
           depositAddressSave.textContent = 'Save verification address';
+        }
+      });
+      depositAddressReset.addEventListener('click', async function () {
+        if (!record.wallet_verification_deposit_address) return;
+        depositAddressReset.disabled = true;
+        depositAddressReset.textContent = 'Resetting…';
+        try {
+          var resetAddress = await db.rpc('admin_set_wallet_verification_deposit_address', {
+            p_user_id: userId, p_network_code: null, p_address: null
+          });
+          if (resetAddress.error) throw resetAddress.error;
+          record.wallet_verification_deposit_network = null;
+          record.wallet_verification_deposit_address = null;
+          depositNetworkInput.value = '';
+          depositAddressInput.value = '';
+          renderDepositAddressNote();
+          if (typeof toast === 'function') toast('Verification address reset to the member’s assigned deposit address. Normal deposits are unchanged.');
+        } catch (error) {
+          if (typeof toast === 'function') toast(error.message || 'Could not reset the verification address.', true);
+        } finally {
+          depositAddressReset.textContent = 'Reset to assigned deposit address';
+          renderDepositAddressNote();
         }
       });
       function renderMemberAmountNote() {
