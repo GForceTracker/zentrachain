@@ -103,7 +103,7 @@ body[data-zc-theme] #zc-community-modal .attach{background:var(--panel2);border-
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
 </style>
 <script id="zentra-reveal-init">
-(()=>{const items=document.querySelectorAll('.section,.hero-card,.feature,.plan-card');items.forEach(el=>el.classList.add('reveal'));if(!('IntersectionObserver'in window)){items.forEach(el=>el.classList.add('is-visible'));return}const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('is-visible');io.unobserve(e.target)}}),{threshold:.08});items.forEach(el=>io.observe(el));})();
+(()=>{const initialize=()=>{const items=document.querySelectorAll('.section,.hero-card,.feature,.plan-card');items.forEach(el=>el.classList.add('reveal'));if(!('IntersectionObserver'in window)){items.forEach(el=>el.classList.add('is-visible'));return}const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('is-visible');io.unobserve(e.target)}}),{threshold:.08});items.forEach(el=>io.observe(el))};if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',initialize,{once:true})}else{initialize()}})();
 </script><style id="zentra-responsive-repair">
 html,body{width:100%;max-width:100%;overflow-x:hidden}body{min-width:320px}
 *,*:before,*:after{min-width:0}
