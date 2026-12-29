@@ -2820,7 +2820,7 @@ async function zcAddSavedAddress(){
  const fail=message=>{setMessage(message,true);toast(message,true)};
  const label=(labelInput&&labelInput.value.trim())||'My wallet';
  const network=networkInput?String(networkInput.value||'TRC20').toUpperCase():'TRC20';
- const address=String(addressInput&&addressInput.value||'').replace(/\\s+/g,'');
+ const address=String(addressInput&&addressInput.value||'').replace(/\s+/g,'');
  if(!currentUser||!currentUser.id)return fail('Your session has expired. Sign in again, then save the address.');
  if(!address)return fail('Paste the full wallet address first.');
  if(!zcValidateAddress(network,address)){
