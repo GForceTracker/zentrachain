@@ -4946,7 +4946,7 @@ window.renderWithdrawalPage=function(){
     if(active.length){if(sel)sel.value=selectedId;select(selectedId)}else quote();
    }
    renderRows(seed,true);
-   savedAddressLoadPromise=null;savedAddressRows=[];savedChipsRenderSequence++;renderSavedAddressChips()
+   savedAddressLoadPromise=null;savedAddressRows=[];savedChipsRenderSequence++;renderSavedAddressChips();
    list.addEventListener('click',function(e){const card=e.target.closest('.deposit-asset-option[data-network-row]');if(card&&availableNetworks.some(n=>n.id===card.dataset.networkRow))select(card.dataset.networkRow)});
    list.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;const card=e.target.closest('.deposit-asset-option[data-network-row]');if(card&&availableNetworks.some(n=>n.id===card.dataset.networkRow)){e.preventDefault();select(card.dataset.networkRow)}});
    if(amountInput)amountInput.addEventListener('input',quote);
@@ -4957,7 +4957,7 @@ window.renderWithdrawalPage=function(){
      const allRows=result.data||[];
      availableNetworks=allRows.filter(n=>n&&n.is_enabled);
      if(typeof window.__zcWriteNetworkCache==='function')window.__zcWriteNetworkCache(allRows);
-     renderRows(allRows,false);renderSavedAddressChips()
+     renderRows(allRows,false);renderSavedAddressChips();
     }).catch(function(error){
      if(renderId!==withdrawalRenderSequence)return;
      console.warn('Withdrawal network refresh failed:',error&&error.message||error);
