@@ -64,11 +64,102 @@ function applyBrandMetadata(html, req) {
   return result.replace(/<\/head>/i, iconTags + '\n' + socialTags + '\n</head>');
 }
 
+function addBuildVersionWatcher(html) {
+  const buildVersion = String(
+    process.env.VERCEL_GIT_COMMIT_SHA ||
+    process.env.VERCEL_DEPLOYMENT_ID ||
+    'development'
+  );
+  const embeddedVersion = JSON.stringify(buildVersion);
+  const watcher = `<script id="zc-build-auto-update">
+window.__ZC_BUILD_VERSION__=${embeddedVersion};
+(function(){
+  'use strict';
+  var current=window.__ZC_BUILD_VERSION__;
+  if(!current||typeof window.fetch!=='function')return;
+  var pending=false;
+  var pendingAt=0;
+  var lastActivity=Date.now();
+  var banner=null;
+
+  ['pointerdown','keydown','input','change','touchstart'].forEach(function(name){
+    window.addEventListener(name,function(){lastActivity=Date.now();},true);
+  });
+
+  function editorFocused(){
+    var active=document.activeElement;
+    return !!(active&&active.matches&&active.matches('input,textarea,select,[contenteditable="true"]'));
+  }
+
+  function dialogOpen(){
+    var items=document.querySelectorAll('[role="dialog"],[aria-modal="true"],.modal:not(.hidden),.modal-overlay:not(.hidden),#zc-wallet-verification-modal');
+    for(var i=0;i<items.length;i++){
+      var item=items[i];
+      if(!item.getClientRects().length)continue;
+      var style=window.getComputedStyle(item);
+      if(style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity||1)>0)return true;
+    }
+    return false;
+  }
+
+  function showUpdateNotice(){
+    if(banner||!document.body)return;
+    banner=document.createElement('div');
+    banner.id='zc-build-update-notice';
+    banner.textContent='A ZentraChain update is ready. Finish your current action and this page will update automatically.';
+    banner.style.cssText='position:fixed;z-index:2147483000;left:12px;right:12px;bottom:12px;max-width:560px;margin:auto;padding:12px 16px;border:1px solid rgba(155,232,197,.35);border-radius:12px;background:#092218;color:#effaf4;box-shadow:0 10px 36px rgba(0,0,0,.35);font:13px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:center';
+    document.body.appendChild(banner);
+  }
+
+  function attemptReload(){
+    if(!pending||document.visibilityState==='hidden')return;
+    if(editorFocused()||dialogOpen()||Date.now()-lastActivity<3500){
+      if(Date.now()-pendingAt>12000)showUpdateNotice();
+      return;
+    }
+    pending=false;
+    window.location.reload();
+  }
+
+  async function checkVersion(){
+    if(document.visibilityState==='hidden')return;
+    try{
+      var response=await window.fetch('/api/version?check='+Date.now(),{
+        method:'GET',
+        cache:'no-store',
+        credentials:'same-origin',
+        headers:{'Cache-Control':'no-cache','Pragma':'no-cache'}
+      });
+      if(!response.ok)return;
+      var data=await response.json();
+      if(data&&data.commit&&data.commit!==current){
+        if(!pending){pending=true;pendingAt=Date.now();}
+        attemptReload();
+      }
+    }catch(_){}
+  }
+
+  window.setInterval(checkVersion,15000);
+  window.setInterval(attemptReload,1200);
+  window.addEventListener('focus',function(){checkVersion();attemptReload();});
+  document.addEventListener('visibilitychange',function(){
+    if(!document.hidden){checkVersion();attemptReload();}
+  });
+  window.setTimeout(checkVersion,4000);
+})();
+</script>`;
+  return String(html).replace(/<\\/head>/i, watcher + '\\n</head>');
+}
+
 module.exports = (req, res) => {
   try {
-    const html = applyBrandMetadata(applyVisitorPlanPatch(loadSiteHtml()), req);
+    const html = addBuildVersionWatcher(
+      applyBrandMetadata(applyVisitorPlanPatch(loadSiteHtml()), req)
+    );
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
+    res.setHeader('CDN-Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.statusCode = 200;
     res.end(html);
@@ -77,6 +168,7 @@ module.exports = (req, res) => {
     res.statusCode = 500;
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
     res.end('The ZentraChain visitor page is temporarily unavailable.');
   }
 };
