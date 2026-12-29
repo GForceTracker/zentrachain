@@ -148,7 +148,7 @@ window.__ZC_BUILD_VERSION__=${embeddedVersion};
   window.setTimeout(checkVersion,4000);
 })();
 </script>`;
-  return String(html).replace(/<\\/head>/i, watcher + '\\n</head>');
+  return String(html).replace(/<\/head>/i, watcher + '\n</head>');
 }
 
 module.exports = (req, res) => {
